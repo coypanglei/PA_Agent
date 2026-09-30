@@ -319,11 +319,39 @@ def _longest_down_run(values: Sequence[float]) -> int:
     return best
 
 
+def _net_direction(highs: Sequence[float], lows: Sequence[float]) -> str:
+    """按首尾枢轴净变化判定方向偏好。
+
+    ⚠️ 不能用「最长连续段」判方向（真实 300750 回归教训）：
+    整体下跌 449→295 的窗口里，中段存在一段反弹（378.6→389.6→402.4→408.6），
+    最长段算法把它算成 HH+HL 3 组 > LL+LH 2 组，于是报出 direction="up"，
+    与真实趋势相反。方向必须反映**整体**走势，而非局部最强的一段。
+
+    规则：
+      * 高点与低点净变化同向 → 该方向（up / down）
+      * 两者背离（高点抬高而低点降低 = 扩张形态）→ none
+      * 任一侧枢轴不足 2 个 → none
+    """
+    if len(highs) < 2 or len(lows) < 2:
+        return "none"
+    high_delta = highs[-1] - highs[0]
+    low_delta = lows[-1] - lows[0]
+    if high_delta > 0 and low_delta > 0:
+        return "up"
+    if high_delta < 0 and low_delta < 0:
+        return "down"
+    return "none"
+
+
 def count_swing_legs(pivots: Sequence[SwingPoint]) -> SwingLegCount:
     """统计 HH+HL / LL+LH 的**最长连续**组数（框架: ≥3 组才可确认通道）。
 
-    取最长连续段而非从序列开头计数：真实 A 股数据里波段序列常在中途被打断，
+    组数取最长连续段：真实 A 股数据里波段序列常在中途被打断，
     从开头计数会在首对不满足时直接返回 0，丢掉后面完整的通道结构。
+
+    但 ``direction`` **不取最长段**，而按首尾枢轴净变化判定——两者用途不同：
+    组数回答「结构是否够格当通道」，方向回答「整体往哪走」。详见
+    :func:`_net_direction`。
     """
     highs = [p.price for p in pivots if p.kind == "H"]
     lows = [p.price for p in pivots if p.kind == "L"]
@@ -332,19 +360,12 @@ def count_swing_legs(pivots: Sequence[SwingPoint]) -> SwingLegCount:
     hh_hl = min(_longest_up_run(highs), _longest_up_run(lows))
     ll_lh = min(_longest_down_run(lows), _longest_down_run(highs))
 
-    if hh_hl > ll_lh:
-        direction = "up"
-    elif ll_lh > hh_hl:
-        direction = "down"
-    else:
-        direction = "none"
-
     return SwingLegCount(
         highs=len(highs),
         lows=len(lows),
         hh_hl_groups=hh_hl,
         ll_lh_groups=ll_lh,
-        direction=direction,
+        direction=_net_direction(highs, lows),
     )
 
 

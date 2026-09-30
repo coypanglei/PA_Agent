@@ -329,6 +329,78 @@ def test_count_swing_legs_alternating_whipsaw_scores_zero() -> None:
 
     assert legs.hh_hl_groups == 0
     assert legs.ll_lh_groups == 0
+    assert legs.direction == "none"
+
+
+# ── direction 必须反映整体趋势，而非最长局部连续段 ──────────────────────────
+#
+# 真实数据回归（300750 宁德时代 日线，K100 窗口）：
+#   高点 449.0 → 341.8（−23.9%）、低点 405.4 → 295.5（−27.1%），整体明确下跌。
+#   但窗口中段存在一段反弹（高点 378.6→389.6→402.4→408.6），
+#   「最长连续段」算法把它算成 HH+HL 3 组 > LL+LH 2 组，于是报 direction="up"，
+#   与真实趋势相反。direction 必须按首尾枢轴净变化判定。
+
+
+def test_direction_uses_net_change_not_longest_local_run() -> None:
+    """整体下跌中的局部反弹不得让 direction 变成 up（真实 300750 回归）。"""
+    pivots = [
+        SwingPoint(idx=98, seq=99, price=449.0, kind="H"),
+        SwingPoint(idx=95, seq=96, price=405.4, kind="L"),
+        SwingPoint(idx=86, seq=87, price=436.8, kind="H"),
+        SwingPoint(idx=78, seq=79, price=378.6, kind="L"),
+        # 中部反弹：高点与低点同步抬高（局部最长 HH+HL 段）
+        SwingPoint(idx=55, seq=56, price=378.6, kind="H"),
+        SwingPoint(idx=52, seq=53, price=352.4, kind="L"),
+        SwingPoint(idx=47, seq=48, price=402.4, kind="H"),
+        SwingPoint(idx=45, seq=46, price=380.0, kind="L"),
+        SwingPoint(idx=39, seq=40, price=408.6, kind="H"),
+        SwingPoint(idx=38, seq=39, price=382.6, kind="L"),
+        # 末段破位下跌
+        SwingPoint(idx=16, seq=17, price=326.0, kind="L"),
+        SwingPoint(idx=7, seq=8, price=295.5, kind="L"),
+    ]
+    legs = count_swing_legs(pivots)
+
+    assert legs.direction == "down", (
+        f"整体 449→295 明显下跌，direction 不应为 {legs.direction!r}"
+    )
+
+
+def test_direction_up_for_clean_uptrend() -> None:
+    pivots = [
+        SwingPoint(idx=40, seq=41, price=120.0, kind="H"),
+        SwingPoint(idx=36, seq=37, price=112.0, kind="L"),
+        SwingPoint(idx=30, seq=31, price=132.0, kind="H"),
+        SwingPoint(idx=26, seq=27, price=124.0, kind="L"),
+        SwingPoint(idx=20, seq=21, price=144.0, kind="H"),
+        SwingPoint(idx=16, seq=17, price=136.0, kind="L"),
+    ]
+    assert count_swing_legs(pivots).direction == "up"
+
+
+def test_direction_down_for_clean_downtrend() -> None:
+    pivots = [
+        SwingPoint(idx=40, seq=41, price=160.0, kind="H"),
+        SwingPoint(idx=36, seq=37, price=150.0, kind="L"),
+        SwingPoint(idx=30, seq=31, price=148.0, kind="H"),
+        SwingPoint(idx=26, seq=27, price=138.0, kind="L"),
+        SwingPoint(idx=20, seq=21, price=136.0, kind="H"),
+        SwingPoint(idx=16, seq=17, price=126.0, kind="L"),
+    ]
+    assert count_swing_legs(pivots).direction == "down"
+
+
+def test_direction_none_when_highs_and_lows_disagree() -> None:
+    """高点抬高、低点降低（扩张形态）→ 无明确方向。"""
+    pivots = [
+        SwingPoint(idx=40, seq=41, price=120.0, kind="H"),
+        SwingPoint(idx=36, seq=37, price=130.0, kind="L"),
+        SwingPoint(idx=30, seq=31, price=130.0, kind="H"),
+        SwingPoint(idx=26, seq=27, price=120.0, kind="L"),
+        SwingPoint(idx=20, seq=21, price=140.0, kind="H"),
+        SwingPoint(idx=16, seq=17, price=110.0, kind="L"),
+    ]
+    assert count_swing_legs(pivots).direction == "none"
 
 
 def test_count_swing_legs_empty_pivots() -> None:
