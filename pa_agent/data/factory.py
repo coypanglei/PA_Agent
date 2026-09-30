@@ -17,12 +17,14 @@ DataSourceKind = Literal[
     "eastmoney",
     "tushare",
     "yfinance",
+    "qmt",
 ]
 
 # UI-visible sources only — ``eastmoney`` is config/programmatic, not listed here.
 DATA_SOURCE_CHOICES: tuple[tuple[DataSourceKind, str], ...] = (
     ("mt5", "MT5"),
     ("tradingview", "TradingView"),
+    ("qmt", "QMT (A股)"),
 )
 
 _HIDDEN_KINDS: frozenset[DataSourceKind] = frozenset(
@@ -36,6 +38,7 @@ _DEFAULT_SYMBOLS: dict[DataSourceKind, str] = {
     "eastmoney": A_SHARE_DEFAULT_SYMBOL,
     "tushare": A_SHARE_DEFAULT_SYMBOL,
     "yfinance": "GC=F",
+    "qmt": A_SHARE_DEFAULT_SYMBOL,
 }
 
 
@@ -62,6 +65,8 @@ def data_source_label(kind: str | None) -> str:
         return "东方财富"
     if normalized == "tushare":
         return "Tushare(A股)"
+    if normalized == "qmt":
+        return "QMT (A股)"
     if normalized == "akshare":
         return "AkShare"
     if normalized == "yfinance":
@@ -94,6 +99,10 @@ def create_data_source(kind: str | None) -> DataSource:
         from pa_agent.data.akshare_source import AkShareSource
 
         return AkShareSource()
+    if normalized == "qmt":
+        from pa_agent.data.qmt_xtdata_source import QmtXtDataSource
+
+        return QmtXtDataSource()
     if normalized == "yfinance":
         from pa_agent.data.yfinance_source import YFinanceSource
 

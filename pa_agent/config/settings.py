@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 DecisionStance = Literal["conservative", "balanced", "aggressive", "extreme_aggressive"]
-DataSourceKind = Literal["mt5", "tradingview", "akshare", "eastmoney", "tushare"]
+DataSourceKind = Literal["mt5", "tradingview", "akshare", "eastmoney", "tushare", "qmt"]
 NormalizationMode = Literal["strict", "lenient"]
 
 
@@ -106,6 +106,8 @@ class GeneralSettings(BaseModel):
             return "eastmoney"
         if v == "tushare":
             return "tushare"
+        if v == "qmt":
+            return "qmt"
         return v
 
     @field_validator("decision_flow_default_zoom_pct", mode="before")
@@ -154,6 +156,22 @@ class PushPlusSettings(BaseModel):
     token: str = ""
 
 
+class QmtRpcSettings(BaseModel):
+    """Big QMT / xtquant-big-convert RPC client (must match QMT-side bridge)."""
+    model_config = ConfigDict(extra="ignore")
+
+    account_id: str = ""
+    redis_host: str = "127.0.0.1"
+    redis_port: int = Field(default=6379, ge=1, le=65535)
+    redis_db: int = Field(default=5, ge=0, le=15)
+    redis_username: str = ""
+    redis_password: str = ""
+    transport: Literal["redis", "zmq"] = "zmq"
+    zmq_host: str = "127.0.0.1"
+    zmq_port: int | None = None
+    rpc_timeout_seconds: float = Field(default=30.0, ge=5.0, le=300.0)
+
+
 class Settings(BaseModel):
     """Root settings object persisted to config/settings.json."""
     model_config = ConfigDict(extra="ignore")
@@ -165,6 +183,7 @@ class Settings(BaseModel):
     feishu: FeishuSettings = Field(default_factory=FeishuSettings)
     pushplus: PushPlusSettings = Field(default_factory=PushPlusSettings)
     tushare: TushareSettings = Field(default_factory=TushareSettings)
+    qmt: QmtRpcSettings = Field(default_factory=QmtRpcSettings)
 
 
 def provider_api_key_configured(settings: Settings | None) -> bool:

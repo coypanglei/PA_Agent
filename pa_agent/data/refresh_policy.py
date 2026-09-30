@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 HTTP_POLL_SOURCES: frozenset[str] = frozenset({"eastmoney", "akshare"})
+QMT_POLL_SOURCE = "qmt"
+QMT_MIN_REFRESH_MS = 1000
+QMT_SNAPSHOT_CACHE_TTL_S = 2.0
+QMT_SNAPSHOT_CACHE_TTL_1D_S = 5.0
 
 HTTP_MIN_REFRESH_MS = 2500
 HTTP_SNAPSHOT_CACHE_TTL_S = 8.0
@@ -26,10 +30,16 @@ def effective_refresh_interval_ms(
         ms = max(ms, HTTP_MIN_REFRESH_MS)
     if kind in HTTP_POLL_SOURCES and timeframe == "1d":
         ms = max(ms, 3000)
+    if kind == QMT_POLL_SOURCE:
+        ms = max(ms, QMT_MIN_REFRESH_MS)
     return ms
 
 
-def snapshot_cache_ttl_s(timeframe: str) -> float:
+def snapshot_cache_ttl_s(timeframe: str, *, kind: str = "") -> float:
+    if kind == QMT_POLL_SOURCE:
+        if timeframe in ("1d", "1w", "1M"):
+            return QMT_SNAPSHOT_CACHE_TTL_1D_S
+        return QMT_SNAPSHOT_CACHE_TTL_S
     if timeframe in ("1d", "1w", "1M"):
         return HTTP_SNAPSHOT_CACHE_TTL_1D_S
     if timeframe == "1m":

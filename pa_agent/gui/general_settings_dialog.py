@@ -185,6 +185,33 @@ class GeneralSettingsDialog(QDialog):
 
         form_layout.addWidget(flow_group)
 
+        # ── QMT RPC ───────────────────────────────────────────────────────────
+        qmt_group = QGroupBox("QMT RPC（数据源选 QMT (A股) 时）")
+        qmt_form = QFormLayout(qmt_group)
+        self._qmt_account_edit = QLineEdit()
+        self._qmt_account_edit.setPlaceholderText("与 QMT 策略 bigqmt 相同的资金账号")
+        qmt_form.addRow("资金账号:", self._qmt_account_edit)
+        self._qmt_redis_host_edit = QLineEdit()
+        qmt_form.addRow("Redis 主机:", self._qmt_redis_host_edit)
+        self._qmt_redis_port_spin = QSpinBox()
+        self._qmt_redis_port_spin.setRange(1, 65535)
+        qmt_form.addRow("Redis 端口:", self._qmt_redis_port_spin)
+        self._qmt_redis_db_spin = QSpinBox()
+        self._qmt_redis_db_spin.setRange(0, 15)
+        qmt_form.addRow("Redis DB:", self._qmt_redis_db_spin)
+        self._qmt_redis_password_edit = QLineEdit()
+        self._qmt_redis_password_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        qmt_form.addRow("Redis 密码:", self._qmt_redis_password_edit)
+        self._qmt_transport_combo = QComboBox()
+        self._qmt_transport_combo.addItem("ZMQ（本机无 Redis 时用）", "zmq")
+        self._qmt_transport_combo.addItem("Redis", "redis")
+        qmt_form.addRow("RPC 传输:", self._qmt_transport_combo)
+        qmt_group.setToolTip(
+            "需先安装 xtquant-big-convert 并在 PA_Agent 或 config 目录放置 "
+            "bigqmt_signal_trader_client_config.py"
+        )
+        form_layout.addWidget(qmt_group)
+
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save
             | QDialogButtonBox.StandardButton.Cancel
@@ -250,6 +277,22 @@ class GeneralSettingsDialog(QDialog):
             int(getattr(g, "decision_flow_default_zoom_pct", 600))
         )
 
+        # ── QMT RPC ───────────────────────────────────────────────────────────
+        q = getattr(self._settings, "qmt", None)
+        if q is not None:
+            self._qmt_account_edit.setText(getattr(q, "account_id", "") or "")
+            self._qmt_redis_host_edit.setText(
+                getattr(q, "redis_host", "127.0.0.1") or "127.0.0.1"
+            )
+            self._qmt_redis_port_spin.setValue(int(getattr(q, "redis_port", 6379)))
+            self._qmt_redis_db_spin.setValue(int(getattr(q, "redis_db", 5)))
+            self._qmt_redis_password_edit.setText(getattr(q, "redis_password", "") or "")
+            tidx = self._qmt_transport_combo.findData(
+                getattr(q, "transport", "zmq") or "zmq"
+            )
+            if tidx >= 0:
+                self._qmt_transport_combo.setCurrentIndex(tidx)
+
     def _on_save(self) -> None:
         g = self._settings.general
         g.decision_confidence_threshold = self._decision_conf_threshold_spin.value()
@@ -273,6 +316,15 @@ class GeneralSettingsDialog(QDialog):
         g.decision_flow_auto_play = self._flow_auto_play_check.isChecked()
         g.decision_flow_play_seconds = self._flow_play_seconds_spin.value()
         g.decision_flow_default_zoom_pct = self._flow_default_zoom_spin.value()
+
+        # ── QMT RPC ───────────────────────────────────────────────────────────
+        q = self._settings.qmt
+        q.account_id = self._qmt_account_edit.text().strip()
+        q.redis_host = self._qmt_redis_host_edit.text().strip() or "127.0.0.1"
+        q.redis_port = self._qmt_redis_port_spin.value()
+        q.redis_db = self._qmt_redis_db_spin.value()
+        q.redis_password = self._qmt_redis_password_edit.text()
+        q.transport = self._qmt_transport_combo.currentData() or "zmq"  # type: ignore[assignment]
 
         save_settings(self._settings, SETTINGS_JSON_PATH)
         self.accept()

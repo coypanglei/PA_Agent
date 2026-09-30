@@ -1,4 +1,4 @@
-﻿"""Main application window for PA Agent."""
+"""Main application window for PA Agent."""
 from __future__ import annotations
 
 import logging
@@ -1309,6 +1309,15 @@ class MainWindow(QMainWindow):
                 return
             label.hide()
             return
+        if kind == "qmt":
+            # QMT 分钟线常只有近期数据；若最近一帧根数不足，明确提示而非静默隐藏。
+            bars = getattr(self, "_last_frame_ready_bars", None) or []
+            needed = self._analysis_bar_count()
+            if bars and len(bars) < needed:
+                self._show_insufficient_bars_hint(bars, needed)
+            else:
+                label.hide()
+            return
         if kind != "mt5":
             label.hide()
             return
@@ -1720,6 +1729,10 @@ class MainWindow(QMainWindow):
                 bars, include_forming=self._chart_wants_forming_bar()
             )
             if frame is None:
+                # 数据不足：build_display_frame/build_live_frame 返回 None。
+                # 此前是静默 return，用户点「获取数据」看不到任何反应——QMT 的
+                # 分钟线常只有近期数据（如 15m 仅 20 根），必须明确告知原因。
+                self._show_insufficient_bars_hint(bars, self._analysis_bar_count())
                 return
 
             self._chart_widget.set_frame(frame)
@@ -1741,6 +1754,34 @@ class MainWindow(QMainWindow):
 
         # 保持分析：检测是否有新K线收盘，若有则自动触发分析
         self._check_keep_analysis(bars)
+
+    def _show_insufficient_bars_hint(self, bars: Any, needed: int) -> None:
+        """数据根数不足时给出明确提示（此前为静默 return，用户以为程序没反应）。
+
+        典型场景：QMT 的分钟线只保留近期数据（实测 15m 仅 20 根、1h 仅 5 根），
+        而分析默认需要 100 根已收盘 K 线。
+        """
+        got = len(bars) if bars else 0
+        timeframe = self._tf_combo.currentText() if hasattr(self, "_tf_combo") else ""
+        kind = self._current_data_source_kind()
+
+        if kind == "qmt":
+            msg = (
+                f"数据不足：{timeframe} 仅有 {got} 根，需要 {needed} 根。"
+                f"QMT 分钟线通常只保留近期数据，请改用更长周期（如 1d），"
+                f"或在 QMT 客户端补下载该周期历史数据。"
+            )
+        else:
+            msg = f"数据不足：当前 {timeframe} 仅有 {got} 根，需要 {needed} 根。"
+
+        logger.warning("数据不足：kind=%s tf=%s got=%d needed=%d", kind, timeframe, got, needed)
+        self._status_bar.showMessage(msg)
+
+        alert = getattr(self, "_symbol_alert_label", None)
+        if alert is not None:
+            alert.setText(msg)
+            alert.setStyleSheet("color: #e6b800; font-size: 11px;")
+            alert.show()
 
     def _on_symbol_or_tf_changed(self, new_symbol: str, new_tf: str) -> None:
         """Handle symbol or timeframe combo box change.

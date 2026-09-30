@@ -585,6 +585,31 @@ class JsonValidator:
                 import logging as _logging
                 _logging.getLogger(__name__).info("stage1 %s", msg)
 
+            # ── 周期/尖峰量化证据一致性（仅告警，绝不判失败）────────────────
+            # Why log-only: cycle_position 是阶段一不可变字段（retry_policy.py:28）。
+            # 若做成硬校验失败，模型为过校验而改动它会被 detect_cheat 判为
+            # 「篡改不可变字段」→ 整轮分析失败；不改则白耗一次 API 重试。
+            # 框架亦规定 extreme_tr 依赖模型综合判断，程序不设硬性门槛。
+            # 独立于 stage1_coherence_checks 开关：告警应始终记录，便于人工复核。
+            if kline_frame is not None:
+                try:
+                    from pa_agent.ai.cycle_features import check_cycle_consistency
+
+                    for msg in check_cycle_consistency(obj, kline_frame):
+                        logger.warning("stage1 %s", msg)
+                except (ImportError, TypeError, ValueError, AttributeError) as exc:
+                    logger.debug("cycle consistency check skipped: %s", exc)
+
+                # 尖峰证据独立检查：cycle_features 永远不会输出 spike，
+                # 故需单独比对（两者不是竞争关系而是模块能力边界）。
+                try:
+                    from pa_agent.ai.spike_detection import check_spike_consistency
+
+                    for msg in check_spike_consistency(obj, kline_frame):
+                        logger.warning("stage1 %s", msg)
+                except (ImportError, TypeError, ValueError, AttributeError) as exc:
+                    logger.debug("spike consistency check skipped: %s", exc)
+
             if getattr(self._validation, "stage1_coherence_checks", False):
                 from pa_agent.ai.decision_tree import validate_gate_result_consistency
                 from pa_agent.ai.coherence_checks import (

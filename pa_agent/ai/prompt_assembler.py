@@ -1020,13 +1020,47 @@ class PromptAssembler:
 
     @staticmethod
     def _render_simple_market_features_block(frame: KlineFrame) -> str:
-        """Render simple structure pre-computations (range, swings, HL count, MM)."""
+        """Render simple structure pre-computations (range, swings, HL count, MM).
+
+        另追加两段独立的量化证据（移植自 6.16）：
+
+        * **周期量化特征**（回撤深度/波段组数/通道线可画性）—— 框架把「回撤深度」
+          定为主分类依据（市场诊断框架.txt:245）却无程序兜底，此块补上。
+        * **尖峰量化特征**（连续趋势棒/实体重叠/衰竭信号）—— 尖峰判据与通道分类
+          完全不同（看 K1-K8 而非 K40），且不依赖脆弱的枢轴识别。
+
+        两者都是**证据而非判决**：extreme_tr 与 spike_stage 的综合裁定仍归模型。
+        """
         try:
             features = compute_simple_market_features(frame)
-            return render_simple_market_features(features)
+            block = render_simple_market_features(features)
         except Exception as exc:  # noqa: BLE001
             logger.warning("_render_simple_market_features_block failed: %s", exc)
-            return ""
+            block = ""
+
+        extras: list[str] = []
+
+        try:
+            from pa_agent.ai.spike_detection import detect_spike
+
+            det = detect_spike(frame)
+            if det.grade != "none":
+                extras.append(f"## 尖峰量化特征（程序预计算，仅作客观辅助）\n{det.note}")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("spike block failed: %s", exc)
+
+        try:
+            from pa_agent.ai.cycle_features import (
+                compute_cycle_features,
+                render_cycle_features,
+            )
+
+            extras.append(render_cycle_features(compute_cycle_features(frame)))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("cycle block failed: %s", exc)
+
+        parts = [p for p in (block, *extras) if p]
+        return "\n\n".join(parts)
 
     @staticmethod
     def _inject_market_features_block(prompt: str, frame: KlineFrame) -> str:
