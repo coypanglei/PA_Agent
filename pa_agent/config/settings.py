@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 DecisionStance = Literal["conservative", "balanced", "aggressive", "extreme_aggressive"]
 DataSourceKind = Literal[
@@ -180,6 +180,44 @@ class QmtRpcSettings(BaseModel):
     rpc_timeout_seconds: float = Field(default=30.0, ge=5.0, le=300.0)
 
 
+class RiskSettings(BaseModel):
+    """盈亏比（risk/reward）风控配置.
+
+    改造前 RR 是三层硬编码（代码常量 + 提示词文本 + 配置缺失），且代码与
+    提示词**互相独立**，改一处会导致模型看到的标准与程序校验的标准脱节。
+    本模型把它们合并为单一来源：``min_rr`` / ``max_tp1_rr`` 同时驱动
+    ``trade_metrics`` 的校验与 ``prompt_assembler`` 的提示词渲染。
+
+    语义说明：
+      * ``min_rr``    —— 下单所需的最低「回报÷风险」；低于此值判 «10.3=否»
+      * ``max_tp1_rr`` —— TP1 盈亏比上限，兼作**修正目标**：模型给出更高
+        RR 时，程序向外扩 stop 直到 RR ≤ 此值（保持 TP1/TP2 不变）。
+
+    默认 (1.0, None) 解析为合规区间 [1.0, 1.0]，与改造前行为一致。
+    ``max_tp1_rr`` 留空（None）时**自动跟随 ``min_rr``**，这样用户只调下限
+    也能得到自洽的区间，不必同时填两项。
+    """
+    model_config = ConfigDict(extra="ignore")
+
+    min_rr: float = Field(default=1.0, gt=0.0, le=10.0)
+    max_tp1_rr: float | None = Field(default=None, gt=0.0, le=10.0)
+
+    @property
+    def effective_max_tp1_rr(self) -> float:
+        """上限的生效值：未显式设置时跟随下限。"""
+        return self.min_rr if self.max_tp1_rr is None else self.max_tp1_rr
+
+    @model_validator(mode="after")
+    def _check_bounds(self) -> "RiskSettings":
+        """显式设置的上限必须 ≥ 下限，否则合规区间为空、任何方案都无法通过。"""
+        if self.max_tp1_rr is not None and self.max_tp1_rr < self.min_rr:
+            raise ValueError(
+                f"max_tp1_rr ({self.max_tp1_rr}) 不得小于 min_rr ({self.min_rr})；"
+                "否则不存在任何合规的盈亏比"
+            )
+        return self
+
+
 class Settings(BaseModel):
     """Root settings object persisted to config/settings.json."""
     model_config = ConfigDict(extra="ignore")
@@ -192,6 +230,7 @@ class Settings(BaseModel):
     pushplus: PushPlusSettings = Field(default_factory=PushPlusSettings)
     tushare: TushareSettings = Field(default_factory=TushareSettings)
     qmt: QmtRpcSettings = Field(default_factory=QmtRpcSettings)
+    risk: RiskSettings = Field(default_factory=RiskSettings)
 
 
 def provider_api_key_configured(settings: Settings | None) -> bool:

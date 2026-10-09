@@ -79,20 +79,48 @@ def format_estimated_win_rate_reasoning(decision: dict[str, Any]) -> str:
 
 
 # Lower cap: reward must be at least equal to risk (1:1) for any stance.
+# 这两个常量保留为**缺省回退值**：既有调用点不传配置时行为不变。
+# 可配置入口见 pa_agent.config.settings.RiskSettings（min_rr / max_tp1_rr）。
 MIN_RISK_REWARD_RATIO = 1.0
 # Upper cap on TP1 reward:risk — enforced by widening stop, not by shrinking TP1.
 MAX_TP1_RISK_REWARD_RATIO = 1.0
 
 
-def min_risk_reward_ratio(decision_stance: str | None = None) -> float:
-    """Minimum reward:risk ratio required to place an order (same for all stances)."""
+def _rr_bounds(risk_settings: Any = None) -> tuple[float, float]:
+    """Resolve (min_rr, max_tp1_rr) from config, falling back to module constants.
+
+    单一来源：配置与提示词共用同一组数值，避免「模型看到的下限」与
+    「程序校验的下限」脱节。
+    """
+    if risk_settings is None:
+        return MIN_RISK_REWARD_RATIO, MAX_TP1_RISK_REWARD_RATIO
+    lo = float(getattr(risk_settings, "min_rr", MIN_RISK_REWARD_RATIO))
+    # 优先用 effective_max_tp1_rr（上限未显式设置时跟随下限）
+    eff = getattr(risk_settings, "effective_max_tp1_rr", None)
+    if eff is not None:
+        return lo, float(eff)
+    raw = getattr(risk_settings, "max_tp1_rr", None)
+    hi = float(raw) if raw is not None else lo
+    return lo, hi
+
+
+def min_risk_reward_ratio(
+    decision_stance: str | None = None,
+    *,
+    risk_settings: Any = None,
+) -> float:
+    """Minimum reward:risk ratio required to place an order.
+
+    ``decision_stance`` 保留仅为兼容既有调用点（四档目前共用同一数值）。
+    实际数值优先取 ``risk_settings.min_rr``，缺省回退模块常量。
+    """
     _ = decision_stance  # kept for call-site compatibility
-    return MIN_RISK_REWARD_RATIO
+    return _rr_bounds(risk_settings)[0]
 
 
-def max_risk_reward_ratio() -> float | None:
+def max_risk_reward_ratio(risk_settings: Any = None) -> float | None:
     """Maximum TP1 reward:risk after program stop adjustment."""
-    return MAX_TP1_RISK_REWARD_RATIO
+    return _rr_bounds(risk_settings)[1]
 
 
 def widen_stop_for_tp1_rr_cap(
@@ -102,25 +130,30 @@ def widen_stop_for_tp1_rr_cap(
     direction: object,
     *,
     tick: float | None = None,
+    risk_settings: Any = None,
 ) -> float | None:
-    """Move stop outward so TP1 RR <= MAX_TP1_RISK_REWARD_RATIO (entry/TP unchanged).
+    """Move stop outward so TP1 RR <= configured cap (entry/TP unchanged).
 
     Long: lower stop; short: raise stop. Returns None if geometry cannot be fixed.
+
+    ``risk_settings`` 决定上限（兼修正目标）；缺省时用模块常量（1.0），
+    与改造前行为一致。
     """
     import math
 
+    _min_rr, _max_rr = _rr_bounds(risk_settings)
     rr = compute_risk_reward(entry, take_profit, stop_loss, direction)
     if rr is None:
         return None
     ratio = float(rr["ratio"])
-    if ratio <= MAX_TP1_RISK_REWARD_RATIO + 1e-9:
+    if ratio <= _max_rr + 1e-9:
         return stop_loss
 
     reward = float(rr["reward"])
-    min_risk = reward / MAX_TP1_RISK_REWARD_RATIO
+    min_risk = reward / _max_rr
     long = is_long_direction(direction)
     t = tick if tick and tick > 0 else 0.0
-    min_rr = MIN_RISK_REWARD_RATIO
+    min_rr = _min_rr
 
     def _ratio_for_stop(candidate: float) -> float | None:
         probe = compute_risk_reward(entry, take_profit, candidate, direction)
@@ -157,7 +190,7 @@ def widen_stop_for_tp1_rr_cap(
             cand_ratio = _ratio_for_stop(candidate)
             if cand_ratio is None:
                 continue
-            if cand_ratio < min_rr - 1e-9 or cand_ratio > MAX_TP1_RISK_REWARD_RATIO + 1e-9:
+            if cand_ratio < min_rr - 1e-9 or cand_ratio > _max_rr + 1e-9:
                 continue
             if best_ratio is None or cand_ratio > best_ratio:
                 best = candidate
@@ -185,7 +218,7 @@ def widen_stop_for_tp1_rr_cap(
             cand_ratio = _ratio_for_stop(candidate)
             if cand_ratio is None:
                 continue
-            if cand_ratio < min_rr - 1e-9 or cand_ratio > MAX_TP1_RISK_REWARD_RATIO + 1e-9:
+            if cand_ratio < min_rr - 1e-9 or cand_ratio > _max_rr + 1e-9:
                 continue
             if best_ratio is None or cand_ratio > best_ratio:
                 best = candidate
@@ -199,8 +232,9 @@ def adjust_decision_stop_for_tp1_rr_cap(
     *,
     kline_frame: Any = None,
     tick: float | None = None,
+    risk_settings: Any = None,
 ) -> bool:
-    """Widen stop_loss_price in-place when TP1 RR exceeds the program cap."""
+    """Widen stop_loss_price in-place when TP1 RR exceeds the configured cap."""
     if decision.get("order_type") not in ("限价单", "突破单", "市价单"):
         return False
     try:
@@ -216,7 +250,8 @@ def adjust_decision_stop_for_tp1_rr_cap(
         tick = infer_price_tick_from_frame(kline_frame)
 
     new_sl = widen_stop_for_tp1_rr_cap(
-        entry, tp, sl, decision.get("order_direction"), tick=tick
+        entry, tp, sl, decision.get("order_direction"), tick=tick,
+        risk_settings=risk_settings,
     )
     if new_sl is None or abs(new_sl - sl) < 1e-12:
         return False
@@ -402,14 +437,21 @@ def validate_order_trade_metrics(
     kline_frame: Any = None,
     bar_analysis: dict[str, Any] | None = None,
     apply_rr_cap_adjustment: bool = True,
+    risk_settings: Any = None,
 ) -> list[str]:
-    """Validate entry/TP/SL geometry, RR floor, and trader equation for live orders."""
+    """Validate entry/TP/SL geometry, RR floor, and trader equation for live orders.
+
+    ``risk_settings`` 提供可配置的 ``min_rr`` / ``max_tp1_rr``；缺省回退模块
+    常量（1.0 / 1.0），与改造前行为一致。
+    """
     order_type = decision.get("order_type")
     if order_type not in ("限价单", "突破单", "市价单"):
         return []
 
     if apply_rr_cap_adjustment:
-        adjust_decision_stop_for_tp1_rr_cap(decision, kline_frame=kline_frame)
+        adjust_decision_stop_for_tp1_rr_cap(
+            decision, kline_frame=kline_frame, risk_settings=risk_settings
+        )
 
     entry = decision.get("entry_price")
     tp = decision.get("take_profit_price")
@@ -426,7 +468,7 @@ def validate_order_trade_metrics(
     ratio = float(rr["ratio"])
     risk = float(rr["risk"])
     reward = float(rr["reward"])
-    min_rr = min_risk_reward_ratio(decision_stance)
+    min_rr = min_risk_reward_ratio(decision_stance, risk_settings=risk_settings)
 
     if ratio < min_rr:
         errors.append(
@@ -435,7 +477,7 @@ def validate_order_trade_metrics(
             "order_type=不下单 with 10.3=否"
         )
 
-    max_rr = max_risk_reward_ratio()
+    max_rr = max_risk_reward_ratio(risk_settings)
     if max_rr is not None and ratio > max_rr + 1e-9:
         errors.append(
             f"decision prices: risk_reward {rr['ratio_text']} exceeds maximum "

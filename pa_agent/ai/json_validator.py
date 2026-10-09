@@ -438,10 +438,14 @@ class JsonValidator:
 
         if validation is None:
             self._validation = ValidationSettings()
+            self._risk_settings = None
         elif hasattr(validation, "validation"):
             self._validation = validation.validation
+            # 完整 Settings 对象：顺带取出 risk 段驱动 RR 校验
+            self._risk_settings = getattr(validation, "risk", None)
         else:
             self._validation = validation
+            self._risk_settings = None
 
         self._schemas = {
             "stage1": STAGE1_SCHEMA,
@@ -489,6 +493,7 @@ class JsonValidator:
             skip_next_bar=False,
             previous_record=previous_record,
             structure_flip_cooldown_bars=structure_flip_cooldown_bars,
+            risk_settings=self._risk_settings,
         )
 
     def validate(
@@ -860,14 +865,18 @@ class JsonValidator:
             return {"fields": fields, "allowed": allowed}
         return None
 
-    @staticmethod
     def _check_trade_metrics(
+        self,
         obj: dict,
         *,
         decision_stance: str | None = None,
         kline_frame: Any = None,
     ) -> list[str]:
-        """Enforce RR and trader equation from entry/stop/target (not narrative distances)."""
+        """Enforce RR and trader equation from entry/stop/target (not narrative distances).
+
+        实例方法（非 staticmethod）：需要读取 ``self._risk_settings`` 驱动可配置的
+        盈亏比上下限。
+        """
         from pa_agent.util.trade_metrics import validate_order_trade_metrics
 
         decision = obj.get("decision", {})
@@ -880,6 +889,7 @@ class JsonValidator:
             bar_analysis=obj.get("bar_analysis")
             if isinstance(obj.get("bar_analysis"), dict)
             else None,
+            risk_settings=getattr(self, "_risk_settings", None),
         )
 
     @staticmethod

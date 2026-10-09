@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -72,6 +73,32 @@ class GeneralSettingsDialog(QDialog):
             "必须给出具体做多/做空及限价/突破/市价方案。"
         )
         trade_form.addRow("交易倾向:", self._decision_stance_combo)
+
+        # ── 盈亏比（RR）风控 ──────────────────────────────────────────────────
+        self._rr_min_spin = QDoubleSpinBox()
+        self._rr_min_spin.setRange(0.1, 10.0)
+        self._rr_min_spin.setSingleStep(0.1)
+        self._rr_min_spin.setDecimals(2)
+        self._rr_min_spin.setToolTip(
+            "下单所需的最低「回报÷风险」。低于此值，程序判 §10.3=否、不下单。\n"
+            "同时会写入阶段二提示词，保证模型看到的门槛与程序校验一致。"
+        )
+        trade_form.addRow("盈亏比下限（回报÷风险）:", self._rr_min_spin)
+
+        self._rr_max_spin = QDoubleSpinBox()
+        self._rr_max_spin.setRange(0.1, 10.0)
+        self._rr_max_spin.setSingleStep(0.1)
+        self._rr_max_spin.setDecimals(2)
+        self._rr_max_spin.setToolTip(
+            "TP1 盈亏比上限，兼作修正目标。\n"
+            "模型给出更高 RR 时，程序会向外扩止损直到 RR ≤ 此值（保持 TP1/TP2 不变）。\n"
+            "上下限相等（如都填 1.0）表示「锁死在此盈亏比」；\n"
+            "上限高于下限可保留更好的结构赔率（如 1.0 / 2.0）。"
+        )
+        trade_form.addRow("盈亏比上限（TP1）:", self._rr_max_spin)
+
+        # 下限变化时，把上限的自动跟随状态同步（上限 = 下限表示锁死）
+        self._rr_min_spin.valueChanged.connect(self._on_rr_min_changed)
 
         self._alert_on_order_check = QCheckBox(
             "有下单机会时发出警报音和弹窗，并自动跳转到「决策」页"
@@ -237,6 +264,12 @@ class GeneralSettingsDialog(QDialog):
         idx = self._decision_stance_combo.findData(stance)
         if idx >= 0:
             self._decision_stance_combo.setCurrentIndex(idx)
+
+        # ── 盈亏比风控 ────────────────────────────────────────────────────────
+        r = getattr(self._settings, "risk", None)
+        if r is not None:
+            self._rr_min_spin.setValue(float(getattr(r, "min_rr", 1.0)))
+            self._rr_max_spin.setValue(float(getattr(r, "effective_max_tp1_rr", 1.0)))
         self._alert_on_order_check.blockSignals(True)
         self._alert_on_order_check.setChecked(
             bool(getattr(g, "alert_on_order_opportunity", True))
@@ -297,6 +330,14 @@ class GeneralSettingsDialog(QDialog):
         g = self._settings.general
         g.decision_confidence_threshold = self._decision_conf_threshold_spin.value()
         g.decision_stance = self._decision_stance_combo.currentData()  # type: ignore[assignment]
+
+        # ── 盈亏比风控 ────────────────────────────────────────────────────────
+        # 上限与下限相等时视为「锁死」，此时把上限写成 None 让配置模型自动跟随，
+        # 避免用户在 JSON 里看到两个独立数字却分不清哪个生效。
+        rr_min = float(self._rr_min_spin.value())
+        rr_max = float(self._rr_max_spin.value())
+        self._settings.risk.min_rr = rr_min
+        self._settings.risk.max_tp1_rr = None if abs(rr_max - rr_min) < 1e-9 else rr_max
         g.alert_on_order_opportunity = self._alert_on_order_check.isChecked()
         g.enable_next_bar_prediction = self._enable_next_bar_check.isChecked()
 
@@ -330,6 +371,14 @@ class GeneralSettingsDialog(QDialog):
         self.accept()
 
     # ── 辅助 ──────────────────────────────────────────────────────────────────
+
+    def _on_rr_min_changed(self, value: float) -> None:
+        """下限上调时，若上限低于下限则一并抬高，避免出现空合规区间。
+
+        （配置模型本身会拒绝 max < min，这里提前拦一道，UI 不给用户制造错误。）
+        """
+        if self._rr_max_spin.value() < value:
+            self._rr_max_spin.setValue(value)
 
     def set_decision_flow_play_handler(self, handler: Callable[[], None] | None) -> None:
         self._decision_flow_play_handler = handler

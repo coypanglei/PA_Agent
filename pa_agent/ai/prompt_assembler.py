@@ -480,21 +480,21 @@ JSON 字符串内不要用英文双引号强调，改用「」或不用引号。
 - `decision_trace[10.3].reason` 中的入场/止损/目标数字必须与 `decision` 三价一致（勿用未写入 decision 的中间价）
 - 做多：风险点数 = entry − stop，回报点数 = take_profit_price − entry；做空：风险 = stop − entry，回报 = entry − take_profit_price
 - 盈亏比 = 回报 ÷ 风险（程序与界面只认此公式；reasoning 中写的 RR 必须与三价一致，否则校验失败）
-- **无盈亏比上限（模型侧）**：按结构自由定 entry / TP1 / TP2 / stop；**禁止**为凑 RR 而缩小 TP1 或贴噪音止损。程序会在 RR>1.0 时自动向外扩 stop（保持 TP1/TP2 不变）。
+- **无盈亏比上限（模型侧）**：按结构自由定 entry / TP1 / TP2 / stop；**禁止**为凑 RR 而缩小 TP1 或贴噪音止损。程序会在 RR>__RR_MAX_TP1__ 时自动向外扩 stop（保持 TP1/TP2 不变）。
 - **定价顺序（推荐）**：
   1. 定 **entry**（结构位/边界/回撤位或突破极值±跳动）
   2. 定 **take_profit_price（TP1）** 于最近有效结构目标（通道对边、区间对侧、前 swing 等）
   3. 定 **take_profit_price_2（TP2）** 于更远结构目标（Measured Move、通道对边远端、区间翻测等）
   4. 定 **stop_loss_price** 于结构失效位（信号棒/波段极点外 1 跳等）
-  5. 若按结构 stop 算得 RR = 回报÷风险 **> 1.0**：**保持 TP1/TP2 不变**；程序校验时会自动向外扩 stop（模型也可先自行扩 stop）
-  6. 若结构 stop 已是最宽合理位且 RR 仍 > 1.0：程序会自动扩 stop；只要 §10.3 交易者方程通过即可
-  7. 若结构 stop 导致 RR < 1.0：优先**收紧** stop 至更近的结构失效位，或调整 entry；**禁止**向外扩 stop；仍无法 ≥1.0 → reject
+  5. 若按结构 stop 算得 RR = 回报÷风险 **> __RR_MAX_TP1__**：**保持 TP1/TP2 不变**；程序校验时会自动向外扩 stop（模型也可先自行扩 stop）
+  6. 若结构 stop 已是最宽合理位且 RR 仍 > __RR_MAX_TP1__：程序会自动扩 stop；只要 §10.3 交易者方程通过即可
+  7. 若结构 stop 导致 RR < __RR_MIN__：优先**收紧** stop 至更近的结构失效位，或调整 entry；**禁止**向外扩 stop；仍无法 ≥__RR_MIN__ → reject
 - **TP1 / TP2 硬规则**：
   - 有下单时 `take_profit_price` 与 `take_profit_price_2` **均必填**；不下单时均为 null
   - 做多：stop < entry < take_profit_price < take_profit_price_2
   - 做空：take_profit_price_2 < take_profit_price < entry < stop
   - §10.3 交易者方程与 RR 校验**仅使用 take_profit_price（TP1）**；TP2 不得用于方程计算
-- 有下单时：盈亏比须 **≥ 1.0**（回报÷风险），且须满足 **胜率%×回报 > (100−胜率)%×风险**
+- 有下单时：盈亏比须 **≥ __RR_MIN__**（回报÷风险），且须满足 **胜率%×回报 > (100−胜率)%×风险**
 - 不满足上述任一条 → **10.3 必须判「否」**，order_type=**不下单**，不得输出限价/突破/市价单
 - **10.3 通过之前**不得输出具体下单类型；**10.3 之后**才写 §11
 - 因方程不通过而放弃（已有三价方案）：terminal.node_id 应为 **10.3**，outcome=**reject**（有方案可拒，不用 wait）
@@ -505,7 +505,7 @@ JSON 字符串内不要用英文双引号强调，改用「」或不用引号。
 - 若止损只是在 EMA / 支撑 / 阻力外侧很近的位置，且没有越过明确 swing low/high、信号棒极点、通道边界失效位或区间边界失效位，则视为「噪音内止损」；§10.1 或 §10.2 应判「否」。
 - `take_profit_price`（TP1）应放在有结构依据的最近有效目标位，不要为了通过方程而选 K1 内部噪音位
 - `take_profit_price_2`（TP2）应为更远但有结构依据的目标（MM 投影、通道对边远端、区间高度翻测等）；必须满足做多 tp2>tp1、做空 tp2<tp1
-- 若结构止损合理但 RR < 1.0：收紧 stop 或调整 entry；**禁止**向外扩 stop；若仍 < 1.0 或方程不通过 → `order_type=不下单`
+- 若结构止损合理但 RR < __RR_MIN__：收紧 stop 或调整 entry；**禁止**向外扩 stop；若仍 < __RR_MIN__ 或方程不通过 → `order_type=不下单`
 - 计划型限价单只有在「结构失效位」和「目标结构位」都清晰时才可执行；宽通道 / 区间边界 setup 只是允许进入评估，不代表必须下单。
 
 **计划型限价优先级（背景与周期 > 独立信号棒）：**
@@ -638,6 +638,45 @@ trade_confidence_reasoning：必须简要说明打分依据（如“入场信号
 - 有下单时：estimated_win_rate 为 **必填整数**（不要填区间字符串，取你判断的最可能值，如 47）
 estimated_win_rate_reasoning：必须简要说明依据（如“宽通道顺势 Low1，结构支持约 45–50%，取 47% 用于方程”）
 """.strip()
+
+
+# ── 盈亏比配置注入（单一来源） ─────────────────────────────────────────────────
+#
+# 改造前 RR 数字在本文本里硬编码为 1.0，与 util/trade_metrics.py 的常量
+# **互相独立**——改一处就会导致「模型看到的标准」与「程序校验的标准」脱节。
+# 现在文本里的 RR 写成占位符，由 render_stage2_output_contract() 从同一份
+# RiskSettings 渲染，保证两侧永远一致。
+
+_RR_MIN_PLACEHOLDER = "__RR_MIN__"
+_RR_MAX_TP1_PLACEHOLDER = "__RR_MAX_TP1__"
+
+
+def _fmt_rr(value: float) -> str:
+    """RR 数值格式化：整数保留一位小数（1 → "1.0"），小数去掉多余尾零。
+
+    提示词里 ``RR>1.0`` 比 ``RR>1`` 更明确（读者不会误读为整数序号），
+    因此整数也补 ``.0``。
+    """
+    v = float(value)
+    if abs(v - round(v)) < 1e-9:
+        return f"{v:.1f}"
+    return f"{v:g}"
+
+
+def render_stage2_output_contract(risk_settings: Any = None) -> str:
+    """渲染阶段二输出契约，把 RR 占位符替换为**配置值**。
+
+    ``risk_settings`` 为 ``None`` 时使用 ``trade_metrics`` 的模块常量，
+    与改造前行为一致（1.0）。
+    """
+    from pa_agent.util.trade_metrics import max_risk_reward_ratio, min_risk_reward_ratio
+
+    lo = min_risk_reward_ratio(risk_settings=risk_settings)
+    hi = max_risk_reward_ratio(risk_settings)
+    text = _STAGE2_OUTPUT_CONTRACT
+    text = text.replace(_RR_MIN_PLACEHOLDER, _fmt_rr(lo))
+    text = text.replace(_RR_MAX_TP1_PLACEHOLDER, _fmt_rr(hi if hi is not None else lo))
+    return text
 
 # ── Analysis-mode–aware Stage 1 output rule ───────────────────────────────────
 
@@ -904,10 +943,12 @@ class PromptAssembler:
         experience_reader: Any = None,
         *,
         prompt_settings: Any = None,
+        risk_settings: Any = None,
     ) -> None:
         self._prompt_dir = prompt_dir
         self._experience_reader = experience_reader
         self._prompt_settings = prompt_settings
+        self._risk_settings = risk_settings
         self._txt_cache: dict[str, str] = {}
 
     def _load_full_strategy_library(self) -> bool:
@@ -1715,7 +1756,9 @@ class PromptAssembler:
                     max_chars_per_entry=max_chars,
                 )
             )
-        stage2_parts.append(_STAGE2_OUTPUT_CONTRACT)
+        stage2_parts.append(
+            render_stage2_output_contract(self._risk_settings)
+        )
         if enable_next_bar_prediction:
             stage2_parts.append(_NEXT_BAR_PREDICTION_INSTRUCTION)
         else:

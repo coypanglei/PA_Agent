@@ -903,6 +903,7 @@ def _coerce_decision_when_trade_metrics_fail(
     *,
     decision_stance: str | None = None,
     kline_frame: Any = None,
+    risk_settings: Any = None,
 ) -> bool:
     """After breakout entry snap, reject orders that still fail RR / trader equation."""
     decision = out.get("decision")
@@ -920,6 +921,7 @@ def _coerce_decision_when_trade_metrics_fail(
         bar_analysis=out.get("bar_analysis")
         if isinstance(out.get("bar_analysis"), dict)
         else None,
+        risk_settings=risk_settings,
     )
     if not metric_errors:
         return False
@@ -1545,6 +1547,7 @@ def normalize_stage2(
     skip_next_bar: bool = False,
     previous_record: Any | None = None,
     structure_flip_cooldown_bars: int = 3,
+    risk_settings: Any = None,
 ) -> dict[str, Any]:
     """Return a copy of *obj* with decision_trace quirks corrected."""
     out = copy.deepcopy(obj)
@@ -1580,12 +1583,15 @@ def normalize_stage2(
     if isinstance(decision, dict):
         from pa_agent.util.trade_metrics import adjust_decision_stop_for_tp1_rr_cap
 
-        if adjust_decision_stop_for_tp1_rr_cap(decision, kline_frame=kline_frame):
-            logger.debug("stop_loss widened to bring TP1 RR within program cap")
+        if adjust_decision_stop_for_tp1_rr_cap(
+            decision, kline_frame=kline_frame, risk_settings=risk_settings
+        ):
+            logger.debug("stop_loss widened to bring TP1 RR within configured cap")
     _coerce_decision_when_trade_metrics_fail(
         out,
         decision_stance=decision_stance,
         kline_frame=kline_frame,
+        risk_settings=risk_settings,
     )
     if _fix_background_limit_trace(out):
         logger.debug("Ensured §9.0P for background planned limit order")

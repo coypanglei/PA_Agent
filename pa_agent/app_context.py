@@ -113,6 +113,7 @@ class AppContext:
             prompt_dir=PROMPT_DIR,
             experience_reader=exp_reader,
             prompt_settings=settings.prompt,
+            risk_settings=getattr(settings, "risk", None),
         )
 
         # ── Validator & router ────────────────────────────────────────────────
