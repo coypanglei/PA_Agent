@@ -430,6 +430,116 @@ def test_normalize_stage2_with_prediction():
     assert pred["features_used"] == ["stage1_diagnosis"]
 
 
+def test_limit_price_crossed_coerces_to_market() -> None:
+    obj = {
+        "decision": {
+            "order_type": "限价单",
+            "order_direction": "做空",
+            "entry_price": 4151.0,
+            "stop_loss_price": 4155.0,
+            "take_profit_price": 4145.0,
+            "take_profit_price_2": 4140.0,
+            "limit_price_crossed": True,
+            "reasoning": "限价已穿改市价",
+            "diagnosis_confidence": 60,
+            "diagnosis_confidence_reasoning": "t",
+            "trade_confidence": 50,
+            "trade_confidence_reasoning": "t",
+            "estimated_win_rate": 50,
+            "estimated_win_rate_reasoning": "t",
+            "key_factors": [],
+            "watch_points": [],
+            "risk_assessment": "t",
+        },
+        "decision_trace": [],
+        "terminal": {"node_id": "11.3", "outcome": "trade", "label": "t"},
+    }
+    out = normalize_stage2(obj)
+    assert out["decision"]["order_type"] == "市价单"
+    assert out["decision"]["limit_price_crossed"] is True
+
+
+def test_coerce_no_order_when_k1_already_through_stop() -> None:
+    """Stop inside K1 is dropped for market orders, not only limit orders."""
+    from types import SimpleNamespace
+
+    frame = KlineFrame(
+        symbol="XAUUSD",
+        timeframe="15m",
+        bars=(
+            KlineBar(
+                seq=1,
+                ts_open=0.0,
+                open=100.0,
+                high=101.0,
+                low=98.5,
+                close=100.4,
+                volume=1,
+                closed=True,
+            ),
+        ),
+        indicators=IndicatorBundle(ema20=(100.0,), atr14=(1.0,)),
+        snapshot_ts_local_ms=1,
+    )
+    payload = {
+        "decision": {
+            "order_direction": "做多",
+            "order_type": "市价单",
+            "entry_price": 100.0,
+            "take_profit_price": 102.0,
+            "take_profit_price_2": 104.0,
+            "stop_loss_price": 99.0,
+            "reasoning": "test",
+            "diagnosis_confidence": 70,
+            "diagnosis_confidence_reasoning": "t",
+            "trade_confidence": 60,
+            "trade_confidence_reasoning": "t",
+            "estimated_win_rate": 60,
+            "estimated_win_rate_reasoning": "t",
+            "key_factors": [],
+            "watch_points": [],
+            "risk_assessment": "t",
+            "invalidation_condition": "t",
+        },
+        "bar_analysis": {
+            "always_in": "long",
+            "last_closed_bar": "K1",
+            "bar_type": "trend_bull",
+            "signal_bar": {"bar": "K1", "quality": "strong", "pattern": "none"},
+            "entry_bar": {
+                "bar": "K1",
+                "strength": "strong",
+                "freshness": "fresh",
+                "follow_through": True,
+            },
+        },
+        "diagnosis_summary": {
+            "cycle_position": "spike",
+            "direction": "bullish",
+            "key_signals": [],
+        },
+        "decision_trace": [
+            {
+                "node_id": "10.3",
+                "question": "交易者方程是否通过？",
+                "answer": "是",
+                "reason": "rr ok",
+                "bar_range": "K1",
+            },
+        ],
+        "terminal": {"node_id": "11.1", "outcome": "trade", "label": "市价做多"},
+    }
+    out = normalize_stage2(
+        payload,
+        kline_frame=frame,
+        stage1_json=payload["diagnosis_summary"],
+        risk_settings=SimpleNamespace(min_rr=1.2, max_tp1_rr=3.0, effective_max_tp1_rr=3.0),
+    )
+    assert out["decision"]["order_type"] == "不下单"
+    assert out["decision"]["stop_loss_price"] is None
+    assert out["terminal"]["outcome"] == "reject"
+
+
 def test_coerce_no_order_when_metrics_fail_after_breakout_entry_snap() -> None:
     """Regression: wrong breakout entry snapped → RR/equation fail → 不下单."""
     frame = KlineFrame(

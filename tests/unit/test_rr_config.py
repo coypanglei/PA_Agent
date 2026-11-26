@@ -11,7 +11,7 @@
 
 本文件锁定的契约
 ----------------
-1. ``RiskSettings`` 提供 ``min_rr`` / ``max_tp1_rr``，默认 1.0 / 1.0（与改造前行为一致）
+1. ``RiskSettings`` 提供 ``min_rr`` / ``max_tp1_rr``，默认 1.2 / 1.2（锁死 1.2 盈亏比）
 2. ``min_risk_reward_ratio()`` / ``max_risk_reward_ratio()`` 可接收配置，缺省回退模块常量
 3. **提示词中的 RR 数字来自配置**（改配置 → 提示词随之变化）
 4. **防漂移**：提示词里出现的 RR 数字必须与代码常量一致（同一配置渲染）
@@ -34,11 +34,11 @@ from pa_agent.util import trade_metrics as tm
 
 
 def test_risk_settings_defaults_match_legacy_behaviour() -> None:
-    """默认值必须与改造前的硬编码一致（1.0 / 1.0），保证行为不变。"""
+    """默认值锁定为 1.2 / 1.2（上限未设时跟随下限）。"""
     r = RiskSettings()
-    assert r.min_rr == pytest.approx(1.0)
-    assert r.effective_max_tp1_rr == pytest.approx(1.0), (
-        "max_tp1_rr 未设置时应跟随 min_rr，得到 [1.0, 1.0]"
+    assert r.min_rr == pytest.approx(1.2)
+    assert r.effective_max_tp1_rr == pytest.approx(1.2), (
+        "max_tp1_rr 未设置时应跟随 min_rr，得到 [1.2, 1.2]"
     )
 
 
@@ -87,7 +87,7 @@ def test_min_max_rr_fall_back_to_module_constants() -> None:
 
 def test_decision_stance_still_accepted_for_compat() -> None:
     """旧的 decision_stance 位置参数不能失效（既有调用点传它）。"""
-    assert tm.min_risk_reward_ratio("aggressive") == pytest.approx(1.0)
+    assert tm.min_risk_reward_ratio("aggressive") == pytest.approx(tm.MIN_RISK_REWARD_RATIO)
     assert tm.min_risk_reward_ratio("aggressive", risk_settings=RiskSettings(min_rr=1.7)) == pytest.approx(1.7)
 
 
@@ -111,15 +111,15 @@ def test_widen_stop_respects_configured_cap() -> None:
 
 
 def test_widen_stop_default_behaviour_unchanged() -> None:
-    """不传配置时，仍压到 1.0（回归保护）。"""
+    """不传配置时，压到模块常量上限（当前 1.2）。"""
     widened = tm.widen_stop_for_tp1_rr_cap(100.0, 110.0, 99.0, "做多", tick=0.01)
     rr = tm.compute_risk_reward(100.0, 110.0, widened, "做多")
     assert rr is not None
-    assert rr["ratio"] <= 1.0 + 1e-6
+    assert rr["ratio"] <= tm.MAX_TP1_RISK_REWARD_RATIO + 1e-6
 
 
 def test_validate_order_trade_metrics_accepts_risk_settings() -> None:
-    """上限配置为 2.0 时，RR=1.8 的方案应被判合规（旧行为会报超上限）。"""
+    """上限配置为 2.0 时，RR=1.8 的方案应被判合规（默认 cap 会报超上限）。"""
     decision = {
         "order_type": "限价单",
         "order_direction": "做多",
@@ -133,7 +133,7 @@ def test_validate_order_trade_metrics_accepts_risk_settings() -> None:
         dict(decision), apply_rr_cap_adjustment=False
     )
     assert any("exceeds maximum" in e for e in errs_default), (
-        "默认 cap=1.0 时 RR=1.8 应报超上限"
+        f"默认 cap={tm.MAX_TP1_RISK_REWARD_RATIO} 时 RR=1.8 应报超上限"
     )
 
     errs_wide = tm.validate_order_trade_metrics(
@@ -162,7 +162,7 @@ def test_prompt_contract_contains_configured_min_rr() -> None:
 
 def test_prompt_contract_default_keeps_one() -> None:
     text = _render_stage2_contract()
-    assert "1.0" in text
+    assert "1.2" in text
 
 
 def test_prompt_contract_has_no_stale_rr_literals() -> None:
@@ -269,8 +269,8 @@ def test_general_settings_dialog_exposes_rr_fields() -> None:
     assert hasattr(dlg, "_rr_min_spin"), "缺少盈亏比下限控件"
     assert hasattr(dlg, "_rr_max_spin"), "缺少盈亏比上限控件"
     # 默认值应与配置一致
-    assert dlg._rr_min_spin.value() == pytest.approx(1.0)
-    assert dlg._rr_max_spin.value() == pytest.approx(1.0)
+    assert dlg._rr_min_spin.value() == pytest.approx(1.2)
+    assert dlg._rr_max_spin.value() == pytest.approx(1.2)
     dlg.deleteLater()
 
 
@@ -317,5 +317,5 @@ def test_missing_risk_section_uses_defaults(tmp_path) -> None:
     p = tmp_path / "settings.json"
     p.write_text(json.dumps({"provider": {"model": "x"}}, ensure_ascii=False), encoding="utf-8")
     s = load_settings(p)
-    assert s.risk.min_rr == pytest.approx(1.0)
-    assert s.risk.effective_max_tp1_rr == pytest.approx(1.0)
+    assert s.risk.min_rr == pytest.approx(1.2)
+    assert s.risk.effective_max_tp1_rr == pytest.approx(1.2)

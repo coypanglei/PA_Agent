@@ -20,6 +20,8 @@ from pa_agent.data.base import (
     KlineBar,
     normalize_kline_bar,
 )
+from pa_agent.data.mt5_link import Mt5Link
+from pa_agent.mt5_bridge.ipc_lock import Mt5IpcLockTimeout, mt5_ipc_lock
 
 logger = logging.getLogger(__name__)
 
@@ -52,50 +54,58 @@ class MT5Source(DataSource):
     MT5 terminal must be open and logged in before calling connect().
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, terminal_path: str = "") -> None:
         self._symbol: str = ""
         self._timeframe: str = ""
         self._connected: bool = False
+        self._link = Mt5Link(terminal_path=terminal_path)
 
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def connect(self) -> None:
         """Connect to the running MT5 terminal."""
         try:
-            import MetaTrader5 as mt5  # type: ignore[import]
+            import MetaTrader5 as mt5  # type: ignore[import]  # noqa: F401
         except ImportError as exc:
             raise DataSourceTransientError(
                 "MetaTrader5 package not installed — run: pip install MetaTrader5"
             ) from exc
-
-        if not mt5.initialize():
-            error = mt5.last_error()
+        try:
+            with mt5_ipc_lock(timeout_s=30.0):
+                self._link.ensure(force_reinit=False)
+        except Mt5IpcLockTimeout as exc:
+            raise DataSourceTransientError(str(exc)) from exc
+        except RuntimeError as exc:
             raise DataSourceTransientError(
-                f"MT5 initialize() failed: {error}. "
-                "Make sure MetaTrader 5 terminal is open and logged in."
-            )
+                f"{exc}. Make sure MetaTrader 5 terminal is open and logged in."
+            ) from exc
+        import MetaTrader5 as mt5  # type: ignore[import]
 
         info = mt5.terminal_info()
         if info is not None:
             logger.info(
                 "MT5 connected: terminal=%s, build=%s, connected=%s",
-                info.name, info.build, info.connected,
+                info.name,
+                info.build,
+                info.connected,
             )
-        else:
-            logger.info("MT5 connected (terminal info unavailable)")
-
         self._connected = True
 
     def disconnect(self) -> None:
         """Shut down the MT5 connection."""
-        if self._connected:
-            try:
-                import MetaTrader5 as mt5  # type: ignore[import]
-                mt5.shutdown()
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("MT5 shutdown error: %s", exc)
+        try:
+            with mt5_ipc_lock(timeout_s=10.0):
+                self._link.shutdown()
+        except Mt5IpcLockTimeout:
+            self._link.invalidate()
         self._connected = False
         logger.info("MT5Source disconnected")
+
+    def link_health(self) -> tuple[bool, str]:
+        """For UI status dot (MT5 only)."""
+        if not self._connected:
+            return False, "MT5 未连接"
+        return self._link.health()
 
     # ── Discovery ─────────────────────────────────────────────────────────────
 
@@ -107,8 +117,14 @@ class MT5Source(DataSource):
         if not self._connected:
             return True
         try:
-            import MetaTrader5 as mt5  # type: ignore[import]
-            return mt5.symbol_info(name) is not None
+
+            def _check() -> bool:
+                import MetaTrader5 as mt5  # type: ignore[import]
+
+                mt5.symbol_select(name, True)
+                return mt5.symbol_info(name) is not None
+
+            return bool(self._link.run(_check, lock_timeout_s=8.0, retries=1))
         except Exception as exc:  # noqa: BLE001
             logger.debug("MT5 symbol_info(%s) failed: %s", name, exc)
             return False
@@ -166,17 +182,22 @@ class MT5Source(DataSource):
         if not name:
             return None
         try:
-            import MetaTrader5 as mt5  # type: ignore[import]
 
-            tick = mt5.symbol_info_tick(name)
-            if tick is None:
+            def _tick_ms() -> int | None:
+                import MetaTrader5 as mt5  # type: ignore[import]
+
+                tick = mt5.symbol_info_tick(name)
+                if tick is None:
+                    return None
+                time_msc = getattr(tick, "time_msc", None)
+                if time_msc:
+                    return int(time_msc)
+                tick_time = getattr(tick, "time", None)
+                if tick_time:
+                    return int(tick_time) * 1000
                 return None
-            time_msc = getattr(tick, "time_msc", None)
-            if time_msc:
-                return int(time_msc)
-            tick_time = getattr(tick, "time", None)
-            if tick_time:
-                return int(tick_time) * 1000
+
+            return self._link.run(_tick_ms, lock_timeout_s=5.0, retries=1)
         except Exception as exc:  # noqa: BLE001
             logger.debug("MT5 server_time_ms(%s) failed: %s", name, exc)
         return None
@@ -208,21 +229,32 @@ class MT5Source(DataSource):
                 f"MT5 timeframe constant {tf_name!r} not found"
             ) from exc
 
-        # Ensure the symbol is selected/subscribed in MT5 for real-time data
+        sym = self._symbol
+        count = n + 1
+
+        def _fetch():
+            import MetaTrader5 as mt5  # type: ignore[import]
+
+            try:
+                mt5.symbol_select(sym, True)
+            except Exception:  # noqa: BLE001
+                pass
+            rates = mt5.copy_rates_from_pos(sym, tf_const, 0, count)
+            if rates is None or len(rates) == 0:
+                raise DataSourceTransientError(
+                    f"MT5 copy_rates_from_pos failed for {sym} {self._timeframe}: "
+                    f"{mt5.last_error()}"
+                )
+            return rates
+
         try:
-            mt5.symbol_select(self._symbol, True)
-        except Exception:  # noqa: BLE001
-            pass  # Non-fatal; proceed with fetch
-
-        # Fetch n+1 bars starting from position 0 (current forming bar)
-        rates = mt5.copy_rates_from_pos(self._symbol, tf_const, 0, n + 1)
-
-        if rates is None or len(rates) == 0:
-            error = mt5.last_error()
-            raise DataSourceTransientError(
-                f"MT5 copy_rates_from_pos failed for {self._symbol} {self._timeframe}: "
-                f"{error}"
-            )
+            rates = self._link.run(_fetch, lock_timeout_s=25.0, retries=1)
+        except Mt5IpcLockTimeout as exc:
+            raise DataSourceTransientError(str(exc)) from exc
+        except DataSourceTransientError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise DataSourceTransientError(str(exc)) from exc
 
         # copy_rates_from_pos returns oldest-first (ascending time order).
         # rates[0] is the OLDEST bar, rates[-1] is the NEWEST (forming) bar.

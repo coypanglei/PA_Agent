@@ -29,6 +29,7 @@ class RefreshLoop(QThread):
 
     frame_ready = pyqtSignal(list)
     status_changed = pyqtSignal(str)
+    link_state = pyqtSignal(bool, str)  # ok, detail (for data-source indicator)
 
     # Backoff constants
     _MAX_BACKOFF_S = 10.0       # cap exponential backoff at 10 seconds
@@ -81,6 +82,7 @@ class RefreshLoop(QThread):
                     failure_start = None
                     if bars:
                         self.frame_ready.emit(bars)
+                    self.link_state.emit(True, "")
 
                 except DataSourceTransientError as exc:
                     logger.debug("RefreshLoop transient error: %s", exc)
@@ -90,6 +92,7 @@ class RefreshLoop(QThread):
                     user_msg = str(exc).strip()
                     if user_msg:
                         self.status_changed.emit(user_msg)
+                    self.link_state.emit(False, user_msg or "数据拉取失败")
                     elapsed = time.monotonic() - failure_start
                     if elapsed >= self._failure_threshold_s and not user_msg:
                         self.status_changed.emit("数据延迟")

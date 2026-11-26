@@ -92,8 +92,8 @@ class GeneralSettingsDialog(QDialog):
         self._rr_max_spin.setToolTip(
             "TP1 盈亏比上限，兼作修正目标。\n"
             "模型给出更高 RR 时，程序会向外扩止损直到 RR ≤ 此值（保持 TP1/TP2 不变）。\n"
-            "上下限相等（如都填 1.0）表示「锁死在此盈亏比」；\n"
-            "上限高于下限可保留更好的结构赔率（如 1.0 / 2.0）。"
+            "上下限相等（如都填 1.2）表示「锁死在此盈亏比」；\n"
+            "上限高于下限可保留更好的结构赔率（如 1.2 / 2.0）。"
         )
         trade_form.addRow("盈亏比上限（TP1）:", self._rr_max_spin)
 
@@ -268,8 +268,8 @@ class GeneralSettingsDialog(QDialog):
         # ── 盈亏比风控 ────────────────────────────────────────────────────────
         r = getattr(self._settings, "risk", None)
         if r is not None:
-            self._rr_min_spin.setValue(float(getattr(r, "min_rr", 1.0)))
-            self._rr_max_spin.setValue(float(getattr(r, "effective_max_tp1_rr", 1.0)))
+            self._rr_min_spin.setValue(float(getattr(r, "min_rr", 1.2)))
+            self._rr_max_spin.setValue(float(getattr(r, "effective_max_tp1_rr", 1.2)))
         self._alert_on_order_check.blockSignals(True)
         self._alert_on_order_check.setChecked(
             bool(getattr(g, "alert_on_order_opportunity", True))

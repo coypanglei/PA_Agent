@@ -367,7 +367,9 @@ JSON 字符串内不要用英文双引号强调，改用「」或不用引号。
     "key_factors": [],
     "watch_points": [],
     "risk_assessment": "",
-    "invalidation_condition": ""
+    "invalidation_condition": "",
+    "pa_pending_action": "keep|cancel|null（仅当 order_type=不下单 且 MT5 快照中有 PA 挂单时必填 keep 或 cancel）",
+    "limit_price_crossed": "true|false|null（仅当因现价已穿原计划限价而改 order_type=市价单 时填 true；否则 null）"
   },
   "diagnosis_summary": {
     "cycle_position": "",
@@ -550,8 +552,18 @@ JSON 字符串内不要用英文双引号强调，改用「」或不用引号。
 - **计划型限价**（entry_bar.freshness=pending / not_triggered）：只检查 entry 相对 **K1.close** 的方向是否正确（做多 entry < close；做空 entry > close）。
   - **禁止**因 K1 影线曾触及 entry 就判失效 — 限价等的是**未来**回撤/反弹。
   - K1 已触及 **stop** 仍必须 `不下单`。
+- **止损相对 K1 的硬规则（程序会强制改为不下单，MT5 执行闸门同样拒绝）**：
+  - 做多：`stop_loss_price` 必须 **低于 K1.low 至少一个最小跳动**。`K1.low` 已经小于或等于止损 = 这根 K 已否定该计划。
+  - 做空：`stop_loss_price` 必须 **高于 K1.high 至少一个最小跳动**。
+  - **禁止**为了凑盈亏比把止损收进 K1 的 high/low 之内。结构失效位做不到就 `order_type=不下单`，不要贴着 K 线内部噪音位。
 - **非计划型 / 已触发限价**：仍用完整 K1 high/low 对照（K1 已走过 entry 则 stale）。
 - 若 K1.close 已在 entry 错误一侧（买单 close 低于 entry、卖单 close 高于 entry）→ reprice 或 `不下单`。
+
+**现价穿限价 entry（MT5 快照 bid/ask，与 K1 影线区分）**：
+- 判定：做多限价且 **entry ≥ ask**；或做空限价且 **entry ≤ bid**（程序执行闸门同义）。
+- **允许**在 §10.3、§14 仍通过时，显式改 **`order_type=市价单`**（禁止挂原价限价）。
+- 必须：`limit_price_crossed=true`；`entry_price` 填当前 **ask（多）/ bid（空）** 用于方程；`reasoning` 首句说明穿价改市价；`entry_bar` 按市价单规则（K1、fresh、follow_through=true）。
+- 结构失效、宽通道追价、§14 触犯 → **`不下单`**，不得用穿价借口改市价追单。
 
 **突破单 entry_price 硬规则（程序会按 K 线表小数位推断最小跳动并校验）：**
 - order_type="突破单" 时，必须填写 decision.entry_basis_bar、decision.entry_basis_extreme、decision.entry_rule。
@@ -1652,6 +1664,7 @@ class PromptAssembler:
         provider_settings: Any | None = None,
         use_prefix_chain: bool | None = None,
         structure_flip_cooldown_bars: int = 3,
+        mt5_execution_settings: Any | None = None,
     ) -> list[dict]:
         """Build Stage 2 messages, optionally chaining after Stage 1 for KV cache.
 
@@ -1677,6 +1690,7 @@ class PromptAssembler:
             enable_next_bar_prediction=enable_next_bar_prediction,
             omit_kline_block=chain_after_s1,
             structure_flip_cooldown_bars=structure_flip_cooldown_bars,
+            mt5_execution_settings=mt5_execution_settings,
         )
 
         if chain_after_s1:
@@ -1707,14 +1721,22 @@ class PromptAssembler:
         enable_next_bar_prediction: bool = False,
         omit_kline_block: bool = False,
         structure_flip_cooldown_bars: int = 3,
+        mt5_execution_settings: Any | None = None,
     ) -> str:
         """Build the Stage 2 task turn for standalone or prefix-chain mode."""
         from pa_agent.ai.decision_continuity import (
             build_continuity_context,
             render_continuity_prompt_block,
         )
+        from pa_agent.mt5_bridge.prompt_snapshot import (
+            render_mt5_broker_state_prompt_block,
+            snapshot_pa_broker_state,
+        )
 
         stance_block = build_decision_stance_guidance(normalize_stance(decision_stance))
+        mt5_block = render_mt5_broker_state_prompt_block(
+            snapshot_pa_broker_state(mt5_execution_settings)
+        )
         continuity_ctx = build_continuity_context(
             frame=frame,
             stage1_json=stage1_json,
@@ -1727,6 +1749,7 @@ class PromptAssembler:
         planned_limit_block = self._render_planned_limit_hint(stage1_json, frame)
         stage2_parts = [
             stance_block,
+            mt5_block,
             continuity_block,
             conflict_block,
             transition_block,

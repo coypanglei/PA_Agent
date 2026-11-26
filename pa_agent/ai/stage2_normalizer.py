@@ -152,6 +152,7 @@ _DECISION_SUBFIELD_KEYS: frozenset[str] = frozenset({
     "watch_points",
     "risk_assessment",
     "invalidation_condition",
+    "pa_pending_action",
 })
 
 # Decision fields models sometimes nest under diagnosis_summary by mistake.
@@ -827,6 +828,30 @@ def _repair_terminal_trade_node(out: dict[str, Any]) -> bool:
     terminal["node_id"] = replacement
     logger.debug("terminal.node_id %r -> %r (trade cannot terminate at §14)", node_id, replacement)
     return True
+
+
+def _normalize_limit_price_crossed(decision: dict[str, Any]) -> bool:
+    """Honor model intent to fill at market when limit entry is crossed."""
+    raw = decision.get("limit_price_crossed")
+    if raw is None or raw == "":
+        decision.pop("limit_price_crossed", None)
+        return False
+    if isinstance(raw, bool):
+        crossed = raw
+    else:
+        crossed = str(raw).strip().lower() in ("true", "1", "yes", "是")
+    if not crossed:
+        decision.pop("limit_price_crossed", None)
+        return False
+    decision["limit_price_crossed"] = True
+    if decision.get("order_type") == "限价单":
+        decision["order_type"] = "市价单"
+        logger.debug("limit_price_crossed: coerced order_type 限价单 -> 市价单")
+        return True
+    if decision.get("order_type") == "市价单":
+        return True
+    decision.pop("limit_price_crossed", None)
+    return False
 
 
 def _normalize_market_order_entry_bar(
@@ -1558,6 +1583,7 @@ def normalize_stage2(
     decision = out.get("decision")
     if isinstance(decision, dict):
         _normalize_order_type_aliases(decision)
+        _normalize_limit_price_crossed(decision)
     _ensure_decision_required_fields(out, stage1_json=stage1_json)
     decision = out.get("decision")
     if isinstance(decision, dict):
@@ -1627,6 +1653,15 @@ def normalize_stage2(
             decision["trade_confidence"] = 0
         if not isinstance(decision.get("trade_confidence_reasoning"), str) or not decision["trade_confidence_reasoning"]:
             decision["trade_confidence_reasoning"] = "无入场计划，不存在交易信心"
+        from pa_agent.mt5_bridge.prompt_snapshot import normalize_pa_pending_action
+
+        pending_action = normalize_pa_pending_action(decision.get("pa_pending_action"))
+        decision["pa_pending_action"] = pending_action if pending_action else None
+        decision.pop("limit_price_crossed", None)
+    elif isinstance(decision, dict):
+        decision.pop("pa_pending_action", None)
+        if decision.get("order_type") != "市价单":
+            decision.pop("limit_price_crossed", None)
 
     bar_analysis = out.get("bar_analysis")
     decision = out.get("decision")
@@ -1762,8 +1797,40 @@ def normalize_stage2(
         except Exception as exc:  # noqa: BLE001
             logger.warning("apply_continuity_guard failed: %s", exc)
 
+    if _coerce_when_k1_invalidates_stop(out, kline_frame=kline_frame):
+        logger.debug("Coerced decision to 不下单 (K1 already through stop)")
+
     decision = out.get("decision")
     if isinstance(decision, dict):
         _truncate_decision_reasoning(decision)
 
     return out
+
+
+def _coerce_when_k1_invalidates_stop(
+    out: dict[str, Any],
+    *,
+    kline_frame: Any,
+) -> bool:
+    """Drop any live order whose stop is already inside the latest closed bar."""
+    decision = out.get("decision")
+    if not isinstance(decision, dict) or decision.get("order_type") not in _TRADE_ORDER_TYPES:
+        return False
+    from pa_agent.util.trade_metrics import k1_stop_invalidated_reason
+
+    reason = k1_stop_invalidated_reason(decision, kline_frame)
+    if not reason:
+        return False
+    _clear_decision_to_no_order(decision)
+    _set_trace_node_answer(
+        out.get("decision_trace"),
+        "10.3",
+        "否",
+        reason_suffix=f"（程序：{reason}）",
+    )
+    terminal = out.get("terminal")
+    if isinstance(terminal, dict):
+        terminal["outcome"] = "reject"
+        terminal["node_id"] = "10.3"
+        terminal["label"] = "K1已打穿止损，不下单"
+    return True

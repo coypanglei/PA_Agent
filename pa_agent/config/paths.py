@@ -21,6 +21,11 @@ RECORDS_PENDING_DIR: Path = PROJECT_ROOT / "records" / "pending"
 EXPERIENCE_DIR: Path = PROJECT_ROOT / "experience"
 CONFIG_DIR: Path = PROJECT_ROOT / "config"
 LOGS_DIR: Path = PROJECT_ROOT / "logs"
+MT5_EXECUTION_LOG_PATH: Path = LOGS_DIR / "mt5_execution.jsonl"
+MT5_SIGNALS_INBOX_DIR: Path = PROJECT_ROOT / "records" / "mt5_inbox"
+MT5_OPEN_PLANS_DIR: Path = PROJECT_ROOT / "records" / "mt5_open_plans"
+MT5_AUDIT_DIR: Path = PROJECT_ROOT / "records" / "mt5_audit"
+MT5_EXECUTION_REPORT_DIR: Path = LOGS_DIR / "reports"
 
 # ── Individual file paths ─────────────────────────────────────────────────────
 FEISHU_JSON_LEGACY_PATH: Path = CONFIG_DIR / "feishu.json"

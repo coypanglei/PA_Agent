@@ -116,6 +116,10 @@ def create_data_source(kind: str | None) -> DataSource:
         from pa_agent.data.yfinance_source import YFinanceSource
 
         return YFinanceSource()
+    from pa_agent.config.paths import SETTINGS_JSON_PATH
+    from pa_agent.config.settings import load_settings
     from pa_agent.data.mt5 import MT5Source
 
-    return MT5Source()
+    settings = load_settings(SETTINGS_JSON_PATH)
+    terminal_path = str(getattr(settings.mt5_execution, "terminal_path", "") or "")
+    return MT5Source(terminal_path=terminal_path)

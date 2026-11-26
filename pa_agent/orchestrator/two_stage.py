@@ -708,6 +708,7 @@ class TwoStageOrchestrator:
             enable_next_bar_prediction=_enable_next_bar,
             provider_settings=getattr(self._settings, "provider", None),
             structure_flip_cooldown_bars=_flip_cooldown,
+            mt5_execution_settings=getattr(self._settings, "mt5_execution", None),
         )
 
         # ── Step 15: Call AI for Stage 2 ──────────────────────────────────────
@@ -979,6 +980,65 @@ class TwoStageOrchestrator:
 
         # ── Step 23: Record saved event ───────────────────────────────────────
         on_event(OrchestratorEvent.RecordSaved)
+
+        # #region agent log
+        try:
+            from pa_agent.records.pending_writer import _build_basename
+            from pa_agent.util.agent_debug_log import agent_debug_log
+
+            agent_debug_log(
+                "two_stage.py:RecordSaved",
+                "analysis_cycle_ok",
+                data={"record_id": _build_basename(record)},
+                hypothesis_id="H3",
+            )
+        except Exception:
+            pass
+        # #endregion
+
+        if self._settings is not None:
+            try:
+                from pa_agent.mt5_bridge.decision import is_tradable_decision
+                from pa_agent.mt5_bridge.hook import (
+                    maybe_cancel_pending_on_no_order,
+                    maybe_execute_stage2,
+                    try_process_inbox_immediately,
+                    write_inbox_json,
+                )
+
+                maybe_execute_stage2(self._settings, stage2_json)
+                mt5_cfg = getattr(self._settings, "mt5_execution", None)
+                dec = (stage2_json or {}).get("decision") if isinstance(stage2_json, dict) else None
+                if mt5_cfg and getattr(mt5_cfg, "enabled", False) and isinstance(dec, dict):
+                    if is_tradable_decision(dec):
+                        from pa_agent.records.pending_writer import _build_basename
+
+                        rid = _build_basename(record)
+                        meta = getattr(record, "meta", None)
+                        sym = getattr(meta, "symbol", "") if meta else ""
+                        tf = getattr(meta, "timeframe", "") if meta else ""
+                        inbox_path = write_inbox_json(
+                            str(rid), dec, symbol=str(sym), timeframe=str(tf)
+                        )
+                        if inbox_path is not None:
+                            try_process_inbox_immediately(self._settings, inbox_path)
+                    else:
+                        # #region agent log
+                        from pa_agent.util.agent_debug_log import agent_debug_log
+
+                        agent_debug_log(
+                            "two_stage.py:mt5_hook",
+                            "stage2_not_tradable",
+                            data={
+                                "order_type": dec.get("order_type"),
+                                "decision_id": dec.get("decision_id"),
+                            },
+                            hypothesis_id="H1",
+                        )
+                        # #endregion
+                        maybe_cancel_pending_on_no_order(self._settings, stage2_json)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("MT5 bridge hook skipped: %s", exc)
 
         # ── Step 24: Return ───────────────────────────────────────────────────
         return record

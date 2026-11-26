@@ -79,6 +79,30 @@ def _is_deepseek_native(base_url: str) -> bool:
     return "deepseek.com" in (base_url or "").lower()
 
 
+def _should_bypass_system_proxy(base_url: str) -> bool:
+    """Local DSH buddy bridge must not go through Windows system HTTP proxy (httpx trust_env)."""
+    u = (base_url or "").lower()
+    return "127.0.0.1" in u or "localhost" in u or "[::1]" in u
+
+
+def _make_openai_client(settings: AIProviderSettings):
+    """Build OpenAI SDK client; disable env proxy for localhost bridge URLs."""
+    if _OpenAI is None:
+        raise RuntimeError("openai package is not installed") from _OPENAI_IMPORT_ERROR
+    kwargs: dict[str, Any] = {
+        "base_url": settings.base_url,
+        "api_key": settings.api_key,
+    }
+    if _should_bypass_system_proxy(settings.base_url):
+        try:
+            import httpx
+
+            kwargs["http_client"] = httpx.Client(trust_env=False)
+        except ImportError:
+            pass
+    return _OpenAI(**kwargs)
+
+
 def _is_deepseek_model(model: str) -> bool:
     """True for DeepSeek model ids; excludes QClaw/WorkBuddy/Cursor/TRAE/Qoder Agent aliases."""
     m = (model or "").lower()
@@ -549,13 +573,7 @@ class DeepSeekClient:
             len(api_messages),
         )
 
-        if _OpenAI is None:
-            raise RuntimeError("openai package is not installed") from _OPENAI_IMPORT_ERROR
-
-        client = _OpenAI(
-            base_url=self._settings.base_url,
-            api_key=self._settings.api_key,
-        )
+        client = _make_openai_client(self._settings)
 
         t0 = time.monotonic()
         create_kwargs: dict[str, Any] = {
@@ -740,13 +758,7 @@ class DeepSeekClient:
             len(api_messages),
         )
 
-        if _OpenAI is None:
-            raise RuntimeError("openai package is not installed") from _OPENAI_IMPORT_ERROR
-
-        client = _OpenAI(
-            base_url=self._settings.base_url,
-            api_key=self._settings.api_key,
-        )
+        client = _make_openai_client(self._settings)
 
         t0 = time.monotonic()
         reasoning_content = ""

@@ -443,6 +443,12 @@ class MainWindow(QMainWindow):
         )
         ctrl_layout.addWidget(self._data_source_combo)
 
+        self._data_link_dot = QLabel("●")
+        self._data_link_dot.setObjectName("dataLinkDot")
+        self._data_link_dot.setToolTip("数据源连接：灰=未知，绿=正常，红=异常")
+        self._set_data_link_dot("unknown")
+        ctrl_layout.addWidget(self._data_link_dot)
+
         # TradingView exchange is forced to «auto» whenever the data source is TV.
         # We still keep the field visible for clarity, but it is not user-editable.
 
@@ -756,7 +762,10 @@ class MainWindow(QMainWindow):
         if not getattr(data_source, "_connected", False):
             logger.info("Data source not connected — RefreshLoop deferred.")
             self._status_bar.showMessage("数据源未连接，请检查网络后重启程序")
+            self._set_data_link_dot("error", "数据源未连接")
             return
+
+        self._set_data_link_dot("unknown")
 
         from pa_agent.data.refresh_loop import RefreshLoop
         from pa_agent.util.threading import CancelToken
@@ -781,6 +790,7 @@ class MainWindow(QMainWindow):
         # Wire RefreshLoop signals
         self._refresh_loop.frame_ready.connect(self._on_refresh_frame_ready)
         self._refresh_loop.status_changed.connect(self._on_status_update)
+        self._refresh_loop.link_state.connect(self._on_data_link_state)
 
         self._refresh_loop.start()
         logger.info("RefreshLoop started for %s %s",
@@ -811,6 +821,10 @@ class MainWindow(QMainWindow):
             pass
         try:
             loop.status_changed.disconnect(self._on_status_update)
+        except (TypeError, RuntimeError):
+            pass
+        try:
+            loop.link_state.disconnect(self._on_data_link_state)
         except (TypeError, RuntimeError):
             pass
         if token is not None:
@@ -1326,6 +1340,7 @@ class MainWindow(QMainWindow):
         if self._switching:
             return
         self._switching = True
+        self._set_data_link_dot("unknown")
         try:
             self._cancel_analysis_worker()
             self._analysis_in_progress = False
@@ -1446,6 +1461,33 @@ class MainWindow(QMainWindow):
             return f"TradingView 正在拉取 {ex_show}:{symbol.strip()} {timeframe}…"
         return f"已切换至 {symbol} {timeframe}"
 
+    def _set_data_link_dot(self, state: str, detail: str = "") -> None:
+        """Update the data-source link indicator (unknown / ok / error)."""
+        dot = getattr(self, "_data_link_dot", None)
+        if dot is None or not self._ui_is_alive():
+            return
+        colors = {
+            "unknown": "#64748b",
+            "ok": "#22c55e",
+            "error": "#ef4444",
+        }
+        tips = {
+            "unknown": "数据源连接状态未知",
+            "ok": "数据源连接正常",
+            "error": detail or "数据源连接异常",
+        }
+        dot.setStyleSheet(
+            f"color: {colors.get(state, colors['unknown'])}; "
+            "font-size: 15px; padding: 0 2px; background: transparent;"
+        )
+        dot.setToolTip(tips.get(state, detail))
+
+    def _on_data_link_state(self, ok: bool, detail: str) -> None:
+        if ok:
+            self._set_data_link_dot("ok")
+        else:
+            self._set_data_link_dot("error", detail)
+
     def _update_symbol_data_alert(self) -> None:
         """Show hints when the symbol is unavailable (MT5) or source disconnected."""
         label = getattr(self, "_symbol_alert_label", None)
@@ -1460,6 +1502,16 @@ class MainWindow(QMainWindow):
             label.hide()
             return
         kind = self._current_data_source_kind()
+        if kind == "mt5":
+            health = getattr(data_source, "link_health", None)
+            if callable(health):
+                live, msg = health()
+                if not live:
+                    label.setText(f"MT5 连接异常：{msg}")
+                    label.setStyleSheet("color: #ef4444; font-size: 11px;")
+                    label.show()
+                    self._set_data_link_dot("error", msg)
+                    return
         if kind == "tradingview":
             if symbol.lower().endswith("m") and len(symbol) > 2:
                 label.setText(

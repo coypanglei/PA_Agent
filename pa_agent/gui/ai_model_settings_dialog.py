@@ -1,9 +1,14 @@
 """AI 模型设置对话框 — 只包含 AI 提供商相关字段."""
 from __future__ import annotations
 
+import json
+import urllib.error
+import urllib.request
+
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -46,6 +51,41 @@ from pa_agent.ai.qoder_connector import (
     should_use_qoder_cn_provider,
 )
 
+def list_openai_models(base_url: str, api_key: str, *, timeout: float = 4.0) -> tuple[list[str], str | None]:
+    """GET ``{base_url}/models`` and return model ids (OpenAI-compatible)."""
+    url = (base_url or "").strip().rstrip("/")
+    if not url.startswith(("http://", "https://")):
+        return [], "Base URL 不是有效网址"
+    req = urllib.request.Request(
+        f"{url}/models",
+        headers={"Authorization": f"Bearer {api_key or 'local'}"},
+    )
+    # Windows system proxy must not intercept the local bridge.
+    handlers: list[urllib.request.BaseHandler] = []
+    low = url.lower()
+    if "127.0.0.1" in low or "localhost" in low or "[::1]" in low:
+        handlers.append(urllib.request.ProxyHandler({}))
+    opener = urllib.request.build_opener(*handlers)
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        return [], f"拉取模型失败 HTTP {exc.code}"
+    except Exception as exc:  # noqa: BLE001
+        return [], f"拉取模型失败：{exc}"
+    data = payload.get("data") if isinstance(payload, dict) else None
+    ids: list[str] = []
+    if isinstance(data, list):
+        for item in data:
+            if isinstance(item, dict) and item.get("id"):
+                ids.append(str(item["id"]))
+            elif isinstance(item, str) and item.strip():
+                ids.append(item.strip())
+    if not ids:
+        return [], "接口没有返回可选模型"
+    return ids, None
+
+
 _API_KEY_HELP_URL = "https://my.feishu.cn/wiki/CUV1wUKWxiQGhekQdRvcZQQ2ncf"
 _AGENT_TUTORIAL_URL = (
     "https://my.feishu.cn/wiki/BEdFwGJhaiATbukuD2HccSXCnrb?from=from_copylink"
@@ -71,10 +111,25 @@ class AIModelSettingsDialog(QDialog):
         provider_group = QGroupBox("AI 提供商")
         form = QFormLayout(provider_group)
 
-        self._model_edit = QLineEdit()
-        form.addRow("模型 (model):", self._model_edit)
+        model_row = QHBoxLayout()
+        self._model_combo = QComboBox()
+        self._model_combo.setEditable(True)
+        self._model_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self._model_combo.setMinimumWidth(280)
+        self._model_combo.setToolTip("从当前 Base URL 拉取的模型列表；也可直接输入模型名")
+        model_row.addWidget(self._model_combo, 1)
+        self._refresh_models_btn = QPushButton("刷新列表")
+        self._refresh_models_btn.setToolTip("向 Base URL 的 /models 请求可选模型")
+        self._refresh_models_btn.clicked.connect(self._refresh_model_list)
+        model_row.addWidget(self._refresh_models_btn)
+        form.addRow("模型 (model):", model_row)
+        self._model_status = QLabel("点「刷新列表」从 Base URL 加载可选模型")
+        self._model_status.setWordWrap(True)
+        self._model_status.setStyleSheet("color: #94a3b8; font-size: 11px;")
+        form.addRow("", self._model_status)
 
         self._base_url_edit = QLineEdit()
+        self._base_url_edit.editingFinished.connect(self._refresh_model_list)
         form.addRow("Base URL:", self._base_url_edit)
 
         api_key_row = QHBoxLayout()
@@ -127,19 +182,71 @@ class AIModelSettingsDialog(QDialog):
 
     # ── 加载 / 保存 ────────────────────────────────────────────────────────────
 
+    def _model_text(self) -> str:
+        return self._model_combo.currentText().strip()
+
+    def _set_model_text(self, model: str) -> None:
+        idx = self._model_combo.findText(model)
+        if idx >= 0:
+            self._model_combo.setCurrentIndex(idx)
+        else:
+            self._model_combo.setEditText(model)
+
+    def _set_model_status(self, text: str, *, ok: bool | None) -> None:
+        color = "#94a3b8" if ok is None else ("#22c55e" if ok else "#ef4444")
+        self._model_status.setStyleSheet(f"color: {color}; font-size: 11px;")
+        self._model_status.setText(text)
+
+    def _refresh_model_list(self) -> None:
+        """Fill the model combo from the OpenAI-compatible /models endpoint."""
+        current = self._model_text()
+        self._refresh_models_btn.setEnabled(False)
+        self._refresh_models_btn.setText("刷新中…")
+        self._set_model_status("正在向 Base URL 拉取模型…", ok=None)
+        QApplication.processEvents()
+        try:
+            models, err = list_openai_models(
+                self._base_url_edit.text().strip(),
+                self._api_key_edit.text().strip(),
+            )
+        finally:
+            self._refresh_models_btn.setEnabled(True)
+            self._refresh_models_btn.setText("刷新列表")
+
+        self._model_combo.blockSignals(True)
+        self._model_combo.clear()
+        shown = list(models)
+        if current and current not in shown:
+            shown.insert(0, current)
+        if shown:
+            self._model_combo.addItems(shown)
+        self._model_combo.blockSignals(False)
+        self._set_model_text(current)
+        if err and not models:
+            self._set_model_status(err, ok=False)
+            self._model_combo.setToolTip(err)
+            return
+        self._set_model_status(
+            f"已加载 {len(models)} 个模型。点模型框右侧箭头选择。",
+            ok=True,
+        )
+        self._model_combo.setToolTip(f"已加载 {len(models)} 个模型，也可手动输入")
+        self._model_combo.showPopup()
+
     def _load_values(self) -> None:
         p = self._settings.provider
-        self._model_edit.setText(p.model)
         self._base_url_edit.setText(p.base_url)
         self._api_key_edit.setText(p.api_key)
+        self._set_model_text(p.model)
         self._thinking_check.setChecked(p.thinking)
         idx = self._reasoning_effort_combo.findText(p.reasoning_effort)
         if idx >= 0:
             self._reasoning_effort_combo.setCurrentIndex(idx)
+        self._refresh_model_list()
 
     def _on_save(self) -> None:
         p = self._settings.provider
-        model = self._model_edit.text().strip()
+        model = self._model_text()
         base_url = self._base_url_edit.text().strip()
         api_key = self._api_key_edit.text().strip()
 

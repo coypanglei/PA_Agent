@@ -38,6 +38,15 @@ def main(argv: list[str] | None = None) -> int:
         from pa_agent.util.crash_diagnostics import log_startup_diagnostics
         log_startup_diagnostics()
 
+    if ctx.settings is not None:
+        from pa_agent.mt5_bridge.serve_supervisor import (
+            start_mt5_serve_if_configured,
+            stop_mt5_serve,
+        )
+
+        start_mt5_serve_if_configured(ctx.settings.mt5_execution)
+        app.aboutToQuit.connect(stop_mt5_serve)
+
     # Build and show the main window
     from pa_agent.gui.main_window import MainWindow
     window = MainWindow(ctx)

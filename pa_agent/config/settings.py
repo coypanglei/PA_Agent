@@ -180,6 +180,157 @@ class QmtRpcSettings(BaseModel):
     rpc_timeout_seconds: float = Field(default=30.0, ge=5.0, le=300.0)
 
 
+class TrailProfitTier(BaseModel):
+    """Leg B trail: at ``min_profit_r`` (R multiples) use this ATR multiplier (wider = looser)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    min_profit_r: float = Field(default=0.0, ge=0.0, le=50.0)
+    atr_multiplier: float = Field(default=2.5, gt=0.1, le=20.0)
+
+
+class Mt5ExecutionSettings(BaseModel):
+    """PA → MT5 bridge (MetaTrader5 Python API). Primary: XAUUSD @ 15m decisions."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    enabled: bool = False
+    dry_run: bool = True
+    symbol: str = "XAUUSD"
+    terminal_path: str = Field(
+        default=r"C:\Program Files\TMGM MT5 Terminal\terminal64.exe",
+    )
+    magic_number: int = 20260410
+    risk_percent_per_trade: float = Field(default=1.0, gt=0.0, le=10.0)
+    fixed_lots: float = Field(
+        default=0.0,
+        ge=0.0,
+        description="If > 0, ignore risk_percent and use fixed volume",
+    )
+    max_slippage_points: int = Field(default=30, ge=0, le=500)
+    min_margin_level: float = Field(
+        default=200.0,
+        ge=0.0,
+        description="Block new entries when margin level % is below this (0=off)",
+    )
+    max_positions_per_symbol: int = Field(
+        default=2,
+        ge=1,
+        le=10,
+        description="tp1_trail mode opens two legs (A+B); use at least 2",
+    )
+    close_opposite_before_entry: bool = True
+    cancel_pending_before_new_entry: bool = Field(
+        default=True,
+        description="Remove existing PA pending orders on symbol before placing a new plan",
+    )
+    allow_new_entry_only_when_flat: bool = Field(
+        default=True,
+        description="Block new entries while any PA position is open on the symbol",
+    )
+    cancel_pending_when_no_order: bool = Field(
+        default=True,
+        description=(
+            "When Stage2 is 不下单, honor decision.pa_pending_action: "
+            "cancel only if model sets cancel; default keep existing PA pending"
+        ),
+    )
+    auto_execute_after_stage2: bool = False
+    auto_start_serve_with_pa: bool = Field(
+        default=True,
+        description="When PA GUI starts, spawn pa_mt5_bridge serve (inbox + trail)",
+    )
+    serve_inbox_interval: float = Field(default=2.0, ge=0.5, le=60.0)
+    serve_positions_interval: float = Field(default=30.0, ge=1.0, le=600.0)
+    execute_inbox_immediately: bool = Field(
+        default=True,
+        description=(
+            "After Stage2 writes inbox JSON, run gate+execute in-process immediately "
+            "(serve still handles trail); reduces extra poll delay"
+        ),
+    )
+    entry_legs_mode: Literal["single", "tp1_trail", "single_tp1_trail"] = Field(
+        default="single_tp1_trail",
+        description=(
+            "single_tp1_trail: one order, partial at TP1, trail remainder; "
+            "tp1_trail: two orders A/B; single: one order fixed TP1"
+        ),
+    )
+    leg_a_volume_ratio: float = Field(
+        default=0.5,
+        gt=0.0,
+        lt=1.0,
+        description="tp1_trail: leg A fraction; single_tp1_trail: volume to close at TP1",
+    )
+    tp1_partial_close_ratio: float = Field(
+        default=0.0,
+        ge=0.0,
+        lt=1.0,
+        description="If >0, overrides leg_a_volume_ratio for single_tp1_trail partial at TP1",
+    )
+    trail_atr_period: int = Field(default=14, ge=2, le=100)
+    trail_atr_multiplier: float = Field(
+        default=2.5,
+        gt=0.1,
+        le=20.0,
+        description="Fallback ATR mult when profit tiers disabled or empty",
+    )
+    trail_profit_tiers_enabled: bool = Field(
+        default=True,
+        description="Loosen trail (higher ATR mult) as floating profit R increases",
+    )
+    trail_profit_tiers: list[TrailProfitTier] = Field(
+        default_factory=lambda: [
+            TrailProfitTier(min_profit_r=0.0, atr_multiplier=1.8),
+            TrailProfitTier(min_profit_r=1.0, atr_multiplier=2.5),
+            TrailProfitTier(min_profit_r=2.0, atr_multiplier=3.5),
+            TrailProfitTier(min_profit_r=3.0, atr_multiplier=5.0),
+        ],
+    )
+    trail_swing_bars: int = Field(
+        default=5,
+        ge=2,
+        le=50,
+        description="Lookback on closed 15m bars for swing extreme in trail SL",
+    )
+    trail_breakeven_after_tp1: bool = Field(
+        default=True,
+        description="When leg A is closed (TP1), move leg B stop to entry+buffer",
+    )
+    trail_breakeven_buffer_price: float = Field(
+        default=0.0,
+        ge=0.0,
+        description="Added to entry for BE stop on B (0 = entry only)",
+    )
+    leg_b_use_tp2_cap: bool = Field(
+        default=False,
+        description="If true, set broker TP on leg B to decision take_profit_price_2",
+    )
+    execution_gate_enabled: bool = Field(
+        default=True,
+        description="Rule gate at execute time (MT5 tick + closed 15m K1)",
+    )
+    gate_crossed_limit_action: Literal["skip", "market"] = Field(
+        default="skip",
+        description="When limit entry already crossed: skip order or convert to market",
+    )
+    gate_max_entry_deviation_atr: float = Field(
+        default=2.0,
+        ge=0.0,
+        le=20.0,
+        description="Max |market-entry| in ATR units for limits (0=off)",
+    )
+    gate_atr_period: int = Field(default=14, ge=2, le=100)
+    gate_check_k1_stop: bool = Field(
+        default=True,
+        description=(
+            "Reject when stop is invalidated on K1. For resting limits "
+            "(buy below ask / sell above bid), only live bid/ask through stop counts"
+        ),
+    )
+    gate_check_rr: bool = True
+    gate_check_trader_equation: bool = True
+
 class RiskSettings(BaseModel):
     """盈亏比（risk/reward）风控配置.
 
@@ -193,13 +344,13 @@ class RiskSettings(BaseModel):
       * ``max_tp1_rr`` —— TP1 盈亏比上限，兼作**修正目标**：模型给出更高
         RR 时，程序向外扩 stop 直到 RR ≤ 此值（保持 TP1/TP2 不变）。
 
-    默认 (1.0, None) 解析为合规区间 [1.0, 1.0]，与改造前行为一致。
+    默认 (1.2, None) 解析为合规区间 [1.2, 1.2]（锁死 1.2 盈亏比）。
     ``max_tp1_rr`` 留空（None）时**自动跟随 ``min_rr``**，这样用户只调下限
-    也能得到自洽的区间，不必同时填两项。
+    也能得到自洽的区间，不必同时填两项。可在 GUI「其他通用设置」中修改。
     """
     model_config = ConfigDict(extra="ignore")
 
-    min_rr: float = Field(default=1.0, gt=0.0, le=10.0)
+    min_rr: float = Field(default=1.2, gt=0.0, le=10.0)
     max_tp1_rr: float | None = Field(default=None, gt=0.0, le=10.0)
 
     @property
@@ -231,6 +382,7 @@ class Settings(BaseModel):
     tushare: TushareSettings = Field(default_factory=TushareSettings)
     qmt: QmtRpcSettings = Field(default_factory=QmtRpcSettings)
     risk: RiskSettings = Field(default_factory=RiskSettings)
+    mt5_execution: Mt5ExecutionSettings = Field(default_factory=Mt5ExecutionSettings)
 
 
 def provider_api_key_configured(settings: Settings | None) -> bool:

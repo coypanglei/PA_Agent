@@ -4,6 +4,24 @@ from __future__ import annotations
 from typing import Any
 
 
+def is_live_limit_entry_crossed(
+    *,
+    entry: float,
+    direction: object,
+    bid: float,
+    ask: float,
+    tick: float,
+) -> bool:
+    """True when bid/ask has traded through a limit entry (execution-time cross)."""
+    long = is_long_direction(direction)
+    t = tick if tick > 0 else 0.0
+    if long is True:
+        return ask <= entry + t
+    if long is False:
+        return bid >= entry - t
+    return False
+
+
 def is_long_direction(direction: object) -> bool | None:
     """Return True for long, False for short, None if unknown."""
     text = str(direction or "").strip().lower()
@@ -78,12 +96,12 @@ def format_estimated_win_rate_reasoning(decision: dict[str, Any]) -> str:
     return str(decision.get("estimated_win_rate_reasoning", "") or "").strip()
 
 
-# Lower cap: reward must be at least equal to risk (1:1) for any stance.
-# 这两个常量保留为**缺省回退值**：既有调用点不传配置时行为不变。
-# 可配置入口见 pa_agent.config.settings.RiskSettings（min_rr / max_tp1_rr）。
-MIN_RISK_REWARD_RATIO = 1.0
+# Lower/upper fallback when RiskSettings is not passed.
+# 可配置入口见 pa_agent.config.settings.RiskSettings（min_rr / max_tp1_rr），
+# GUI：「设置 → 其他通用设置 → 盈亏比下限/上限」。
+MIN_RISK_REWARD_RATIO = 1.2
 # Upper cap on TP1 reward:risk — enforced by widening stop, not by shrinking TP1.
-MAX_TP1_RISK_REWARD_RATIO = 1.0
+MAX_TP1_RISK_REWARD_RATIO = 1.2
 
 
 def _rr_bounds(risk_settings: Any = None) -> tuple[float, float]:
@@ -294,6 +312,37 @@ def _latest_closed_bar(kline_frame: Any) -> Any | None:
     return None
 
 
+def k1_stop_invalidated_reason(
+    decision: dict[str, Any],
+    kline_frame: Any,
+) -> str | None:
+    """Return a reason when K1 has already traded through the stop (any order type)."""
+    bar = _latest_closed_bar(kline_frame)
+    if bar is None:
+        return None
+    try:
+        sl = float(decision.get("stop_loss_price"))
+    except (TypeError, ValueError):
+        return None
+    from pa_agent.util.price_tick import infer_price_tick_from_frame
+
+    tick = infer_price_tick_from_frame(kline_frame) or 0.0
+    long = is_long_direction(decision.get("order_direction"))
+    k_low = float(bar.low)
+    k_high = float(bar.high)
+    if long is True and k_low <= sl + tick:
+        return (
+            f"K1 low {k_low:.6g} already at/below stop {sl:.6g}; "
+            "plan invalid — order_type=不下单"
+        )
+    if long is False and k_high >= sl - tick:
+        return (
+            f"K1 high {k_high:.6g} already at/above stop {sl:.6g}; "
+            "plan invalid — order_type=不下单"
+        )
+    return None
+
+
 def validate_limit_order_k1_freshness(
     decision: dict[str, Any],
     kline_frame: Any,
@@ -354,11 +403,6 @@ def validate_limit_order_k1_freshness(
                     f"limit long: K1 close {k_close:.6g} is below entry {entry:.6g}; "
                     "do not keep a buy limit above market without repricing"
                 )
-        if k_low <= sl + tick:
-            errors.append(
-                f"limit long: K1 low {k_low:.6g} already at/below stop {sl:.6g}; "
-                "plan invalid — order_type=不下单"
-            )
     elif long is False:
         if pending_planned:
             if k_close > entry + tick:
@@ -377,11 +421,9 @@ def validate_limit_order_k1_freshness(
                     f"limit short: K1 close {k_close:.6g} is above entry {entry:.6g}; "
                     "do not keep a sell limit below market without repricing"
                 )
-        if k_high >= sl - tick:
-            errors.append(
-                f"limit short: K1 high {k_high:.6g} already at/above stop {sl:.6g}; "
-                "plan invalid — order_type=不下单"
-            )
+    stop_reason = k1_stop_invalidated_reason(decision, kline_frame)
+    if stop_reason:
+        errors.append(stop_reason)
 
     return errors
 

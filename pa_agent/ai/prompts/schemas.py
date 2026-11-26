@@ -359,6 +359,7 @@ _DECISION_BASE: dict = {
         "watch_points": {"type": "array", "items": {"type": "string"}},
         "risk_assessment": {"type": "string"},
         "invalidation_condition": {"type": ["string", "null"]},
+        "limit_price_crossed": {"type": ["boolean", "null"]},
     },
     "allOf": [
         # 不下单 → all price fields and direction must be null
