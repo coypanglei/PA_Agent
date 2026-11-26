@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
+from typing import Any
 
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QDesktopServices
@@ -26,10 +27,6 @@ from PyQt6.QtWidgets import (
 
 from pa_agent.config.settings import Settings, save_settings
 from pa_agent.config.paths import SETTINGS_JSON_PATH
-from pa_agent.ai.cursor_connector import (
-    is_openclaw_cs_model,
-    should_use_cursor_provider,
-)
 from pa_agent.ai.qclaw_connector import (
     detect_qclaw,
     is_openclaw_model,
@@ -144,6 +141,14 @@ class AIModelSettingsDialog(QDialog):
         api_key_row.addWidget(self._show_key_btn)
         form.addRow("API Key:", api_key_row)
 
+        # 备用链路 Key：由主通道类型决定是否显示。
+        self._glm_key_label = QLabel("GLM 备用 Key:")
+        self._glm_key_edit = QLineEdit()
+        self._glm_key_edit.setPlaceholderText("输入 GLM Key")
+        self._glm_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        form.addRow(self._glm_key_label, self._glm_key_edit)
+        self._base_url_edit.textChanged.connect(self._refresh_glm_key_row)
+
         self._thinking_check = QCheckBox("启用 Thinking")
         form.addRow("Thinking:", self._thinking_check)
 
@@ -238,6 +243,8 @@ class AIModelSettingsDialog(QDialog):
         self._base_url_edit.setText(p.base_url)
         self._api_key_edit.setText(p.api_key)
         self._set_model_text(p.model)
+        self._glm_key_edit.setText(str(getattr(p, "backup_glm_api_key", "") or ""))
+        self._refresh_glm_key_row()
         self._thinking_check.setChecked(p.thinking)
         idx = self._reasoning_effort_combo.findText(p.reasoning_effort)
         if idx >= 0:
@@ -269,13 +276,6 @@ class AIModelSettingsDialog(QDialog):
             if err:
                 QMessageBox.warning(self, "Qoder CN 配置异常", err)
                 return
-        elif is_openclaw_cs_model(model) or should_use_cursor_provider(model, base_url):
-            # Cursor route must keep the user-provided Cursor API key (crsr_...).
-            p.api_key = api_key
-            err = self._apply_cursor_provider(preferred_model=model)
-            if err:
-                QMessageBox.warning(self, "Cursor 配置异常", err)
-                return
         elif is_openclaw_model(model) or should_use_qclaw_provider(model, base_url):
             p.api_key = api_key
             err = self._apply_qclaw_provider(preferred_model=model)
@@ -294,8 +294,32 @@ class AIModelSettingsDialog(QDialog):
         p.thinking = self._thinking_check.isChecked()
         p.reasoning_effort = self._reasoning_effort_combo.currentText()  # type: ignore[assignment]
 
+        self._apply_glm_backup_key(p)
+
         save_settings(self._settings, SETTINGS_JSON_PATH)
         self.accept()
+
+    def _refresh_glm_key_row(self) -> None:
+        """GLM 备用 Key 在主通道为 SenseNova 或火山方舟时显示。"""
+        from pa_agent.ai.glm_backup import is_glm_backup_eligible
+
+        visible = is_glm_backup_eligible(self._base_url_edit.text().strip())
+        self._glm_key_label.setVisible(visible)
+        self._glm_key_edit.setVisible(visible)
+
+    def _apply_glm_backup_key(self, p: Any) -> None:
+        """保存 GLM Key，并同步维护 fallbacks 里的 glm-4-flash 条目。"""
+        from pa_agent.ai.glm_backup import GLM_BASE_URL, GLM_MODEL, ensure_glm_fallback
+
+        p.backup_glm_api_key = self._glm_key_edit.text().strip()
+        if p.backup_glm_api_key:
+            ensure_glm_fallback(p)
+            return
+        p.fallbacks = [
+            fb for fb in (getattr(p, "fallbacks", None) or [])
+            if not (str(getattr(fb, "model", "")) == GLM_MODEL
+                    and str(getattr(fb, "base_url", "")) == GLM_BASE_URL)
+        ]
 
     # ── 辅助 ──────────────────────────────────────────────────────────────────
 
@@ -310,10 +334,6 @@ class AIModelSettingsDialog(QDialog):
         else:
             self._api_key_edit.setEchoMode(QLineEdit.EchoMode.Normal)
             self._show_key_btn.setText("隐藏")
-
-    def _apply_cursor_provider(self, *, preferred_model: str = "") -> str | None:
-        from pa_agent.ai.cursor_connector import apply_cursor_provider_to_settings
-        return apply_cursor_provider_to_settings(self._settings, preferred_model=preferred_model or None)
 
     def _apply_qclaw_provider(self, *, preferred_model: str = "") -> str | None:
         from pa_agent.ai.qclaw_connector import apply_qclaw_provider_to_settings
@@ -333,8 +353,6 @@ class AIModelSettingsDialog(QDialog):
 
     @staticmethod
     def _validate_provider_fields(model: str, base_url: str) -> str | None:
-        if is_openclaw_cs_model(model) or should_use_cursor_provider(model, base_url):
-            return None
         if is_openclaw_model(model) or should_use_qclaw_provider(model, base_url):
             return None
         if is_openclaw_wb_model(model) or should_use_workbuddy_provider(model, base_url):
@@ -348,7 +366,6 @@ class AIModelSettingsDialog(QDialog):
                 "「模型」与「Base URL」似乎填反了：\n"
                 "• 模型应填模型名，如 deepseek-v4-pro 或 claude-sonnet-4-6\n"
                 "• 使用 QClaw 时模型填 openclaw（或 openclaw/main）\n"
-                "• 使用 Cursor 订阅时模型填 openclaw_cs\n"
                 "• 使用 WorkBuddy 时模型填 openclaw_wb\n"
                 "• 使用 TRAE Work CN 时模型填 openclaw_twc\n"
                 "• 使用 Qoder CN 时模型填 openclaw_qc\n"
@@ -361,7 +378,6 @@ class AIModelSettingsDialog(QDialog):
                 return (
                     "请填写 Base URL，或使用 QClaw/WorkBuddy/TRAE Work CN/Qoder CN：\n"
                     "• 模型填 openclaw → QClaw\n"
-                    "• 模型填 openclaw_cs → Cursor 订阅（经 QClaw 网关）\n"
                     "• 模型填 openclaw_wb → WorkBuddy\n"
                     "• 模型填 openclaw_twc → TRAE Work CN\n"
                     "• 模型填 openclaw_qc → Qoder CN"
@@ -390,7 +406,6 @@ class AIModelSettingsDialog(QDialog):
             "DeepSeek 示例：https://api.deepseek.com\n"
             "PackyAPI 示例：https://www.packyapi.com/v1\n"
             "QClaw：模型填 openclaw 后点保存（自动配置本地网关）\n"
-            "Cursor：模型填 openclaw_cs 后点保存（经 QClaw 走 Cursor 订阅）\n"
             "WorkBuddy：模型填 openclaw_wb 后点保存（自动配置 WorkBuddy）\n"
             "TRAE Work CN：模型填 openclaw_twc 后点保存（自动配置 TRAE Work CN）\n"
             "Qoder CN：模型填 openclaw_qc 后点保存（自动配置 Qoder CN）"

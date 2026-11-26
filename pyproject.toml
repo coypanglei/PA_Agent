@@ -27,11 +27,15 @@ dependencies = [
     "baostock>=0.8",
     "curl_cffi>=0.13",
     "tushare>=1.4",
-    "cursor-sdk>=0.1.0",
     "httpx[socks]>=0.27",
 ]
 
 [project.optional-dependencies]
+# 免费 A 股行情替补源（东财失效时的后备；纯 HTTP 无需任何依赖）
+# zzshare 为托管 API，pip 安装后即可免 Key 使用，可选
+ashare-fallback = [
+    "zzshare",
+]
 dev = [
     "pytest>=8",
     "pytest-qt>=4.4",
@@ -61,6 +65,10 @@ ignore = ["E501"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# The app is PyQt6-only (see dependencies + all imports). Without this,
+# pytest-qt auto-detects and may pick PySide6 when both bindings are installed,
+# making isinstance(widget, QWidget) fail inside qtbot.addWidget.
+qt_api = "pyqt6"
 markers = [
     "unit: unit-level tests",
     "property: property-based tests (hypothesis)",

@@ -1,7 +1,7 @@
 """Refresh interval, cache TTL, and zombie-loop timing for data sources."""
 from __future__ import annotations
 
-HTTP_POLL_SOURCES: frozenset[str] = frozenset({"eastmoney", "akshare"})
+HTTP_POLL_SOURCES: frozenset[str] = frozenset({"ashare", "akshare", "eastmoney"})
 QMT_POLL_SOURCE = "qmt"
 QMT_MIN_REFRESH_MS = 1000
 QMT_SNAPSHOT_CACHE_TTL_S = 2.0

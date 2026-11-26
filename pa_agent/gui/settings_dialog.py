@@ -25,10 +25,6 @@ from PyQt6.QtGui import QDesktopServices, QFont
 
 from pa_agent.config.settings import Settings, save_settings
 from pa_agent.config.paths import SETTINGS_JSON_PATH
-from pa_agent.ai.cursor_connector import (
-    is_openclaw_cs_model,
-    should_use_cursor_provider,
-)
 from pa_agent.ai.qclaw_connector import (
     detect_qclaw,
     is_openclaw_model,
@@ -98,6 +94,13 @@ class SettingsDialog(QDialog):
         self._show_key_btn.toggled.connect(self._toggle_api_key_visibility)
         api_key_row.addWidget(self._show_key_btn)
         provider_form.addRow("API Key:", api_key_row)
+
+        self._glm_key_label = QLabel("GLM 备用 Key:")
+        self._glm_key_edit = QLineEdit()
+        self._glm_key_edit.setPlaceholderText("输入 GLM Key")
+        self._glm_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        provider_form.addRow(self._glm_key_label, self._glm_key_edit)
+        self._base_url_edit.textChanged.connect(self._refresh_glm_key_row)
 
         self._thinking_check = QCheckBox("启用 Thinking")
         provider_form.addRow("Thinking:", self._thinking_check)
@@ -281,6 +284,9 @@ class SettingsDialog(QDialog):
         self._api_key_edit.setText(p.api_key)
         self._thinking_check.setChecked(p.thinking)
 
+        self._glm_key_edit.setText(str(getattr(p, "backup_glm_api_key", "") or ""))
+        self._refresh_glm_key_row()
+
         idx = self._reasoning_effort_combo.findText(p.reasoning_effort)
         if idx >= 0:
             self._reasoning_effort_combo.setCurrentIndex(idx)
@@ -334,8 +340,6 @@ class SettingsDialog(QDialog):
     @staticmethod
     def _validate_provider_fields(model: str, base_url: str) -> str | None:
         """Return user-facing error text, or None if fields look consistent."""
-        if is_openclaw_cs_model(model) or should_use_cursor_provider(model, base_url):
-            return None
         if is_openclaw_model(model) or should_use_qclaw_provider(model, base_url):
             return None
         if is_openclaw_wb_model(model) or should_use_workbuddy_provider(model, base_url):
@@ -351,7 +355,6 @@ class SettingsDialog(QDialog):
                 "「模型」与「Base URL」似乎填反了：\n"
                 "• 模型应填模型名，如 deepseek-v4-pro 或 claude-sonnet-4-6\n"
                 "• 使用 QClaw 时模型填 openclaw（或 openclaw/main）\n"
-                "• 使用 Cursor 订阅时模型填 openclaw_cs\n"
                 "• 使用 WorkBuddy 时模型填 openclaw_wb\n"
                 "• 使用 TRAE Work CN 时模型填 openclaw_twc\n"
                 "• 使用 Qoder CN 时模型填 openclaw_qc\n"
@@ -364,7 +367,6 @@ class SettingsDialog(QDialog):
                 return (
                     "请填写 Base URL，或使用 QClaw/WorkBuddy/TRAE Work CN/Qoder CN：\n"
                     "• 模型填 openclaw → QClaw\n"
-                    "• 模型填 openclaw_cs → Cursor 订阅（经 QClaw 网关）\n"
                     "• 模型填 openclaw_wb → WorkBuddy\n"
                     "• 模型填 openclaw_twc → TRAE Work CN\n"
                     "• 模型填 openclaw_qc → Qoder CN"
@@ -394,18 +396,9 @@ class SettingsDialog(QDialog):
             "PackyAPI 示例：https://www.packyapi.com/v1\n"
             "MiMo 示例：https://api.xiaomimimo.com/v1\n"
             "QClaw：模型填 openclaw 后点保存（自动配置本地网关）\n"
-            "Cursor：模型填 openclaw_cs 后点保存（经 QClaw 走 Cursor 订阅）\n"
             "WorkBuddy：模型填 openclaw_wb 后点保存（自动配置 WorkBuddy）\n"
             "TRAE Work CN：模型填 openclaw_twc 后点保存（自动配置 TRAE Work CN）\n"
             "Qoder CN：模型填 openclaw_qc 后点保存（自动配置 Qoder CN）"
-        )
-
-    def _apply_cursor_provider(self, *, preferred_model: str = "") -> str | None:
-        from pa_agent.ai.cursor_connector import apply_cursor_provider_to_settings
-
-        return apply_cursor_provider_to_settings(
-            self._settings,
-            preferred_model=preferred_model or None,
         )
 
     def _apply_qclaw_provider(self, *, preferred_model: str = "") -> str | None:
@@ -471,13 +464,6 @@ class SettingsDialog(QDialog):
             if qc_err:
                 QMessageBox.warning(self, "Qoder CN 配置异常", qc_err)
                 return
-        elif is_openclaw_cs_model(model) or should_use_cursor_provider(model, base_url):
-            # Cursor route must keep the user-provided Cursor API key (crsr_...).
-            p.api_key = api_key
-            cs_err = self._apply_cursor_provider(preferred_model=model)
-            if cs_err:
-                QMessageBox.warning(self, "Cursor 配置异常", cs_err)
-                return
         elif is_openclaw_model(model) or should_use_qclaw_provider(model, base_url):
             p.api_key = api_key
             qclaw_err = self._apply_qclaw_provider(preferred_model=model)
@@ -493,6 +479,20 @@ class SettingsDialog(QDialog):
             p.model = model
             p.base_url = base_url
             p.api_key = api_key
+
+        p.backup_glm_api_key = self._glm_key_edit.text().strip()
+        if p.backup_glm_api_key:
+            from pa_agent.ai.glm_backup import ensure_glm_fallback
+
+            ensure_glm_fallback(p)
+        elif str(getattr(p, "base_url", "")).startswith("https://token.sensenova.cn"):
+            from pa_agent.ai.glm_backup import GLM_BASE_URL, GLM_MODEL
+
+            p.fallbacks = [
+                fb for fb in (getattr(p, "fallbacks", None) or [])
+                if not (str(getattr(fb, "model", "")) == GLM_MODEL
+                        and str(getattr(fb, "base_url", "")) == GLM_BASE_URL)
+            ]
 
         p.thinking = self._thinking_check.isChecked()
         p.reasoning_effort = self._reasoning_effort_combo.currentText()  # type: ignore[assignment]
@@ -518,6 +518,14 @@ class SettingsDialog(QDialog):
 
         save_settings(self._settings, SETTINGS_JSON_PATH)
         self.accept()
+
+    def _refresh_glm_key_row(self) -> None:
+        """Show the GLM backup key row for SenseNova or Ark primary gateways."""
+        from pa_agent.ai.glm_backup import is_glm_backup_eligible
+
+        visible = is_glm_backup_eligible(self._base_url_edit.text().strip())
+        self._glm_key_label.setVisible(visible)
+        self._glm_key_edit.setVisible(visible)
 
     def focus_api_key_field(self) -> None:
         """Focus the API Key field (e.g. when prompting on first launch)."""
