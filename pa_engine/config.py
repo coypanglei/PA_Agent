@@ -125,6 +125,15 @@ class ExitParams(_M):
     max_bars_in_trade: int = 0
 
 
+class ReentryParams(_M):
+    """Re-place a washed-out trade as a limit order at a better price, same structural stop."""
+    enabled: bool = False
+    after_trail: bool = False  # also after post-TP1 protective exits (tp1+be / tp1+trail)
+    offset_r: float = 0.2  # limit = previous fill improved by offset_r x its initial risk
+    max_count: int = 1  # re-entries per original signal
+    valid_bars: int = 2
+
+
 class SessionParams(_M):
     tz_offset_hours: float = 8.0
     entry_start: str = "07:00"
@@ -164,6 +173,7 @@ class Params(_M):
     zones: ZoneParams = Field(default_factory=ZoneParams)
     setups: SetupParams = Field(default_factory=SetupParams)
     exits: ExitParams = Field(default_factory=ExitParams)
+    reentry: ReentryParams = Field(default_factory=ReentryParams)
     session: SessionParams = Field(default_factory=SessionParams)
     risk: RiskParams = Field(default_factory=RiskParams)
     costs: CostParams = Field(default_factory=CostParams)

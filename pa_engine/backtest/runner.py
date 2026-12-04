@@ -59,6 +59,7 @@ def trades_frame(trades) -> pd.DataFrame:
                 "exit_reason": t.exit_reason,
                 "regime": t.regime,
                 "zone_id": t.zone_id,
+                "reentry_n": int(meta.get("reentry_n", 0)),
                 "tp1": meta.get("tp1"),
                 "tp_remote": meta.get("tp_remote"),
                 "tp1_frac": legs[0]["frac"] if split else 0.0,

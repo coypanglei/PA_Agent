@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Protocol
 
 from pa_engine.config import Params
+from pa_engine.core.ids import stable_id
 from pa_engine.core.types import BarFrame, Position, Signal, Trade
 from pa_engine.exec.rules import breakeven_sl, trailing_sl
 from pa_engine.features.compute import Features
@@ -62,6 +63,7 @@ class Engine:
         self._start = _hhmm_to_min(sp.entry_start)
         self._end = _hhmm_to_min(sp.entry_end)
         self._flat = _hhmm_to_min(sp.flat_at) if sp.flat_at else None
+        self._reentries: list[Trade] = []  # washed-out trades waiting for the next bar close
 
     # ---- time helpers -------------------------------------------------
     def _local_min(self, ts_ms: int) -> int:
@@ -92,6 +94,64 @@ class Engine:
         self.book.roll(self.local_day(trade.exit_ts))
         self.book.record(trade.r)
         self.log.add("trade", id=trade.trade_id, setup=trade.setup, r=round(trade.r, 3), reason=trade.exit_reason)
+        rp = self.p.reentry
+        washed = trade.exit_reason == "pre_be" or (rp.after_trail and trade.exit_reason in ("tp1+be", "tp1+trail"))
+        if rp.enabled and washed and int((trade.meta or {}).get("reentry_n", 0)) < rp.max_count:
+            self._reentries.append(trade)
+
+    # ---- re-entry after a protective-stop washout ----------------------------
+    def _reentry_signal(self, t: Trade, bars: BarFrame, i: int, close_ts: int) -> tuple[Signal | None, str]:
+        """Limit order at the washed-out fill improved by offset_r x R, same structural stop; or (None, why)."""
+        rp, ex, side = self.p.reentry, self.p.exits, t.side
+        if close_ts - t.exit_ts > 2 * bars.tf_ms:
+            return None, "stale"
+        for k in range(i, max(i - 3, -1), -1):
+            if int(bars.ts[k]) + bars.tf_ms < t.exit_ts:
+                break
+            spread = float(bars.spread[k]) if bars.spread[k] > 0 else self.p.costs.default_spread
+            adverse = bars.low[k] if side == 1 else bars.high[k] + spread
+            if side * (adverse - t.init_sl) <= 0:
+                return None, "structure_broken"
+        risk0 = abs(t.entry - t.init_sl)
+        entry = t.entry - side * rp.offset_r * risk0
+        entry = round(round(entry / bars.tick) * bars.tick, 10)
+        risk = side * (entry - t.init_sl)
+        if risk <= 0:
+            return None, "no_room"
+        meta = dict(t.meta or {})
+        n = int(meta.get("reentry_n", 0)) + 1
+        root = meta.get("reentry_of") or t.signal_id
+        keep = {k: meta[k] for k in ("features", "regime") if k in meta}
+        sig = Signal(
+            id=stable_id("re", t.signal_id, n), setup=t.setup, side=side, entry_type="limit", entry=entry,
+            stop=t.init_sl, tp1=entry + side * ex.tp1_r * risk, tp_remote=entry + side * ex.tp_remote_r * risk,
+            ts=close_ts, expires_ts=close_ts + rp.valid_bars * bars.tf_ms, zone_id=t.zone_id,
+            meta={**keep, "reentry_of": root, "reentry_parent": t.signal_id, "reentry_n": n},
+        )
+        return sig, ""
+
+    def _place_reentries(self, bars: BarFrame, i: int, close_ts: int) -> list[Signal]:
+        queue, self._reentries = self._reentries, []
+        placed: list[Signal] = []
+        for t in queue:
+            sig, why = self._reentry_signal(t, bars, i, close_ts)
+            if sig is None:
+                self.log.add("reentry_skip", parent=t.signal_id, reason=why)
+                continue
+            if any(p.signal.setup == sig.setup and p.side == sig.side and p.signal.zone_id == sig.zone_id
+                   for p in self.broker.positions()):
+                self.log.add("reentry_skip", parent=t.signal_id, reason="same_zone_open")
+                continue
+            n_open = len(self.broker.pending()) + len(self.broker.positions())
+            reason = block_reason(self.p.risk, self.book, open_risk_r=self.open_risk_r(), open_count=n_open)
+            if reason:
+                self.log.add("blocked", id=sig.id, setup=sig.setup, reason=reason)
+                continue
+            if self.broker.place(sig):
+                placed.append(sig)
+                self.log.add("placed", id=sig.id, setup=sig.setup, side=sig.side, entry=sig.entry, stop=sig.stop,
+                             reentry_of=sig.meta["reentry_of"], reentry_n=sig.meta["reentry_n"])
+        return placed
 
     # ---- main step -----------------------------------------------------
     def open_risk_r(self) -> float:
@@ -128,13 +188,14 @@ class Engine:
             if new_sl is not None:
                 self.broker.modify_sl(pos.id, new_sl)
 
-        if not self._in_entry_window(close_ts):
-            return []
-        if self._flat is not None and self._local_min(close_ts) >= self._flat:
+        if not self._in_entry_window(close_ts) or (self._flat is not None and self._local_min(close_ts) >= self._flat):
+            for t in self._reentries:
+                self.log.add("reentry_skip", parent=t.signal_id, reason="outside_session")
+            self._reentries = []
             return []
 
+        placed = self._place_reentries(bars, i, close_ts) if self._reentries else []
         ctx = Ctx(bars=bars, f=f, p=self.p)
-        placed: list[Signal] = []
         for sig in scan(ctx, i):
             veto = next((r for r in (flt(sig, ctx, i) for flt in self.filters) if r), None)
             if veto:

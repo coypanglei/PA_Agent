@@ -372,5 +372,5 @@ class Mt5Broker:
             entry=float(lt.fill_price), init_sl=float(lt.init_sl), exit_price=exit_avg,
             r=money / risk_money if risk_money > 0 else 0.0, mae_r=0.0, mfe_r=0.0, bars_held=0,
             exit_reason=reason, regime=str(sig.meta.get("regime", "")), zone_id=sig.zone_id,
-            meta={"money": round(money, 2), "lots": lots},
+            meta={**sig.meta, "money": round(money, 2), "lots": lots},
         )

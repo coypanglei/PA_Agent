@@ -135,3 +135,62 @@ def test_pending_not_filled_after_expiry():
     for i in range(1, 4):
         b.process_bar(i)
     assert not b.trades and not b.positions()
+
+
+# ---- re-entry after a protective-stop washout ---------------------------------
+RE = {"exits.pre_be": "progress", "exits.pre_be_trigger": 0.5, "reentry.enabled": True, "reentry.offset_r": 0.25}
+# fill 101 (risk 2) -> 60% of the way -> stop to BE 101 -> washed out at 101 on bar 3
+WASH = [(100, 100.5, 99.5, 100), (100, 101.5, 100, 101.2), (101.2, 102.2, 101.1, 102), (102, 102.1, 100.8, 101.0)]
+
+
+def _drive(rows, monkeypatch, **over):
+    monkeypatch.setattr("pa_engine.engine.core.scan", lambda ctx, i: [])
+    p, bars, b = _setup(rows, **over)
+    b.place(_long())
+    for i in range(1, len(rows)):
+        b.process_bar(i)
+        b.engine.on_bar_close(bars, b.f, i)
+    return b
+
+
+def test_reentry_after_pre_be_fills_better_with_same_stop(monkeypatch):
+    rows = WASH + [(101, 101.2, 100.4, 100.9), (100.9, 101.0, 98.0, 98.5)]
+    b = _drive(rows, monkeypatch, **RE)
+    assert [t.exit_reason for t in b.trades] == ["pre_be", "sl"]
+    re = b.trades[1]
+    assert np.isclose(re.entry, 100.5) and np.isclose(re.init_sl, 99.0)
+    assert re.meta["reentry_n"] == 1 and re.meta["reentry_of"] == "s1"
+    assert np.isclose(re.meta["tp1"], 102.0)
+
+
+def test_no_reentry_after_initial_stop_or_when_off(monkeypatch):
+    rows = [(100, 100.5, 99.5, 100), (100, 101.5, 100, 101.2), (101.2, 101.3, 98, 98.5), (98.5, 102, 98, 101)]
+    b = _drive(rows, monkeypatch, **RE)
+    assert [t.exit_reason for t in b.trades] == ["sl"] and not b.pending()
+    b = _drive(WASH + [(101, 101.2, 100.4, 100.9)], monkeypatch, **{**RE, "reentry.enabled": False})
+    assert len(b.trades) == 1 and not b.pending() and not b.positions()
+
+
+def test_reentry_skipped_when_structural_stop_broken(monkeypatch):
+    rows = WASH[:3] + [(102, 102.1, 98.8, 99.2), (99.2, 101, 99.1, 100.5)]
+    b = _drive(rows, monkeypatch, **RE)
+    assert [t.exit_reason for t in b.trades] == ["pre_be"] and not b.pending() and not b.positions()
+
+
+def test_reentry_expires_unfilled(monkeypatch):
+    rows = WASH + [(101, 101.8, 100.7, 101.5)] * 3
+    b = _drive(rows, monkeypatch, **RE)
+    assert len(b.trades) == 1 and not b.pending() and not b.positions()
+    assert any(r == "expired" for _, r in b.cancelled)
+
+
+def test_reentry_respects_max_count(monkeypatch):
+    # Re-entry fills at 100.5 (risk 1.5, TP1 102), runs to 101.5 (67%) -> BE -> washed out again.
+    second = [(101, 101.2, 100.2, 100.9), (100.9, 101.5, 100.6, 101.4), (101.4, 101.45, 100.45, 100.6),
+              (100.6, 100.7, 100.0, 100.2), (100.2, 100.3, 99.8, 99.9)]
+    b = _drive(WASH + second, monkeypatch, **RE)
+    assert [t.exit_reason for t in b.trades] == ["pre_be", "pre_be"] and not b.pending() and not b.positions()
+    b = _drive(WASH + second, monkeypatch, **{**RE, "reentry.max_count": 2})
+    placed = [e["reentry_n"] for e in b.engine.log.events if e["kind"] == "placed"]
+    assert placed == [1, 2]
+    assert np.isclose(b.positions()[0].fill_price, 100.5 - 0.25 * 1.5, atol=0.01)
