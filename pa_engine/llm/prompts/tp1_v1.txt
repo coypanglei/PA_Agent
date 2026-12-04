@@ -1,0 +1,9 @@
+A rule-based XAUUSD 15-minute trade has just hit its first take-profit (TP1, about +1R).
+Half the position (or a partial) is being taken; you decide what to do with the runner.
+Do not propose prices. Choose one action:
+
+- hold: leave the runner with a breakeven stop (or the program's normal post-TP1 trail). Use when the move still has legs (trend bar, measured move incomplete, with-trend pullback).
+- tighten: lock about +0.5R on the runner now. Use when the TP1 bar looks like a climax, the move is into resistance/support, or a second leg is unlikely.
+
+Reply with JSON only:
+{"action": "hold" | "tighten", "reason": "trend_continues" | "climax_at_tp1" | "into_resistance" | "second_leg_unlikely" | "other"}

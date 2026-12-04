@@ -56,9 +56,11 @@ class LiveRunner:
         self.spec = load_spec(params.symbol)
         self.broker = Mt5Broker(params, self.spec, self.state, magic_base=cfg.magic_base, dry=cfg.dry,
                                 on_event=self._event, tf_ms=self.tf_ms)
-        from pa_engine.llm.veto import build_filters
+        from pa_engine.llm.bundle import build_llm
 
-        self.engine = Engine(params, self.broker, filters=build_filters(params), log=EventLog(keep=False, sink=lambda e: self._event({"src": "engine", **e})))
+        llm = build_llm(params)
+        self.engine = Engine(params, self.broker, filters=llm.filters, tp1_hook=llm.tp1_hook,
+                             log=EventLog(keep=False, sink=lambda e: self._event({"src": "engine", **e})))
         b = self.state.book
         self.engine.book.day, self.engine.book.realized_r, self.engine.book.consecutive_losses = (
             int(b["day"]), float(b["realized_r"]), int(b["consecutive_losses"]))

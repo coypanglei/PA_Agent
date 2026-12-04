@@ -71,16 +71,20 @@ def save_money_report(res: BacktestResult, summary: dict, out_dir: Path, cfg: Mo
 def backtest(ds: DataSet, p: Params, period: str, *, save: bool = True, filters=None,
              money: MoneyConfig | None = None) -> tuple[BacktestResult, dict | None, str | None]:
     a, b = period_bounds(period)
+    tp1_hook = None
     if filters is None:
-        from pa_engine.llm.veto import build_filters
+        from pa_engine.llm.bundle import build_llm
 
-        filters = build_filters(p)
-    res = run_backtest(p, ds.bars, start_ms=a, end_ms=b, m1=ds.m1, features=ds.features(p), filters=filters)
+        bundle = build_llm(p)
+        filters, tp1_hook = bundle.filters, bundle.tp1_hook
+    res = run_backtest(p, ds.bars, start_ms=a, end_ms=b, m1=ds.m1, features=ds.features(p),
+                       filters=filters, tp1_hook=tp1_hook)
     if not save:
         return res, None, None
     run_id = new_run_id(p, period)
     summary = save_report(res, run_dir(run_id))
     summary["money"] = save_money_report(res, summary, run_dir(run_id), money or money_config(p))
     summary["runs_on_this_period_before"] = runs_on_period(period)
-    register(run_id, p, period, summary, llm_mode=f"context={p.llm.context},veto={p.llm.veto}")
+    register(run_id, p, period, summary,
+             llm_mode=f"context={p.llm.context},veto={p.llm.veto},tp1={p.llm.tp1}")
     return res, summary, run_id

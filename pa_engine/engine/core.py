@@ -52,10 +52,12 @@ class EventLog:
 
 
 class Engine:
-    def __init__(self, params: Params, broker: Broker, *, filters: list[SignalFilter] | None = None, log: EventLog | None = None):
+    def __init__(self, params: Params, broker: Broker, *, filters: list[SignalFilter] | None = None,
+                 tp1_hook: Callable[[Position], float | None] | None = None, log: EventLog | None = None):
         self.p = params
         self.broker = broker
         self.filters = filters or []
+        self.tp1_hook = tp1_hook
         self.book = DayBook()
         self.log = log or EventLog()
         sp = params.session
@@ -88,6 +90,8 @@ class Engine:
 
     # ---- callbacks from brokers --------------------------------------
     def on_tp1(self, pos: Position) -> float | None:
+        if self.tp1_hook is not None:
+            return self.tp1_hook(pos)
         return breakeven_sl(pos, self.p.exits)
 
     def on_trade_closed(self, trade: Trade) -> None:

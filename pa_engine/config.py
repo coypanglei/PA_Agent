@@ -158,7 +158,9 @@ class CostParams(_M):
 class LlmParams(_M):
     context: Literal["off", "cached", "live"] = "off"
     veto: Literal["off", "cached", "live"] = "off"
+    tp1: Literal["off", "cached", "live"] = "off"
     prompt_version: str = "v1"
+    # Fields from context JSON that actually filter trades, e.g. ["day_type"] or ["day_type","bias"].
     use: list[str] = Field(default_factory=list)
 
 

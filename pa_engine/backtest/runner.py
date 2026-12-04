@@ -83,6 +83,7 @@ def run_backtest(
     m1: BarFrame | None = None,
     features: Features | None = None,
     filters: list[SignalFilter] | None = None,
+    tp1_hook=None,
     keep_events: bool = False,
 ) -> BacktestResult:
     """``bars`` should include history before ``start_ms`` for indicator warm-up."""
@@ -90,7 +91,7 @@ def run_backtest(
     f = features or compute_features(bars, params.features, params.regime)
     broker = SimBroker(params, bars, f, m1)
     log = EventLog(keep=True)
-    engine = Engine(params, broker, filters=filters, log=log)
+    engine = Engine(params, broker, filters=filters, tp1_hook=tp1_hook, log=log)
     broker.engine = engine
     i0 = max(WARMUP_BARS, bars.index_at_or_after(start_ms))
     i1 = bars.index_at_or_after(end_ms)
