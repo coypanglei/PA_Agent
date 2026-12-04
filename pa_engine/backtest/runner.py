@@ -36,7 +36,10 @@ class BacktestResult:
 def trades_frame(trades) -> pd.DataFrame:
     rows = []
     for t in trades:
-        feats = t.meta.get("features", {}) if isinstance(t.meta, dict) else {}
+        meta = t.meta if isinstance(t.meta, dict) else {}
+        feats = meta.get("features", {})
+        legs = meta.get("legs") or []
+        split = len(legs) == 2
         rows.append(
             {
                 "trade_id": t.trade_id,
@@ -56,11 +59,17 @@ def trades_frame(trades) -> pd.DataFrame:
                 "exit_reason": t.exit_reason,
                 "regime": t.regime,
                 "zone_id": t.zone_id,
+                "tp1": meta.get("tp1"),
+                "tp_remote": meta.get("tp_remote"),
+                "tp1_frac": legs[0]["frac"] if split else 0.0,
+                "tp1_exit": legs[0]["exit"] if split else None,
+                "runner_exit": legs[-1]["exit"] if legs else t.exit_price,
                 **{f"f_{k}": v for k, v in feats.items() if k != "regime"},
             }
         )
     cols = ["trade_id", "signal_id", "setup", "side", "signal_ts", "entry_ts", "exit_ts", "entry", "init_sl",
-            "exit_price", "r", "mae_r", "mfe_r", "bars_held", "exit_reason", "regime", "zone_id"]
+            "exit_price", "r", "mae_r", "mfe_r", "bars_held", "exit_reason", "regime", "zone_id",
+            "tp1", "tp_remote", "tp1_frac", "tp1_exit", "runner_exit"]
     return pd.DataFrame(rows) if rows else pd.DataFrame(columns=cols)
 
 

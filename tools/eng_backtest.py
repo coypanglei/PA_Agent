@@ -1,6 +1,7 @@
-"""Run one backtest and save reports/backtest/<run_id>/.
+"""Run one backtest and save reports/backtest/<run_id>/ (report.md, report.html, trades_money.csv).
 
-    python tools/eng_backtest.py --params v001 --period train
+    python tools/eng_backtest.py --params v002 --period train
+    python tools/eng_backtest.py --params v002 --period validate --equity 10000
     python tools/eng_backtest.py --params v001 --period 2025-01-01..2025-07-01 --set exits.tp1_r=1.5
 """
 from __future__ import annotations
@@ -12,7 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from pa_engine.backtest.api import DataSet, backtest  # noqa: E402
+from pa_engine.backtest.api import DataSet, backtest, money_config  # noqa: E402
+from pa_engine.backtest.registry import run_dir  # noqa: E402
 from pa_engine.config import apply_cli_overrides, load_params  # noqa: E402
 
 
@@ -22,17 +24,23 @@ def main() -> int:
     ap.add_argument("--period", default="train", help="train | validate | holdout | all | YYYY-MM-DD..YYYY-MM-DD")
     ap.add_argument("--set", action="append", default=[], help="dotted override, e.g. exits.tp1_r=1.5")
     ap.add_argument("--no-m1", action="store_true")
+    ap.add_argument("--equity", type=float, default=2700.0, help="starting account equity for the money view")
+    ap.add_argument("--commission", type=float, default=0.0, help="round-turn commission per lot")
     args = ap.parse_args()
     p = apply_cli_overrides(load_params(args.params), args.set)
     if args.period == "holdout":
         print("WARNING: holdout run is recorded in config/engine/splits.json; only run it for a final candidate.")
     ds = DataSet.load(p.symbol, use_m1=not args.no_m1)
-    _, summary, run_id = backtest(ds, p, args.period)
-    o = summary["overall"]
+    _, summary, run_id = backtest(ds, p, args.period,
+                                  money=money_config(p, equity=args.equity, commission_per_lot=args.commission))
+    o, m = summary["overall"], summary["money"]
     print(f"run {run_id}: n={o['n']} win={o['win_rate']} exp={o['expectancy_r']}R total={o['total_r']}R "
           f"R/wk={o['r_per_week']} pf={o['pf']} maxDD={o['max_dd_r']}R  ({summary['runtime_s']}s)")
+    print(f"money: {m['start_equity']} -> {m['end_equity']} ({m['return_pct']:+.2f}%), maxDD {m['max_dd_money']} "
+          f"({m['max_dd_pct']}%), payoff {m['payoff_ratio']}, pf {m['profit_factor']}, avg lots {m['avg_lots']}, "
+          f"skipped {m['skipped']}")
     print("by setup:", json.dumps(summary["by_setup"], ensure_ascii=False))
-    print("report:", Path("reports/backtest") / run_id / "report.md")
+    print("report:", run_dir(run_id) / "report.html")
     return 0
 
 

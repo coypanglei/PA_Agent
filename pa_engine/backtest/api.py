@@ -3,13 +3,16 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from pathlib import Path
 
+from pa_engine.backtest.html_report import render_backtest
+from pa_engine.backtest.money import MoneyConfig, money_metrics, monthly, simulate_money
 from pa_engine.backtest.registry import new_run_id, period_bounds, register, run_dir, runs_on_period
 from pa_engine.backtest.report import save_report
 from pa_engine.backtest.runner import BacktestResult, run_backtest
 from pa_engine.config import Params
 from pa_engine.core.types import BarFrame
-from pa_engine.data.store import load_frame, try_load_frame
+from pa_engine.data.store import SymbolSpec, load_frame, load_spec, try_load_frame
 from pa_engine.features.compute import Features, compute_features
 
 
@@ -35,7 +38,36 @@ class DataSet:
         return f
 
 
-def backtest(ds: DataSet, p: Params, period: str, *, save: bool = True, filters=None) -> tuple[BacktestResult, dict | None, str | None]:
+def money_config(p: Params, *, equity: float = 2700.0, commission_per_lot: float = 0.0) -> MoneyConfig:
+    return MoneyConfig(start_equity=equity, risk_pct=p.risk.risk_pct, tp1_frac=p.exits.tp1_frac,
+                       max_overshoot=p.risk.max_risk_overshoot_ratio, commission_per_lot=commission_per_lot)
+
+
+def symbol_spec(symbol: str) -> SymbolSpec:
+    try:
+        return load_spec(symbol)
+    except (OSError, ValueError, KeyError):
+        return SymbolSpec(symbol)
+
+
+def save_money_report(res: BacktestResult, summary: dict, out_dir: Path, cfg: MoneyConfig) -> dict:
+    """report.html + trades_money.csv next to report.md; returns the money metrics."""
+    p = res.params
+    m = simulate_money(res.trades, symbol_spec(p.symbol), cfg)
+    weeks = summary["period"]["weeks"]
+    metrics = money_metrics(m, cfg, weeks)
+    month = monthly(m, p.session.tz_offset_hours)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    m.drop(columns=[c for c in m.columns if c.startswith("f_")]).to_csv(out_dir / "trades_money.csv", index=False, encoding="utf-8-sig")
+    (out_dir / "report.html").write_text(
+        render_backtest(summary, m, metrics, month, cfg=cfg, tz_hours=p.session.tz_offset_hours, params_note=p.note),
+        encoding="utf-8")
+    (out_dir / "money.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+    return metrics
+
+
+def backtest(ds: DataSet, p: Params, period: str, *, save: bool = True, filters=None,
+             money: MoneyConfig | None = None) -> tuple[BacktestResult, dict | None, str | None]:
     a, b = period_bounds(period)
     if filters is None:
         from pa_engine.llm.veto import build_filters
@@ -46,6 +78,7 @@ def backtest(ds: DataSet, p: Params, period: str, *, save: bool = True, filters=
         return res, None, None
     run_id = new_run_id(p, period)
     summary = save_report(res, run_dir(run_id))
+    summary["money"] = save_money_report(res, summary, run_dir(run_id), money or money_config(p))
     summary["runs_on_this_period_before"] = runs_on_period(period)
     register(run_id, p, period, summary, llm_mode=f"context={p.llm.context},veto={p.llm.veto}")
     return res, summary, run_id

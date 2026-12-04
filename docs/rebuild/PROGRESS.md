@@ -12,6 +12,8 @@
 - PushPlus 告警已接入（规则见 PLAN.md §7.1，发送记录 `logs/engine/notify.jsonl`）。
 - v001 基线为小幅负期望；v002（止损下限 1.2 ATR、北京 09-15 点开仓、不逆 always-in）train 显著更好、validate 同向但不显著（见实验记录）。
 - 指标分桶工具 `tools/eng_buckets.py`：每个指标按分位数看期望，改指标前后各跑一次就知道好坏。
+- 每次回测自动生成 `report.html`（金额口径：手数、风险金额、净值曲线、回撤、月度、逐笔明细）；对账页 `eng_reconcile.py` 生成 `reports/reconcile/*.html`。
+- v002 金额口径（初始 2700、1% 复利）：train +37.7% 但最大回撤 38.8%，利润几乎全部来自 2024-03..2024-12，之后 18 个月净回吐约 2000；validate +5.6%、回撤 11.9%。v001 train 为 -75.5%。
 
 ## 任务表
 

@@ -108,6 +108,9 @@ pa_engine/
   llm/veto.py          可选 LLM 否决（off/cached/live + sqlite 缓存），prompts/veto_v1.txt
   backtest/runner.py   run_backtest
   backtest/report.py   指标、分组、Markdown
+  backtest/money.py    R → 金额：实盘同一套手数规则（复利、取整、补手、超标跳过），TP1 部分和剩余分别按各自出场价
+  backtest/html_report.py 自包含 HTML（内联 SVG）：净值/回撤/累计 R/月度/按 setup/逐笔明细/口径说明
+  backtest/reconcile.py 实盘 vs 回测：信号逐个对照 + 成交逐笔对照（滑点、出场、R、金额）+ 两条累计盈亏曲线
   backtest/compare.py  A/B：周度配对 bootstrap + 每笔期望 bootstrap + 差异归因
   backtest/registry.py 固定切分 config/engine/splits.json、registry.jsonl
   backtest/api.py      DataSet（数据只读一次、特征缓存）、backtest()
@@ -127,14 +130,16 @@ data/history/  reports/backtest/  logs/engine/  data/engine_state.json  data/llm
 
 ```
 python tools/eng_fetch_history.py                         # 更新历史（实盘进程也会把新 K 线写回 M15 parquet）
-python tools/eng_backtest.py --params v001 --period train # 单次回测 → reports/backtest/<run_id>/report.md
+python tools/eng_backtest.py --params v002 --period train [--equity 2700] [--commission 0]
+                                                          # 单次回测 → reports/backtest/<run_id>/report.md、report.html、trades_money.csv
 python tools/eng_backtest.py --params v001 --period validate --set exits.tp1_r=1.5
 python tools/eng_compare.py v001 v002 --period validate   # 结论 better/worse/inconclusive
 python tools/eng_sweep.py --params v001 --param exits.tp1_r --values 0.8 1 1.5 2
 python tools/eng_sweep.py --params v001 --ablation        # 逐个关掉组件看边际贡献
 python tools/eng_sweep.py --params v001 --periods train --variant "setups.min_stop_atr=1.2;session.entry_end=15:00"
 python tools/eng_buckets.py --params v001 [--by setup]    # 每个指标按分位数看期望（默认 train、去掉风控限制）
-python tools/eng_reconcile.py --since 2026-12-04          # 实盘信号 vs 回测信号，必须 OK
+python tools/eng_reconcile.py --params v002 --since 2026-12-04 [--until ...]
+                                                          # → reports/reconcile/<params>_<since>.html；信号必须全部“一致”
 powershell -File tools/start_engine_live.ps1 -Params v001 [-Dry]   # 手动启动，同时清除 STOPPED 标记
 powershell -File tools/stop_engine_live.ps1                       # 停止并写 logs/engine/STOPPED，看门狗不再拉起
 python tools/eng_notify.py --test                                 # 测试推送通道

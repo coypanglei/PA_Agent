@@ -217,7 +217,8 @@ class SimBroker:
             exit_reason=("tp1+" + last) if pos.tp1_done and last != "tp1" else last,
             regime=str(sig.meta.get("regime", "")),
             zone_id=sig.zone_id,
-            meta=sig.meta,
+            meta={**sig.meta, "tp1": sig.tp1, "tp_remote": sig.tp_remote,
+                  "legs": [{"frac": leg.frac, "exit": leg.exit_price, "reason": leg.exit_reason} for leg in pos.legs]},
         )
         self.trades.append(trade)
         if self.engine is not None:

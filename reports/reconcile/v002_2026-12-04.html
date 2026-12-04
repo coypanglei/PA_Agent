@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>对账 v002</title><style>
+body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;margin:24px;color:#1f2328;background:#fff}
+h1{font-size:20px;margin:0 0 4px} h2{font-size:16px;margin:28px 0 8px;border-bottom:1px solid #d0d7de;padding-bottom:4px}
+.sub{color:#656d76;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.card{border:1px solid #d0d7de;border-radius:6px;padding:8px 10px}
+.card .k{font-size:12px;color:#656d76} .card .v{font-size:18px;font-weight:600;margin-top:2px}
+.pos{color:#1a7f37} .neg{color:#cf222e}
+table{border-collapse:collapse;font-size:12px;margin-top:6px} th,td{border:1px solid #d0d7de;padding:3px 6px;text-align:right;white-space:nowrap}
+th{background:#f6f8fa;position:sticky;top:0} td.l,th.l{text-align:left}
+.scroll{max-height:560px;overflow:auto;border:1px solid #d0d7de;display:inline-block;max-width:100%}
+.note{font-size:12px;color:#57606a;line-height:1.7} .note li{margin:2px 0}
+svg text{font-size:11px;fill:#57606a}
+</style></head><body><h1>实盘 vs 回测对账 v002</h1><div class='sub'>2026-12-04 16:00 .. 2026-12-04 16:15（北京时间），实盘处理 K 线 1 根</div><div class="cards"><div class="card"><div class="k">信号一致</div><div class="v pos">是</div></div><div class="card"><div class="k">信号数</div><div class="v ">0</div></div><div class="card"><div class="k">成交笔数 两边/实盘/回测</div><div class="v ">0 / 0 / 0</div></div><div class="card"><div class="k">实盘 R / 回测 R</div><div class="v ">+0.00 / +0.00</div></div><div class="card"><div class="k">实盘 $ / 回测 $</div><div class="v ">+0.00 / +0.00</div></div><div class="card"><div class="k">平均入场滑点</div><div class="v ">-</div></div><div class="card"><div class="k">平均 R 差(实盘-回测)</div><div class="v ">-</div></div><div class="card"><div class="k">下单失败</div><div class="v ">0</div></div></div><h2>累计盈亏</h2><p class='sub'>窗口内还没有平仓</p><h2>逐笔对照</h2><p class='sub'>窗口内没有成交</p><h2>信号对照</h2><p class='sub'>窗口内没有信号</p><h2>怎么看</h2><ul class='note'><li><b>信号对照必须全部“一致”</b>：同样的 K 线、同样的参数，程序必须给出同样的信号和同样的处理（下单或被风控拦截）。不一致说明实盘和回测的代码路径或数据不同，要先查清楚。</li><li><b>入场滑点R</b>：实盘成交价比回测差多少，以 R 计，负数表示实盘更差。长期均值明显低于 -0.05R 时，要调大回测的滑点假设。</li><li><b>R差</b>：同一信号的实盘 R 减回测 R。来源：滑点、TP1 由引擎按 tick 平仓（回测按 TP1 价）、手数取整、点差变化。</li><li>“只在实盘/只在回测”的成交：多半是挂单在边界价位附近，一边成交另一边没成交；数量多就要检查成交判定。</li><li>回测金额按窗口开始时的设定资金和实盘同一套手数规则计算，只用于对比方向和量级。</li></ul></body></html>
