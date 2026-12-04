@@ -94,6 +94,7 @@ class BreakoutRetestParams(SetupCommon):
 class SetupParams(_M):
     entry_valid_bars: int = 2
     min_stop_atr: float = 0.5
+    min_stop_action: Literal["widen", "skip"] = "widen"  # structural stop closer than the floor
     max_stop_atr: float = 3.0
     trend_pullback: TrendPullbackParams = Field(default_factory=TrendPullbackParams)
     range_fade: RangeFadeParams = Field(default_factory=RangeFadeParams)

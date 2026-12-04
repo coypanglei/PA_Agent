@@ -1,0 +1,16 @@
+{
+  "version": "v003",
+  "parent": "v002",
+  "note": "TP1 partial 20% instead of 50% (runner carries the edge: 12.6% of trades reach 3R and make most of the profit), trend_pullback off (12 trades, -6R). Chosen on train (sweep_20261204-164601 / -164945), also best at slippage 0.05 ATR.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 1.2,
+    "trend_pullback": {"enabled": false, "always_in": "not_against"},
+    "range_fade": {"always_in": "not_against"},
+    "failed_breakout": {"always_in": "not_against"},
+    "breakout_retest": {"always_in": "not_against"}
+  },
+  "exits": {"tp1_frac": 0.2},
+  "session": {"entry_start": "09:00", "entry_end": "15:00"}
+}

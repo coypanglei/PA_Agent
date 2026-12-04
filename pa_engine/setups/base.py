@@ -50,6 +50,8 @@ def make_signal(
     entry = round(round(entry / tick) * tick, 10)
     floor = sp.min_stop_atr * atr
     if side * (entry - stop) < floor:
+        if sp.min_stop_action == "skip":
+            return None
         stop = entry - side * floor
     risk = side * (entry - stop)
     if risk <= 0 or risk > sp.max_stop_atr * atr:

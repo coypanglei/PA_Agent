@@ -80,3 +80,20 @@ def test_backtest_runs_end_to_end_and_is_deterministic():
     assert list(r1.trades["signal_id"]) == list(r2.trades["signal_id"])
     assert np.allclose(r1.trades["r"], r2.trades["r"])
     assert (r1.trades["entry_ts"] > r1.trades["signal_ts"] - bars.tf_ms).all()
+
+
+def test_min_stop_floor_widen_or_skip():
+    from pa_engine.features.compute import compute_features
+    from pa_engine.setups.base import Ctx, make_signal
+
+    bars = random_walk(200, seed=3)
+    for action, expect_none in (("widen", False), ("skip", True)):
+        p = with_overrides(Params(version="t"), {"setups.min_stop_atr": 1.0, "setups.min_stop_action": action})
+        f = compute_features(bars, p.features, p.regime)
+        ctx = Ctx(bars=bars, f=f, p=p)
+        i = 150
+        entry = float(bars.close[i])
+        sig = make_signal(ctx, setup="t", side=1, i=i, entry=entry, stop=entry - 0.1 * float(f.atr[i]))
+        assert (sig is None) == expect_none
+        if sig is not None:
+            assert np.isclose(sig.risk, float(f.atr[i]), atol=0.02)
