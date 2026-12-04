@@ -16,7 +16,8 @@ from pa_engine.notify.pushplus import Message
 SIDE = {1: "多", -1: "空"}
 RISK_HALT = {"daily_loss_limit": "当日亏损达上限", "consecutive_losses": "连续亏损达上限"}
 EXIT_REASON = {"sl": "止损", "tp": "止盈", "tp1+be": "TP1 后保本出场", "tp1+trail": "TP1 后追踪止损",
-               "tp1+tp": "TP1 后远端止盈", "tp1+other": "TP1 后其他平仓", "other": "其他(手动/时间/收盘平仓)"}
+               "tp1+tp": "TP1 后远端止盈", "tp1+other": "TP1 后其他平仓", "pre_be": "TP1 前保本出场",
+               "other": "其他(手动/时间/收盘平仓)"}
 
 
 def _side(e: dict) -> str:
@@ -44,6 +45,9 @@ def event_alert(e: dict, *, day_r: float | None = None) -> Message | None:
                  f"剩余仓位止损移到 {sl}" if sl is not None else "未能计算保本价",
                  f"信号 {e.get('id')}"]
         return Message("P0" if sl is None else "P1", f"TP1 {e.get('setup')}", lines)
+    if kind == "pre_be":
+        return Message("P1", f"保本 {e.get('setup')} {_side(e)}",
+                       [f"未到 TP1,止损已移到 {e.get('new_sl')}", f"信号 {e.get('id')}"])
     if kind == "closed":
         r = float(e.get("r") or 0.0)
         tr = e.get("trade") or {}

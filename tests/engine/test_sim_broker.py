@@ -79,6 +79,32 @@ def test_spread_applies_to_short_stop():
     assert b.trades[0].exit_reason == "sl"
 
 
+def test_pre_tp1_breakeven_after_half_way():
+    # Fill at 101 (risk 2, TP1 103); bar 2 runs to 102.2 (60% of the way), bar 3 falls through 101.
+    rows = [(100, 100.5, 99.5, 100), (100, 101.5, 100, 101.2), (101.2, 102.2, 101.1, 102), (102, 102.1, 98, 98.5)]
+    _, _, b = _setup(rows, **{"exits.pre_be": "progress", "exits.pre_be_trigger": 0.5})
+    b.place(_long())
+    for i in range(1, 4):
+        b.process_bar(i)
+    t = b.trades[0]
+    assert t.exit_reason == "pre_be" and np.isclose(t.r, 0.0)
+    _, _, b = _setup(rows, **{"exits.pre_be": "progress", "exits.pre_be_trigger": 0.8})  # 60% < 80%: full stop
+    b.place(_long())
+    for i in range(1, 4):
+        b.process_bar(i)
+    assert b.trades[0].exit_reason == "sl" and np.isclose(b.trades[0].r, -1.0)
+
+
+def test_pre_tp1_trigger_bar_reversal_is_worst_case():
+    # Trigger and reversal inside the same bar: protection only counts from the next bar -> full stop.
+    rows = [(100, 100.5, 99.5, 100), (100, 101.5, 100, 101.2), (101.2, 102.5, 98, 98.5)]
+    _, _, b = _setup(rows, **{"exits.pre_be": "r", "exits.pre_be_trigger": 0.5})
+    b.place(_long())
+    b.process_bar(1)
+    b.process_bar(2)
+    assert b.trades[0].exit_reason == "sl"
+
+
 def test_pending_not_filled_after_expiry():
     rows = [(100, 100.5, 99.5, 100)] * 3 + [(100, 102, 100, 101.5)]
     _, _, b = _setup(rows)

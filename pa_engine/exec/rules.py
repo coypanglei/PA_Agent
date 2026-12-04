@@ -15,6 +15,32 @@ def breakeven_sl(pos: Position, ex: ExitParams) -> float | None:
     return be if pos.side * (be - pos.sl) > 0 else None
 
 
+def pre_be_distance(pos: Position, ex: ExitParams) -> float | None:
+    """Favourable price distance from entry that arms pre-TP1 protection, or None when off."""
+    if ex.pre_be == "off":
+        return None
+    sig = pos.signal
+    if ex.pre_be == "progress":
+        return ex.pre_be_trigger * abs(sig.tp1 - pos.fill_price)
+    if ex.pre_be == "r":
+        return ex.pre_be_trigger * pos.init_risk
+    if ex.pre_be == "atr":
+        atr = float((sig.meta.get("features") or {}).get("atr") or 0.0)
+        return ex.pre_be_trigger * atr if atr > 0 else None
+    return ex.pre_be_trigger
+
+
+def pre_be_sl(pos: Position, ex: ExitParams) -> float | None:
+    """New stop once ``pos.best`` reached the pre-TP1 trigger; None when not armed or not tighter."""
+    if pos.tp1_done or pos.protected:
+        return None
+    dist = pre_be_distance(pos, ex)
+    if dist is None or pos.side * (pos.best - pos.fill_price) < dist - 1e-12:
+        return None
+    sl = pos.fill_price + pos.side * ex.pre_be_lock_r * pos.init_risk
+    return sl if pos.side * (sl - pos.sl) > 0 else None
+
+
 def trailing_sl(pos: Position, f: Features, i: int, close: float, ex: ExitParams) -> float | None:
     """Tighter stop for the runner at the close of bar i, or None. Only after TP1."""
     if ex.trail == "none" or not pos.tp1_done:

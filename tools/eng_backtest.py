@@ -26,19 +26,24 @@ def main() -> int:
     ap.add_argument("--no-m1", action="store_true")
     ap.add_argument("--equity", type=float, default=2700.0, help="starting account equity for the money view")
     ap.add_argument("--commission", type=float, default=0.0, help="round-turn commission per lot")
+    ap.add_argument("--leverage", type=float, default=100.0, help="account leverage (demo account: 1:100)")
     args = ap.parse_args()
     p = apply_cli_overrides(load_params(args.params), args.set)
     if args.period == "holdout":
         print("WARNING: holdout run is recorded in config/engine/splits.json; only run it for a final candidate.")
     ds = DataSet.load(p.symbol, use_m1=not args.no_m1)
     _, summary, run_id = backtest(ds, p, args.period,
-                                  money=money_config(p, equity=args.equity, commission_per_lot=args.commission))
+                                  money=money_config(p, equity=args.equity, commission_per_lot=args.commission,
+                                                     leverage=args.leverage))
     o, m = summary["overall"], summary["money"]
     print(f"run {run_id}: n={o['n']} win={o['win_rate']} exp={o['expectancy_r']}R total={o['total_r']}R "
           f"R/wk={o['r_per_week']} pf={o['pf']} maxDD={o['max_dd_r']}R  ({summary['runtime_s']}s)")
     print(f"money: {m['start_equity']} -> {m['end_equity']} ({m['return_pct']:+.2f}%), maxDD {m['max_dd_money']} "
           f"({m['max_dd_pct']}%), payoff {m['payoff_ratio']}, pf {m['profit_factor']}, avg lots {m['avg_lots']}, "
           f"skipped {m['skipped']}")
+    print(f"leverage 1:{m['leverage']:.0f}: avg notional {m['avg_notional']}, avg margin {m['avg_margin']}, "
+          f"max margin used {m['max_margin_used']} ({m['max_margin_pct']}%), min margin level {m['min_margin_level']}%, "
+          f"effective leverage avg {m['avg_eff_leverage']}x max {m['max_eff_leverage']}x, skipped for margin {m['skipped_margin']}")
     print("by setup:", json.dumps(summary["by_setup"], ensure_ascii=False))
     print("report:", run_dir(run_id) / "report.html")
     return 0

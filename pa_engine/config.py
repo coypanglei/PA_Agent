@@ -107,6 +107,12 @@ class ExitParams(_M):
     tp_remote_r: float = 3.0
     be_after_tp1: bool = True
     be_offset_r: float = 0.0
+    # Pre-TP1 protection: once the favourable excursion reaches the trigger, stop -> entry + pre_be_lock_r * R.
+    # progress = fraction of the entry->TP1 distance; r = multiples of initial risk; atr = signal-bar ATR multiples;
+    # price = absolute price distance.
+    pre_be: Literal["off", "progress", "r", "atr", "price"] = "off"
+    pre_be_trigger: float = 0.8
+    pre_be_lock_r: float = 0.0
     trail: Literal["none", "swing", "atr"] = "swing"
     trail_atr_mult: float = 2.0
     trail_buffer_atr: float = 0.1

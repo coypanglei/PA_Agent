@@ -180,6 +180,9 @@ def trade_rows(m: pd.DataFrame, tz_hours: float) -> pd.DataFrame:
         "TP1平": t["partial_lots"],
         "风险$": t["risk_money"],
         "风险%": t["risk_pct_actual"],
+        "名义金额": t["notional"].round(0),
+        "保证金": t["margin"],
+        "实际杠杆": t["eff_leverage"],
         "出场": t["exit_reason"],
         "TP1部分出场": t["tp1_exit"].astype(float).round(2),
         "剩余出场": t["runner_exit"].astype(float).round(2),
@@ -223,6 +226,15 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
             ("能拆 TP1 的比例", f"{(mt['split_share'] or 0) * 100:.0f}%", ""),
             ("最大连亏", str(mt["max_consecutive_losses"]), ""),
         ]),
+        cards([
+            ("账户杠杆", f"1:{mt['leverage']:.0f}", ""),
+            ("平均单笔名义金额", _num(mt["avg_notional"], 0), ""),
+            ("平均单笔保证金", _num(mt["avg_margin"]), ""),
+            ("最高保证金占用", f"{_num(mt['max_margin_used'])}（{_num(mt['max_margin_pct'], 1)}%）", ""),
+            ("最低保证金比例", f"{_num(mt['min_margin_level'], 0)}%", "neg" if (mt["min_margin_level"] or 1e9) < 300 else ""),
+            ("实际杠杆 平均/最高", f"{_num(mt['avg_eff_leverage'])}x / {_num(mt['max_eff_leverage'])}x", ""),
+            ("因保证金不足跳过", str(mt["skipped_margin"]), "neg" if mt["skipped_margin"] else ""),
+        ]),
         "<h2>净值曲线</h2>",
         line_chart([("净值", "#0969da", x, eq)], tz_hours=tz_hours, y_label="账户货币"),
         line_chart([("回撤", "#cf222e", x, drawdown_series(eq))], height=160, tz_hours=tz_hours, area_below=True),
@@ -253,7 +265,10 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
              "<li>TP1 部分按 TP1 价格平，剩余部分按其实际出场价（保本、追踪、远端止盈、21:00 收盘平仓）计算。</li>",
              f"<li>R = 盈亏 ÷ 初始风险；表里的 R 来自回测（按 {int(cfg.tp1_frac * 100)}% 比例），金额按实际手数比例计算，两者在手数取整时会有小差。"
              f"佣金 {cfg.commission_per_lot}/手；隔夜利息未计（21:00 前全部平仓）。</li>",
-             "<li>风控（并发 3 单、总敞口 3R、日亏 4R、连亏 4 笔）在回测里按 R 执行，被拦截的信号不出现在明细里。</li></ul>"]
+             "<li>风控（并发 3 单、总敞口 3R、日亏 4R、连亏 4 笔）在回测里按 R 执行，被拦截的信号不出现在明细里。</li>",
+             f"<li>杠杆 1:{cfg.leverage:.0f}：保证金 = 手数 × 合约 100 盎司 × 入场价 ÷ 杠杆。手数按止损风险算，杠杆不改变每笔盈亏，"
+             "只决定占用多少保证金；同时持仓的保证金超过可用净值时该笔记为“跳过”。实际杠杆 = 同时持仓的名义金额合计 ÷ 净值。"
+             "保证金比例只按已实现净值计算，未计浮亏（每笔止损 1%、总敞口 3%，浮亏影响很小）。</li></ul>"]
     return page(f"回测 {summary['params_version']} {per['start']}..{per['end']}", "".join(body))
 
 

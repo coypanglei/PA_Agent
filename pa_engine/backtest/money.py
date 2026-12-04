@@ -4,6 +4,10 @@ Lots come from ``size_lots`` on the equity realised before each entry, so
 min-lot rounding, the 2x-min-lot bump for the TP1 partial and overshoot
 rejects behave as on the account. Each part is valued at its own exit:
 ``partial`` lots at ``tp1_exit`` and the rest at ``runner_exit``.
+
+Leverage only sets the margin a position ties up (lots x contract x price /
+leverage); with risk-based sizing it does not change the profit per trade.
+A trade whose margin does not fit into the free margin is skipped.
 """
 from __future__ import annotations
 
@@ -25,28 +29,47 @@ class MoneyConfig:
     max_overshoot: float = 1.5
     commission_per_lot: float = 0.0  # round turn, account currency
     compound: bool = True
+    leverage: float = 100.0
 
 
 def simulate_money(trades: pd.DataFrame, spec: SymbolSpec, cfg: MoneyConfig) -> pd.DataFrame:
-    """One row per trade with lots, risk money, pnl and equity after exit; skipped trades keep pnl 0."""
+    """One row per trade with lots, risk, margin, pnl and equity; skipped trades keep pnl 0."""
+    cols = ["lots", "partial_lots", "risk_money", "risk_pct_actual", "pnl", "skipped", "equity_before", "equity_after",
+            "r_money", "notional", "margin", "margin_used", "margin_level", "eff_leverage"]
     if trades.empty:
-        return trades.assign(lots=[], partial_lots=[], risk_money=[], risk_pct_actual=[], pnl=[], skipped=[],
-                             equity_before=[], equity_after=[])
+        return trades.assign(**{c: [] for c in cols})
     t = trades.sort_values(["entry_ts", "signal_id"]).reset_index(drop=True)
     mpp = spec.money_per_price_per_lot
     equity = cfg.start_equity
-    open_exits: list[tuple[int, int, float]] = []  # (exit_ts, row, pnl)
-    lots, partials, risks, pnls, skipped, eq_before = [], [], [], [], [], []
+    open_exits: list[tuple[int, int, float, float, float]] = []  # (exit_ts, row, pnl, margin, notional)
+    used = notional_open = 0.0
+    out: dict[str, list] = {c: [] for c in cols if c not in ("equity_after", "r_money", "risk_pct_actual")}
+
+    def skip(why: str) -> None:
+        for c, v in (("lots", 0.0), ("partial_lots", 0.0), ("risk_money", 0.0), ("pnl", 0.0), ("skipped", why),
+                     ("notional", 0.0), ("margin", 0.0), ("margin_used", round(used, 2)),
+                     ("margin_level", round(equity / used * 100, 1) if used else None),
+                     ("eff_leverage", round(notional_open / equity, 2) if equity > 0 else None)):
+            out[c].append(v)
+
     for k, row in enumerate(t.itertuples(index=False)):
         while open_exits and open_exits[0][0] <= row.entry_ts:
-            equity += heapq.heappop(open_exits)[2]
+            _, _, pnl_done, m_done, n_done = heapq.heappop(open_exits)
+            equity += pnl_done
+            used -= m_done
+            notional_open -= n_done
+        out["equity_before"].append(round(equity, 2))
         base = equity if cfg.compound else cfg.start_equity
         stop_dist = abs(float(row.entry) - float(row.init_sl))
         total, partial, why = size_lots(spec, equity=base, risk_pct=cfg.risk_pct, stop_distance=stop_dist,
                                         tp1_frac=cfg.tp1_frac, max_overshoot=cfg.max_overshoot)
-        eq_before.append(round(equity, 2))
         if why:
-            lots.append(0.0); partials.append(0.0); risks.append(0.0); pnls.append(0.0); skipped.append(why)
+            skip(why)
+            continue
+        notional = total * spec.contract_size * float(row.entry)
+        margin = notional / cfg.leverage if cfg.leverage > 0 else 0.0
+        if equity - used < margin:
+            skip(f"no_free_margin need={margin:.0f} free={equity - used:.0f}")
             continue
         side = int(row.side)
         runner_exit = float(row.runner_exit) if pd.notna(row.runner_exit) else float(row.exit_price)
@@ -56,15 +79,20 @@ def simulate_money(trades: pd.DataFrame, spec: SymbolSpec, cfg: MoneyConfig) -> 
         else:
             pnl = total * (float(row.exit_price) - row.entry) * side * mpp
         pnl -= total * cfg.commission_per_lot
-        lots.append(total); partials.append(partial); risks.append(round(total * stop_dist * mpp, 2))
-        pnls.append(round(pnl, 2)); skipped.append("")
-        heapq.heappush(open_exits, (int(row.exit_ts), k, pnl))
-    out = t.assign(lots=lots, partial_lots=partials, risk_money=risks, pnl=pnls, skipped=skipped, equity_before=eq_before)
-    out["risk_pct_actual"] = np.where(out["equity_before"] > 0, out["risk_money"] / out["equity_before"] * 100, 0).round(3)
-    out["r_money"] = np.where(out["risk_money"] > 0, out["pnl"] / out["risk_money"].where(out["risk_money"] > 0, 1), 0.0)
-    by_exit = out.sort_values(["exit_ts", "signal_id"])
-    out.loc[by_exit.index, "equity_after"] = (cfg.start_equity + by_exit["pnl"].cumsum()).round(2).to_numpy()
-    return out
+        used += margin
+        notional_open += notional
+        for c, v in (("lots", total), ("partial_lots", partial), ("risk_money", round(total * stop_dist * mpp, 2)),
+                     ("pnl", round(pnl, 2)), ("skipped", ""), ("notional", round(notional, 2)), ("margin", round(margin, 2)),
+                     ("margin_used", round(used, 2)), ("margin_level", round(equity / used * 100, 1) if used else None),
+                     ("eff_leverage", round(notional_open / equity, 2) if equity > 0 else None)):
+            out[c].append(v)
+        heapq.heappush(open_exits, (int(row.exit_ts), k, pnl, margin, notional))
+    m = t.assign(**out)
+    m["risk_pct_actual"] = np.where(m["equity_before"] > 0, m["risk_money"] / m["equity_before"] * 100, 0).round(3)
+    m["r_money"] = np.where(m["risk_money"] > 0, m["pnl"] / m["risk_money"].where(m["risk_money"] > 0, 1), 0.0)
+    by_exit = m.sort_values(["exit_ts", "signal_id"])
+    m.loc[by_exit.index, "equity_after"] = (cfg.start_equity + by_exit["pnl"].cumsum()).round(2).to_numpy()
+    return m
 
 
 def money_metrics(m: pd.DataFrame, cfg: MoneyConfig, weeks: float) -> dict:
@@ -79,6 +107,7 @@ def money_metrics(m: pd.DataFrame, cfg: MoneyConfig, weeks: float) -> dict:
     for x in pnl:
         streak = streak + 1 if x < 0 else 0
         best = max(best, streak)
+    has = len(taken) > 0
     return {
         "start_equity": round(cfg.start_equity, 2),
         "end_equity": round(float(eq[-1]), 2),
@@ -88,6 +117,7 @@ def money_metrics(m: pd.DataFrame, cfg: MoneyConfig, weeks: float) -> dict:
         "max_dd_pct": round(float(dd[i] / peak[i] * 100), 2) if len(dd) and peak[i] > 0 else 0.0,
         "trades": int(len(taken)),
         "skipped": int((m["skipped"] != "").sum()),
+        "skipped_margin": int(m["skipped"].str.startswith("no_free_margin").sum()),
         "win_rate": round(float((pnl > 0).mean()), 4) if len(pnl) else None,
         "avg_win": round(float(wins.mean()), 2) if len(wins) else None,
         "avg_loss": round(float(losses.mean()), 2) if len(losses) else None,
@@ -96,11 +126,19 @@ def money_metrics(m: pd.DataFrame, cfg: MoneyConfig, weeks: float) -> dict:
         "largest_win": round(float(pnl.max()), 2) if len(pnl) else None,
         "largest_loss": round(float(pnl.min()), 2) if len(pnl) else None,
         "max_consecutive_losses": int(best),
-        "avg_lots": round(float(taken["lots"].mean()), 3) if len(taken) else None,
-        "avg_risk_money": round(float(taken["risk_money"].mean()), 2) if len(taken) else None,
-        "avg_risk_pct": round(float(taken["risk_pct_actual"].mean()), 3) if len(taken) else None,
-        "split_share": round(float((taken["partial_lots"] > 0).mean()), 3) if len(taken) else None,
+        "avg_lots": round(float(taken["lots"].mean()), 3) if has else None,
+        "avg_risk_money": round(float(taken["risk_money"].mean()), 2) if has else None,
+        "avg_risk_pct": round(float(taken["risk_pct_actual"].mean()), 3) if has else None,
+        "split_share": round(float((taken["partial_lots"] > 0).mean()), 3) if has else None,
         "profit_per_week": round(float(pnl.sum()) / weeks, 2) if weeks > 0 else None,
+        "leverage": cfg.leverage,
+        "avg_notional": round(float(taken["notional"].mean()), 2) if has else None,
+        "avg_margin": round(float(taken["margin"].mean()), 2) if has else None,
+        "max_margin_used": round(float(taken["margin_used"].max()), 2) if has else None,
+        "max_margin_pct": round(float((taken["margin_used"] / taken["equity_before"]).max() * 100), 2) if has else None,
+        "min_margin_level": round(float(taken["margin_level"].min()), 1) if has else None,
+        "avg_eff_leverage": round(float(taken["eff_leverage"].mean()), 2) if has else None,
+        "max_eff_leverage": round(float(taken["eff_leverage"].max()), 2) if has else None,
     }
 
 

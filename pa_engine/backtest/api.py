@@ -38,9 +38,11 @@ class DataSet:
         return f
 
 
-def money_config(p: Params, *, equity: float = 2700.0, commission_per_lot: float = 0.0) -> MoneyConfig:
+def money_config(p: Params, *, equity: float = 2700.0, commission_per_lot: float = 0.0,
+                 leverage: float = 100.0) -> MoneyConfig:
     return MoneyConfig(start_equity=equity, risk_pct=p.risk.risk_pct, tp1_frac=p.exits.tp1_frac,
-                       max_overshoot=p.risk.max_risk_overshoot_ratio, commission_per_lot=commission_per_lot)
+                       max_overshoot=p.risk.max_risk_overshoot_ratio, commission_per_lot=commission_per_lot,
+                       leverage=leverage)
 
 
 def symbol_spec(symbol: str) -> SymbolSpec:

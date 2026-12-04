@@ -16,6 +16,7 @@ import numpy as np
 from pa_engine.config import Params
 from pa_engine.core.ids import stable_id
 from pa_engine.core.types import BarFrame, Leg, Position, Signal, Trade
+from pa_engine.exec.rules import pre_be_sl
 from pa_engine.features.compute import Features
 
 if TYPE_CHECKING:
@@ -163,7 +164,10 @@ class SimBroker:
         if stopped:
             gap_px = min(pos.sl, op) if side == 1 else max(pos.sl, op)
             pos.worst = adv if side * (adv - pos.worst) < 0 else pos.worst
-            reason = "sl" if not pos.tp1_done else ("be" if abs(pos.sl - pos.fill_price) < 1e-9 else "trail")
+            if pos.tp1_done:
+                reason = "be" if abs(pos.sl - pos.fill_price) < 1e-9 else "trail"
+            else:
+                reason = "pre_be" if pos.protected else "sl"
             self._close_open_legs(pos, gap_px - side * slip, i, reason)
             return
         if side * (fav - pos.best) > 0:
@@ -172,6 +176,10 @@ class SimBroker:
             pos.worst = adv
         if fresh:
             return
+        new_sl = pre_be_sl(pos, self.p.exits)
+        if new_sl is not None:
+            pos.protected = True
+            self.modify_sl(pos.id, new_sl)
         for k, leg in enumerate(pos.legs):
             if leg.closed:
                 continue

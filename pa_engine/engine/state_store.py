@@ -50,6 +50,7 @@ class LiveTrade:
     fill_ts: int | None = None
     init_sl: float | None = None
     tp1_done: bool = False
+    protected: bool = False  # pre-TP1 breakeven/lock applied
     best: float | None = None  # most favourable bid (long) / ask (short) since fill
 
     @property

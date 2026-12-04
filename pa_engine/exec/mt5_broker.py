@@ -21,6 +21,7 @@ from pa_engine.core.types import Leg, Position, Signal, Trade
 from pa_engine.data.server_time import utc_ms_to_server_ms
 from pa_engine.data.store import SymbolSpec
 from pa_engine.engine.state_store import EngineState, LiveTrade
+from pa_engine.exec.rules import pre_be_sl
 from pa_engine.risk.sizing import size_lots
 
 if TYPE_CHECKING:
@@ -155,7 +156,7 @@ class Mt5Broker:
             out.append(Position(
                 id=sig_id, signal=sig, side=sig.side, fill_price=float(lt.fill_price), fill_idx=-1,
                 fill_ts=int(lt.fill_ts or 0), sl=float(p.sl) if p.sl else init_sl, init_sl=init_sl, legs=legs,
-                tp1_done=lt.tp1_done, best=float(best), worst=float(best),
+                tp1_done=lt.tp1_done, best=float(best), worst=float(best), protected=lt.protected,
             ))
         return out
 
@@ -273,6 +274,14 @@ class Mt5Broker:
                 changed = True
             if not lt.tp1_done and sig.side * (px - sig.tp1) >= 0:
                 changed |= self._take_tp1(engine, sig_id, lt, p)
+            elif self.p.exits.pre_be != "off" and not lt.tp1_done and not lt.protected:
+                pos = next((x for x in self.positions() if x.id == sig_id), None)
+                new_sl = pre_be_sl(pos, self.p.exits) if pos else None
+                if new_sl is not None:
+                    lt.protected = True
+                    changed = True
+                    self.modify_sl(sig_id, new_sl)
+                    self.on_event({"kind": "pre_be", "id": sig_id, "new_sl": new_sl, "setup": sig.setup, "side": sig.side})
         self._check_protection()
         if changed:
             self.state.book = {"day": engine.book.day, "realized_r": engine.book.realized_r,
@@ -342,6 +351,8 @@ class Mt5Broker:
             reason = "tp1+be" if near_entry else "tp1+trail"
         elif lt.tp1_done:
             reason = "tp1+" + reason
+        elif lt.protected and reason == "sl":
+            reason = "pre_be"
         return Trade(
             trade_id=sig_id, signal_id=sig_id, setup=sig.setup, side=sig.side, signal_ts=sig.ts,
             entry_ts=int(lt.fill_ts or 0), exit_ts=(int(last.time_msc) - _server_offset_ms()) if last else int(time.time() * 1000),

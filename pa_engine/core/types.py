@@ -112,6 +112,7 @@ class Position:
     tp1_done: bool = False
     best: float = 0.0  # most favourable price seen (bid for long, ask for short)
     worst: float = 0.0
+    protected: bool = False  # pre-TP1 breakeven/lock already applied
 
     @property
     def open_frac(self) -> float:
