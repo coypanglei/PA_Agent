@@ -80,14 +80,26 @@ def openai_completion_from_env() -> tuple[Completion, str]:
     """PA_ENGINE_LLM_BASE_URL / PA_ENGINE_LLM_API_KEY / PA_ENGINE_LLM_MODEL."""
     from openai import OpenAI
 
-    model = os.environ.get("PA_ENGINE_LLM_MODEL", "deepseek-account/deepseek-flash")
+    model = os.environ.get("PA_ENGINE_LLM_MODEL", "buddy/deepseek-v4.1-flash")
     client = OpenAI(base_url=os.environ.get("PA_ENGINE_LLM_BASE_URL"), api_key=os.environ.get("PA_ENGINE_LLM_API_KEY"),
-                    timeout=float(os.environ.get("PA_ENGINE_LLM_TIMEOUT", "30")))
+                    timeout=float(os.environ.get("PA_ENGINE_LLM_TIMEOUT", "90")))
 
     def complete(system: str, user: str) -> str:
-        r = client.chat.completions.create(model=model, temperature=0,
-                                           messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
-        return r.choices[0].message.content or ""
+        # DeepSeek V4.1 via Jet Hub still writes a short internal trace; with thinking disabled
+        # content appears only if max_tokens is large enough (~1024). Fall back to reasoning_content.
+        kwargs: dict = {
+            "model": model,
+            "temperature": 0,
+            "max_tokens": int(os.environ.get("PA_ENGINE_LLM_MAX_TOKENS", "1024")),
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "extra_body": {"thinking": {"type": "disabled"}, "enable_thinking": False},
+        }
+        r = client.chat.completions.create(**kwargs)
+        msg = r.choices[0].message
+        text = (msg.content or "").strip()
+        if not text:
+            text = (getattr(msg, "reasoning_content", None) or "").strip()
+        return text
 
     return complete, model
 
