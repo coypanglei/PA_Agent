@@ -1,6 +1,7 @@
 """Shared OpenAI-compatible client and sqlite cache for LLM enums."""
 from __future__ import annotations
 
+import json
 import logging
 import os
 import sqlite3
@@ -35,7 +36,6 @@ class LlmCache:
         )
         self.db.commit()
 
-    # Back-compat with the original VetoCache API
     def get(self, sid: str, prompt: str, model: str) -> tuple[str, str] | None:
         return self.get_veto(sid, prompt, model)
 
@@ -76,30 +76,95 @@ class LlmCache:
         return {t: int(self.db.execute(f"select count(*) from {t}").fetchone()[0]) for t in ("veto", "context", "tp1")}
 
 
+def _json_complete(text: str) -> bool:
+    """True when ``text`` contains a balanced top-level JSON object."""
+    start = text.find("{")
+    if start < 0:
+        return False
+    depth = 0
+    in_str = esc = False
+    for ch in text[start:]:
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return True
+    return False
+
+
+def _slice_json(text: str) -> str:
+    start, end = text.find("{"), text.rfind("}")
+    return text[start : end + 1] if start >= 0 and end > start else text
+
+
 def openai_completion_from_env() -> tuple[Completion, str]:
-    """PA_ENGINE_LLM_BASE_URL / PA_ENGINE_LLM_API_KEY / PA_ENGINE_LLM_MODEL."""
+    """PA_ENGINE_LLM_BASE_URL / PA_ENGINE_LLM_API_KEY / PA_ENGINE_LLM_MODEL.
+
+    Streaming is on by default (``PA_ENGINE_LLM_STREAM=0`` for one-shot sync).
+    Thinking is disabled. For DeepSeek V4.1 the JSON often arrives in
+    ``reasoning_content``; we stop the stream as soon as a balanced object appears.
+    """
     from openai import OpenAI
 
     model = os.environ.get("PA_ENGINE_LLM_MODEL", "buddy/deepseek-v4.1-flash")
     client = OpenAI(base_url=os.environ.get("PA_ENGINE_LLM_BASE_URL"), api_key=os.environ.get("PA_ENGINE_LLM_API_KEY"),
                     timeout=float(os.environ.get("PA_ENGINE_LLM_TIMEOUT", "90")))
+    use_stream = os.environ.get("PA_ENGINE_LLM_STREAM", "1") != "0"
 
-    def complete(system: str, user: str) -> str:
-        # DeepSeek V4.1 via Jet Hub still writes a short internal trace; with thinking disabled
-        # content appears only if max_tokens is large enough (~1024). Fall back to reasoning_content.
-        kwargs: dict = {
-            "model": model,
-            "temperature": 0,
-            "max_tokens": int(os.environ.get("PA_ENGINE_LLM_MAX_TOKENS", "1024")),
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            "extra_body": {"thinking": {"type": "disabled"}, "enable_thinking": False},
-        }
-        r = client.chat.completions.create(**kwargs)
+    def _one_shot(messages: list, *, max_tokens: int, extra: dict) -> str:
+        kw: dict = {"model": model, "temperature": 0, "max_tokens": max_tokens, "messages": messages, "extra_body": extra}
+        if use_stream:
+            content_parts: list[str] = []
+            reason_parts: list[str] = []
+            stream = client.chat.completions.create(stream=True, **kw)
+            for ev in stream:
+                if not ev.choices:
+                    continue
+                delta = ev.choices[0].delta
+                piece = getattr(delta, "content", None) or ""
+                if piece:
+                    content_parts.append(piece)
+                    joined = "".join(content_parts)
+                    # Stop as soon as the answer JSON is in content (ignore long reasoning).
+                    if _json_complete(joined):
+                        return _slice_json(joined)
+                rpiece = getattr(delta, "reasoning_content", None) or ""
+                if rpiece:
+                    reason_parts.append(rpiece)
+            text = "".join(content_parts).strip()
+            if text and "{" in text:
+                return _slice_json(text)
+            alt = "".join(reason_parts).strip()
+            return _slice_json(alt) if "{" in alt else text
+        r = client.chat.completions.create(**kw)
         msg = r.choices[0].message
         text = (msg.content or "").strip()
-        if not text:
-            text = (getattr(msg, "reasoning_content", None) or "").strip()
-        return text
+        if text and "{" in text:
+            return _slice_json(text)
+        alt = (getattr(msg, "reasoning_content", None) or "").strip()
+        return _slice_json(alt) if "{" in alt else text
+
+    def complete(system: str, user: str) -> str:
+        # V4.1 still emits a long reasoning_content then a short content JSON; budget must
+        # cover both or the JSON is truncated away (sync or stream).
+        max_tokens = int(os.environ.get("PA_ENGINE_LLM_MAX_TOKENS", "4096"))
+        messages = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ]
+        extra = {"thinking": {"type": "disabled"}, "enable_thinking": False}
+        return _one_shot(messages, max_tokens=max_tokens, extra=extra)
 
     return complete, model
 
@@ -113,5 +178,4 @@ def extract_json(raw: str) -> dict:
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end < start:
         raise ValueError("no json object")
-    import json
     return json.loads(text[start : end + 1])
