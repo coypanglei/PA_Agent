@@ -28,7 +28,7 @@ def event_alert(e: dict, *, day_r: float | None = None) -> Message | None:
     if kind == "order_send" and not e.get("ok"):
         what = str(e.get("what") or "")
         op = what.split(" ")[0]
-        protect = op in ("modify_sl", "close")
+        protect = op in ("modify_sl", "close", "partial_tp1")
         lines = [f"操作: {what}", f"retcode={e.get('retcode')} {e.get('comment') or ''}".strip(),
                  f"订单备注: {e.get('req_comment') or '-'}"]
         lines.append("持仓的止损/平仓没执行，请立刻检查 MT5" if protect else "信号可能只下成部分腿")
@@ -36,11 +36,12 @@ def event_alert(e: dict, *, day_r: float | None = None) -> Message | None:
     if kind == "filled":
         lines = [f"{e.get('setup')} {_side(e)} 成交价 {e.get('price'):.2f}",
                  f"止损 {e.get('sl')}  TP1 {e.get('tp1')}  远端 {e.get('tp_remote')}",
-                 f"手数 {e.get('lots')}  信号 {e.get('id')}"]
+                 f"手数 {e.get('lots')}(TP1 平 {e.get('partial_lots') or '不拆'})  信号 {e.get('id')}"]
         return Message("P1", f"成交 {e.get('setup')} {_side(e)}", lines)
     if kind == "tp1":
         sl = e.get("new_sl")
-        lines = [f"{e.get('setup')} {_side(e)} 第一腿止盈", f"剩余仓位止损移到 {sl}" if sl is not None else "未能计算保本价",
+        lines = [f"{e.get('setup')} {_side(e)} 到 TP1,平掉 {e.get('closed_lots') or 0} 手",
+                 f"剩余仓位止损移到 {sl}" if sl is not None else "未能计算保本价",
                  f"信号 {e.get('id')}"]
         return Message("P0" if sl is None else "P1", f"TP1 {e.get('setup')}", lines)
     if kind == "closed":

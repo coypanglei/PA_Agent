@@ -2,6 +2,7 @@
 
     python tools/eng_sweep.py --params v001 --param exits.tp1_r --values 0.8 1 1.5 2
     python tools/eng_sweep.py --params v001 --ablation
+    python tools/eng_sweep.py --params v001 --periods train --variant "setups.min_stop_atr=1.0" --variant "..."
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pa_engine.backtest.api import DataSet, backtest  # noqa: E402
 from pa_engine.backtest.compare import compare  # noqa: E402
 from pa_engine.backtest.registry import REPORTS_DIR, period_bounds  # noqa: E402
-from pa_engine.config import load_params, with_overrides  # noqa: E402
+from pa_engine.config import load_params, parse_overrides, with_overrides  # noqa: E402
 
 ABLATIONS: list[dict] = [
     {"setups.trend_pullback.enabled": False},
@@ -39,6 +40,8 @@ ABLATIONS: list[dict] = [
 def _variants(args) -> list[dict]:
     if args.ablation:
         return ABLATIONS
+    if args.variant:
+        return [parse_overrides(v.split(";")) for v in args.variant]
     values = []
     for raw in args.values:
         try:
@@ -54,6 +57,8 @@ def main() -> int:
     ap.add_argument("--param")
     ap.add_argument("--values", nargs="*", default=[])
     ap.add_argument("--ablation", action="store_true")
+    ap.add_argument("--variant", action="append", default=[],
+                    help='one variant per flag, keys joined by ";", e.g. "setups.min_stop_atr=1.0;session.entry_end=15:00"')
     ap.add_argument("--periods", nargs="+", default=["train", "validate"])
     args = ap.parse_args()
     base = load_params(args.params)

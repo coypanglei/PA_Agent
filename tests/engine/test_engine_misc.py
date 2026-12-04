@@ -11,7 +11,7 @@ from pa_engine.config import Params, load_params, parse_overrides, with_override
 from pa_engine.data.server_time import ny_close_offset_hours_utc, server_ms_to_utc_ms
 from pa_engine.data.store import SymbolSpec
 from pa_engine.risk.guard import DayBook, block_reason
-from pa_engine.risk.sizing import split_lots
+from pa_engine.risk.sizing import size_lots
 
 from tests.engine.helpers import random_walk
 
@@ -47,14 +47,16 @@ def test_guard_limits():
     assert block_reason(rp, book, open_risk_r=0, open_count=0) == "daily_loss_limit"
 
 
-def test_split_lots_and_overshoot():
+def test_size_lots_one_order_with_tp1_partial():
     spec = SymbolSpec("XAUUSD")
-    lots, why = split_lots(spec, equity=2600, risk_pct=1.0, stop_distance=5.0, tp1_frac=0.5, max_overshoot=1.5)
-    assert why is None and lots == [0.02, 0.03]
-    lots, why = split_lots(spec, equity=2600, risk_pct=1.0, stop_distance=30.0, tp1_frac=0.5, max_overshoot=1.5)
-    assert why is None and lots == [0.0, 0.01]  # too small to split: one runner leg
-    lots, why = split_lots(spec, equity=2600, risk_pct=1.0, stop_distance=60.0, tp1_frac=0.5, max_overshoot=1.5)
-    assert lots == [] and why.startswith("min_lot_overshoot")
+    kw = dict(equity=2600, risk_pct=1.0, tp1_frac=0.5, max_overshoot=1.5)
+    assert size_lots(spec, stop_distance=5.0, **kw) == (0.05, 0.02, None)
+    assert size_lots(spec, stop_distance=10.0, **kw) == (0.02, 0.01, None)
+    assert size_lots(spec, stop_distance=15.0, **kw) == (0.02, 0.01, None)  # bumped to 2 min lots (1.15%)
+    assert size_lots(spec, stop_distance=30.0, **kw) == (0.01, 0.0, None)  # 0.02 would be 2.3%: no partial
+    lots, partial, why = size_lots(spec, stop_distance=60.0, **kw)
+    assert lots == 0 and why.startswith("min_lot_overshoot")
+    assert size_lots(spec, stop_distance=5.0, **{**kw, "tp1_frac": 0.0}) == (0.05, 0.0, None)
 
 
 def test_compare_verdicts():

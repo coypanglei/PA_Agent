@@ -61,6 +61,7 @@ class SetupCommon(_M):
     regimes: list[str] = Field(default_factory=list)
     entry_valid_bars: int | None = None
     sides: list[int] = Field(default_factory=lambda: [1, -1])
+    always_in: Literal["any", "not_against", "with"] = "any"
 
 
 class TrendPullbackParams(SetupCommon):

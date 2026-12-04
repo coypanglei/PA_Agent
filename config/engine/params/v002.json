@@ -1,0 +1,15 @@
+{
+  "version": "v002",
+  "parent": "v001",
+  "note": "Stop floor 1.2 ATR (costs eat tight stops), entries Beijing 09:00-15:00 (fades die in London/NY), no signal against always-in. Chosen on train (sweep_20261204-155807 / -155907).",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 1.2,
+    "trend_pullback": {"always_in": "not_against"},
+    "range_fade": {"always_in": "not_against"},
+    "failed_breakout": {"always_in": "not_against"},
+    "breakout_retest": {"always_in": "not_against"}
+  },
+  "session": {"entry_start": "09:00", "entry_end": "15:00"}
+}

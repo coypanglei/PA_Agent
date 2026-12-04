@@ -171,12 +171,15 @@ SETUPS: dict[str, Callable[[Ctx, int], list[Signal]]] = {
 
 def scan(ctx: Ctx, i: int) -> list[Signal]:
     regime = ctx.f.regime_name(i)
+    ai = int(ctx.f.always_in[i])
     out: list[Signal] = []
     for name, fn in SETUPS.items():
         sp = getattr(ctx.p.setups, name)
         if not sp.enabled or (sp.regimes and regime not in sp.regimes):
             continue
         for s in fn(ctx, i):
+            if (sp.always_in == "with" and s.side != ai) or (sp.always_in == "not_against" and s.side == -ai):
+                continue
             s.meta["regime"] = regime
             out.append(s)
     return out

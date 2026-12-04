@@ -80,7 +80,7 @@ broker 成交/价格事件 → position_manager(TP1/保本/追踪) → ledger
 
 - `pa_engine/engine/core.py` 的 `Engine.on_bar_close(bars, features, i)` 是唯一入口；回测循环调用它，实盘在每根 K 线收盘时调用它。
 - 盘中事件：回测由 `SimBroker.process_bar(i)` 处理（有 M1 用 M1 子 K，否则最坏顺序）；实盘由 `Mt5Broker.sync(engine)` 每 2 秒处理（成交、TP1→保本、平仓结算）。
-- **TP1 实现为两张券商单**（腿 1：TP=tp1，腿 2：TP=远端 3R，共用止损）。进程挂掉时两条腿仍各自带券商侧 SL/TP；引擎只负责 TP1 后把腿 2 移到保本和追踪。回测以手数比例 `tp1_frac` 模拟同样结构。
+- **一个信号只开一张券商单**：SL=止损、TP=远端目标挂在券商侧。价格到 TP1 时引擎对同一张单平掉 `tp1_frac` 的手数，再把剩余仓位移到保本并追踪。进程挂掉时仍有止损和远端止盈保护，只是 TP1 部分平仓会等到进程恢复。回测以手数比例 `tp1_frac` 模拟同样结构。
 - 信号过期按时间（`Signal.expires_ts`），不按 K 线下标，回测和实盘一致。
 
 ### 3.2 目录（已实现，以此为准）
@@ -100,9 +100,9 @@ pa_engine/
   setups/library.py    trend_pullback / range_fade / failed_breakout / breakout_retest + scan()
   exec/rules.py        保本、追踪（纯函数，回测实盘共用）
   exec/sim_broker.py   回测撮合（点差、滑点、跳空、最坏顺序、M1 子 K）
-  exec/mt5_broker.py   实盘撮合（两条腿、到期、改 SL、市价平仓、成交历史算 R）
+  exec/mt5_broker.py   实盘撮合（一张单：SL+远端 TP 挂券商，到 TP1 引擎部分平仓并移保本；到期、改 SL、成交历史算 R）
   risk/guard.py        R 单位的总敞口/日亏/连亏/并发上限
-  risk/sizing.py       手数拆分 + 最小手数超标拒单（仅实盘）
+  risk/sizing.py       总手数 + TP1 部分平仓手数 + 最小手数超标拒单（仅实盘）
   engine/core.py       Engine、Broker 协议、EventLog、时段/21:00 平仓
   engine/state_store.py 实盘状态 data/engine_state.json（原子写、重启恢复）
   llm/veto.py          可选 LLM 否决（off/cached/live + sqlite 缓存），prompts/veto_v1.txt
@@ -132,6 +132,8 @@ python tools/eng_backtest.py --params v001 --period validate --set exits.tp1_r=1
 python tools/eng_compare.py v001 v002 --period validate   # 结论 better/worse/inconclusive
 python tools/eng_sweep.py --params v001 --param exits.tp1_r --values 0.8 1 1.5 2
 python tools/eng_sweep.py --params v001 --ablation        # 逐个关掉组件看边际贡献
+python tools/eng_sweep.py --params v001 --periods train --variant "setups.min_stop_atr=1.2;session.entry_end=15:00"
+python tools/eng_buckets.py --params v001 [--by setup]    # 每个指标按分位数看期望（默认 train、去掉风控限制）
 python tools/eng_reconcile.py --since 2026-12-04          # 实盘信号 vs 回测信号，必须 OK
 powershell -File tools/start_engine_live.ps1 -Params v001 [-Dry]   # 手动启动，同时清除 STOPPED 标记
 powershell -File tools/stop_engine_live.ps1                       # 停止并写 logs/engine/STOPPED，看门狗不再拉起

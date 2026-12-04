@@ -1,4 +1,4 @@
-"""Crash-safe live state (data/engine_state.json): signals, order/position legs, day book."""
+"""Crash-safe live state (data/engine_state.json): one broker order per signal, day book."""
 from __future__ import annotations
 
 import json
@@ -39,16 +39,18 @@ def _atomic_write(path: Path, text: str) -> None:
 
 @dataclass
 class LiveTrade:
-    """One signal's lifecycle at the broker. Legs: [{"leg":1,"lots":..,"tp":..,"order":ticket,"position":ticket}]."""
+    """One signal = one broker order; at TP1 the engine closes ``partial_lots`` of it."""
 
     signal: dict
-    legs: list[dict]
+    lots: float
+    partial_lots: float = 0.0
+    order: int = 0
+    position: int | None = None
     fill_price: float | None = None
     fill_ts: int | None = None
     init_sl: float | None = None
     tp1_done: bool = False
     best: float | None = None  # most favourable bid (long) / ask (short) since fill
-    seen_positions: list[int] = field(default_factory=list)
 
     @property
     def sig(self) -> Signal:
