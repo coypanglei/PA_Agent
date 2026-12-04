@@ -68,6 +68,10 @@ def make_veto_filter(mode: str, prompt_version: str, *, completion: Completion |
                 raw = completion(system, render_user_prompt(sig, ctx, i))
                 stats["called"] += 1
                 verdict, reason = parse_verdict(raw)
+                if reason == "parse_error":
+                    stats["error"] += 1
+                    logger.warning("llm veto parse_error, allowing once: %s", raw[:120])
+                    return None
                 cache.put_veto(sig.id, prompt_version, model, verdict, reason, raw)
                 got = (verdict, reason)
             except Exception as exc:  # noqa: BLE001

@@ -62,6 +62,10 @@ def make_tp1_decide(mode: str, prompt_version: str, exits: ExitParams, *,
                 raw = completion(system, render_tp1_prompt(pos))
                 stats["called"] += 1
                 action, reason = parse_tp1(raw)
+                if reason == "parse_error":
+                    stats["error"] += 1
+                    logger.warning("llm tp1 parse_error, holding: %s", raw[:120])
+                    return breakeven_sl(pos, exits)
                 cache.put_tp1(key, prompt_version, model, action, reason, raw)
                 got = (action, reason)
             except Exception as exc:  # noqa: BLE001

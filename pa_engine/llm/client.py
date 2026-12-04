@@ -108,13 +108,30 @@ def _slice_json(text: str) -> str:
     return text[start : end + 1] if start >= 0 and end > start else text
 
 
+def _truthy_env(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on", "enabled", "enable")
+
+
+def _llm_thinking_params() -> tuple[dict, str | None]:
+    """``PA_ENGINE_LLM_THINKING`` (default off) and ``PA_ENGINE_LLM_REASONING_EFFORT`` (low/medium/high)."""
+    if not _truthy_env("PA_ENGINE_LLM_THINKING", default=False):
+        return {"thinking": {"type": "disabled"}, "enable_thinking": False}, None
+    effort = (os.environ.get("PA_ENGINE_LLM_REASONING_EFFORT") or "high").strip().lower()
+    if effort not in ("low", "medium", "high"):
+        effort = "high"
+    return {"thinking": {"type": "enabled"}, "enable_thinking": True}, effort
+
+
 def openai_completion_from_env() -> tuple[Completion, str]:
     """PA_ENGINE_LLM_BASE_URL / PA_ENGINE_LLM_API_KEY / PA_ENGINE_LLM_MODEL.
 
     Streaming on by default (``PA_ENGINE_LLM_STREAM=0`` for one-shot). No ``max_tokens``
-    unless ``PA_ENGINE_LLM_MAX_TOKENS`` is set. Thinking disable is requested, but the
-    Jet Hub deepseek-v4.1-flash channel still streams a ``reasoning_content`` preamble
-    before the JSON in ``content``; we stop as soon as content has a full JSON object.
+    unless ``PA_ENGINE_LLM_MAX_TOKENS`` is set. Thinking via ``PA_ENGINE_LLM_THINKING`` and
+    ``PA_ENGINE_LLM_REASONING_EFFORT`` (Jet Hub: thinking.type enabled/disabled + reasoning_effort).
+    Streams ``reasoning_content`` then JSON in ``content``; we stop when content has a full object.
     """
     from openai import OpenAI
 
@@ -123,14 +140,17 @@ def openai_completion_from_env() -> tuple[Completion, str]:
                     timeout=float(os.environ.get("PA_ENGINE_LLM_TIMEOUT", "180")))
     use_stream = os.environ.get("PA_ENGINE_LLM_STREAM", "1") != "0"
     max_tokens_env = os.environ.get("PA_ENGINE_LLM_MAX_TOKENS")  # unset = no cap
+    extra_body, reasoning_effort = _llm_thinking_params()
 
-    def _one_shot(messages: list, *, extra: dict) -> str:
+    def _one_shot(messages: list) -> str:
         kw: dict = {
             "model": model,
             "temperature": 0,
             "messages": messages,
-            "extra_body": extra,
+            "extra_body": extra_body,
         }
+        if reasoning_effort:
+            kw["reasoning_effort"] = reasoning_effort
         if max_tokens_env:
             kw["max_tokens"] = int(max_tokens_env)
         if use_stream:
@@ -165,9 +185,7 @@ def openai_completion_from_env() -> tuple[Completion, str]:
 
     def complete(system: str, user: str) -> str:
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        # Requested, but buddy/deepseek-v4.1-flash still emits reasoning_content.
-        extra = {"thinking": {"type": "disabled"}, "enable_thinking": False}
-        return _one_shot(messages, extra=extra)
+        return _one_shot(messages)
 
     return complete, model
 

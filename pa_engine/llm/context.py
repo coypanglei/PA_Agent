@@ -75,6 +75,10 @@ def make_context_filter(mode: str, prompt_version: str, use: list[str], *,
             try:
                 raw = completion(system, render_day_prompt(ctx, i))
                 stats["called"] += 1
+                if not raw.strip().startswith("{"):
+                    stats["error"] += 1
+                    logger.warning("llm context parse_error, skipping filter: %s", raw[:120])
+                    return None
                 day_type, bias = parse_context(raw)
                 cache.put_context(key, prompt_version, model, day_type, bias, raw)
                 got = (day_type, bias)

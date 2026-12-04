@@ -66,6 +66,7 @@ class Engine:
         self._end = _hhmm_to_min(sp.entry_end)
         self._flat = _hhmm_to_min(sp.flat_at) if sp.flat_at else None
         self._reentries: list[Trade] = []  # washed-out trades waiting for the next bar close
+        self._blackout_logged_day: int | None = None
 
     # ---- time helpers -------------------------------------------------
     def _local_min(self, ts_ms: int) -> int:
@@ -197,6 +198,19 @@ class Engine:
                 self.log.add("reentry_skip", parent=t.signal_id, reason="outside_session")
             self._reentries = []
             return []
+
+        if self.p.session.skip_events:
+            from pa_engine.data.event_calendar import is_blackout_day
+
+            if is_blackout_day(close_ts, self.p.session.skip_events, self.p.session.tz_offset_hours):
+                for t in self._reentries:
+                    self.log.add("reentry_skip", parent=t.signal_id, reason="event_blackout")
+                self._reentries = []
+                day = self.local_day(close_ts)
+                if self._blackout_logged_day != day:
+                    self._blackout_logged_day = day
+                    self.log.add("event_blackout", day=day, events=list(self.p.session.skip_events))
+                return []
 
         placed = self._place_reentries(bars, i, close_ts) if self._reentries else []
         ctx = Ctx(bars=bars, f=f, p=self.p)

@@ -21,6 +21,10 @@ class LlmBundle:
 def build_llm(params: Params, *, completion: Completion | None = None, model: str = "",
               cache: LlmCache | None = None) -> LlmBundle:
     cache = cache or LlmCache()
+    # Cached replay must use the same model key the live fill wrote under.
+    if not model and (params.llm.veto, params.llm.context, params.llm.tp1) != ("off", "off", "off"):
+        import os
+        model = os.environ.get("PA_ENGINE_LLM_MODEL", "buddy/deepseek-v4.1-flash")
     kw = {"completion": completion, "model": model, "cache": cache}
     filters = []
     ctx = make_context_filter(params.llm.context, params.llm.prompt_version, params.llm.use,

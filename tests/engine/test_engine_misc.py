@@ -97,3 +97,20 @@ def test_min_stop_floor_widen_or_skip():
         assert (sig is None) == expect_none
         if sig is not None:
             assert np.isclose(sig.risk, float(f.atr[i]), atol=0.02)
+
+
+def test_usd_event_blackout_days():
+    from pa_engine.data.event_calendar import blackout_ymd_set, clear_event_calendar_cache, is_blackout_day, local_ymd
+
+    clear_event_calendar_cache()
+    days = blackout_ymd_set(("nfp", "fomc", "cpi"))
+    assert "2024-05-03" in days  # first Friday May 2024 = NFP
+    assert "2024-05-01" in days and "2024-05-02" in days  # FOMC statement + next BJ day
+    assert "2024-05-15" in days  # CPI
+    # Beijing noon on NFP Friday
+    ts = int(dt.datetime(2024, 5, 3, 4, 0, tzinfo=dt.timezone.utc).timestamp() * 1000)  # 12:00 BJ
+    assert local_ymd(ts, 8.0) == "2024-05-03"
+    assert is_blackout_day(ts, ["nfp", "fomc", "cpi"], 8.0)
+    assert not is_blackout_day(ts, [], 8.0)
+    p = load_params("v005")
+    assert p.session.skip_events == ["nfp", "fomc", "cpi"]

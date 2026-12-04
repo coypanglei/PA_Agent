@@ -1,0 +1,24 @@
+{
+  "version": "v005",
+  "parent": "v004",
+  "note": "v004 + live LLM: day_type context + tp1 hold/tighten; veto off. Model via PA_ENGINE_LLM_MODEL. Event-day skip kept off until backtest decides.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 1.2,
+    "trend_pullback": {"enabled": false, "always_in": "not_against"},
+    "range_fade": {"always_in": "not_against"},
+    "failed_breakout": {"always_in": "not_against"},
+    "breakout_retest": {"always_in": "not_against"}
+  },
+  "exits": {"tp1_frac": 0.2, "post_trail_gap": 0.5},
+  "session": {"entry_start": "09:00", "entry_end": "15:00"},
+
+  "llm": {
+    "context": "live",
+    "veto": "off",
+    "tp1": "live",
+    "prompt_version": "v2",
+    "use": ["day_type"]
+  }
+}

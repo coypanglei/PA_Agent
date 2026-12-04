@@ -52,7 +52,8 @@ def symbol_spec(symbol: str) -> SymbolSpec:
         return SymbolSpec(symbol)
 
 
-def save_money_report(res: BacktestResult, summary: dict, out_dir: Path, cfg: MoneyConfig) -> dict:
+def save_money_report(res: BacktestResult, summary: dict, out_dir: Path, cfg: MoneyConfig,
+                      bars: BarFrame | None = None) -> dict:
     """report.html + trades_money.csv next to report.md; returns the money metrics."""
     p = res.params
     m = simulate_money(res.trades, symbol_spec(p.symbol), cfg)
@@ -61,8 +62,14 @@ def save_money_report(res: BacktestResult, summary: dict, out_dir: Path, cfg: Mo
     month = monthly(m, p.session.tz_offset_hours)
     out_dir.mkdir(parents=True, exist_ok=True)
     m.drop(columns=[c for c in m.columns if c.startswith("f_")]).to_csv(out_dir / "trades_money.csv", index=False, encoding="utf-8-sig")
+    price_ms = price_close = None
+    if bars is not None and len(bars.ts):
+        mask = (bars.ts >= res.start_ms) & (bars.ts < res.end_ms)
+        if mask.any():
+            price_ms, price_close = bars.ts[mask], bars.close[mask]
     (out_dir / "report.html").write_text(
-        render_backtest(summary, m, metrics, month, cfg=cfg, tz_hours=p.session.tz_offset_hours, params_note=p.note),
+        render_backtest(summary, m, metrics, month, cfg=cfg, tz_hours=p.session.tz_offset_hours, params_note=p.note,
+                        price_ms=price_ms, price_close=price_close, price_symbol=p.symbol),
         encoding="utf-8")
     (out_dir / "money.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     return metrics
@@ -83,7 +90,7 @@ def backtest(ds: DataSet, p: Params, period: str, *, save: bool = True, filters=
         return res, None, None
     run_id = new_run_id(p, period)
     summary = save_report(res, run_dir(run_id))
-    summary["money"] = save_money_report(res, summary, run_dir(run_id), money or money_config(p))
+    summary["money"] = save_money_report(res, summary, run_dir(run_id), money or money_config(p), bars=ds.bars)
     summary["runs_on_this_period_before"] = runs_on_period(period)
     register(run_id, p, period, summary,
              llm_mode=f"context={p.llm.context},veto={p.llm.veto},tp1={p.llm.tp1}")

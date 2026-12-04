@@ -164,7 +164,9 @@ def drawdown_series(equity: np.ndarray) -> np.ndarray:
 
 
 def trade_rows(m: pd.DataFrame, tz_hours: float) -> pd.DataFrame:
-    t = m.sort_values("entry_ts").reset_index(drop=True)
+    # Sort by exit time so 平仓后净值 is sequential: row_i ≈ row_{i-1} + 盈亏$
+    # (entry-time order breaks this when positions overlap).
+    t = m.sort_values(["exit_ts", "signal_id"]).reset_index(drop=True)
     return pd.DataFrame({
         "#": np.arange(1, len(t) + 1),
         "信号时间": [fmt_ts(x, tz_hours) for x in t["signal_ts"]],
@@ -193,8 +195,17 @@ def trade_rows(m: pd.DataFrame, tz_hours: float) -> pd.DataFrame:
     })
 
 
+def _downsample(x: np.ndarray, y: np.ndarray, max_n: int = 1800) -> tuple[np.ndarray, np.ndarray]:
+    n = len(x)
+    if n <= max_n:
+        return x.astype(float), y.astype(float)
+    idx = np.linspace(0, n - 1, max_n).astype(int)
+    return x.astype(float)[idx], y.astype(float)[idx]
+
+
 def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.DataFrame, *, cfg, tz_hours: float,
-                    params_note: str = "") -> str:
+                    params_note: str = "", price_ms: np.ndarray | None = None,
+                    price_close: np.ndarray | None = None, price_symbol: str = "XAUUSD") -> str:
     o = summary["overall"]
     per = summary["period"]
     taken = m[m["skipped"] == ""].sort_values("exit_ts")
@@ -238,6 +249,30 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
         "<h2>净值曲线</h2>",
         line_chart([("净值", "#0969da", x, eq)], tz_hours=tz_hours, y_label="账户货币"),
         line_chart([("回撤", "#cf222e", x, drawdown_series(eq))], height=160, tz_hours=tz_hours, area_below=True),
+    ]
+    if price_ms is not None and price_close is not None and len(price_ms) and len(price_close):
+        px, py = _downsample(np.asarray(price_ms, float), np.asarray(price_close, float))
+        body += [
+            f"<h2>{html.escape(price_symbol)} 价格（M15 收盘）</h2>",
+            line_chart([(price_symbol, "#bf8700", px, py)], tz_hours=tz_hours, y_label="价格"),
+        ]
+        if len(taken) and eq[0] != 0 and py[0] != 0:
+            # Align equity steps with price window; normalize both to 100 at first overlapping point.
+            t0 = float(max(x[0], px[0]))
+            eq_mask = x.astype(float) >= t0
+            px_mask = px >= t0
+            if eq_mask.any() and px_mask.any():
+                xn, yn = x.astype(float)[eq_mask], eq[eq_mask]
+                pxn, pyn = px[px_mask], py[px_mask]
+                body += [
+                    "<h2>净值 vs 黄金（起点=100）</h2>",
+                    "<div class='sub'>便于对照账户曲线与金价走势（各自除以窗口起点后 ×100）</div>",
+                    line_chart([
+                        ("净值", "#0969da", xn, yn / yn[0] * 100.0),
+                        (price_symbol, "#bf8700", pxn, pyn / pyn[0] * 100.0),
+                    ], tz_hours=tz_hours, y_label="指数（起点=100）"),
+                ]
+    body += [
         "<h2>累计 R</h2>",
         line_chart([("累计 R", "#8250df", x, cum_r)], height=220, tz_hours=tz_hours, zero_line=True),
         "<h2>月度盈亏</h2>",
@@ -254,7 +289,8 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
         g = taken.groupby("exit_reason")
         by_exit = pd.DataFrame({"笔数": g.size(), "盈亏$": g["pnl"].sum().round(2), "每笔R": g["r"].mean().round(3)}).reset_index()
         body += ["<h2>按出场原因</h2>", table(by_exit, left=["exit_reason"], signed=["盈亏$", "每笔R"], digits={"每笔R": 3})]
-    body += ["<h2>逐笔明细（北京时间）</h2>",
+    body += ["<h2>逐笔明细（北京时间，按平仓时间）</h2>",
+             "<div class='sub'>按平仓先后排列，使「平仓后净值」= 上一笔平仓后净值 + 本笔盈亏$（允许重叠持仓）</div>",
              table(trade_rows(m, tz_hours), left=["信号时间", "成交时间", "平仓时间", "setup", "方向", "出场", "跳过"],
                    signed=["盈亏$", "R"], digits={"R": 3, "风险%": 2}, scroll=True)]
     body += ["<h2>口径说明</h2><ul class='note'>",

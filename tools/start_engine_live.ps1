@@ -1,6 +1,7 @@
 ﻿# Start pa_engine live (idempotent). Usage: start_engine_live.ps1 [-Params v001] [-Dry] [-Watchdog]
 # -Watchdog (scheduled task): honours logs/engine/STOPPED, restarts a hung process
 # (health.json older than -StaleSec) and pushes a P0 alert whenever it had to (re)start.
+# Also ensures MT5 terminal64 is running (starts it if closed) before launching the engine.
 param([string]$Params = "v001", [switch]$Dry, [switch]$Watchdog, [int]$StaleSec = 300)
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
@@ -10,11 +11,53 @@ $logDir = Join-Path $Root "logs\engine"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $stopFlag = Join-Path $logDir "STOPPED"
 $health = Join-Path $logDir "health.json"
+$Mt5ExeDefault = "C:\Program Files\TMGM MT5 Terminal\terminal64.exe"
+
+function Import-DotEnv([string]$Path) {
+    if (-not (Test-Path $Path)) { return }
+    Get-Content -LiteralPath $Path -Encoding UTF8 | ForEach-Object {
+        $line = $_.Trim()
+        if (-not $line -or $line.StartsWith("#")) { return }
+        $i = $line.IndexOf("=")
+        if ($i -lt 1) { return }
+        $k = $line.Substring(0, $i).Trim()
+        $v = $line.Substring($i + 1).Trim()
+        if (($v.StartsWith('"') -and $v.EndsWith('"')) -or ($v.StartsWith("'") -and $v.EndsWith("'"))) {
+            $v = $v.Substring(1, $v.Length - 2)
+        }
+        Set-Item -Path "Env:$k" -Value $v
+    }
+}
+
+function Ensure-Mt5 {
+    $procs = @(Get-Process -Name "terminal64" -ErrorAction SilentlyContinue)
+    if ($procs.Count -gt 0) { return $null }
+    $exe = $env:PA_ENGINE_MT5_EXE
+    if (-not $exe) { $exe = $Mt5ExeDefault }
+    if (-not (Test-Path -LiteralPath $exe)) {
+        return "MT5 未运行且找不到 $exe"
+    }
+    Start-Process -FilePath $exe
+    $deadline = (Get-Date).AddSeconds(45)
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 3
+        if (Get-Process -Name "terminal64" -ErrorAction SilentlyContinue) {
+            Start-Sleep -Seconds 8  # allow auto-login / trade server connect
+            return "MT5 已关闭，已重新启动 terminal64"
+        }
+    }
+    return "已尝试启动 MT5，但 45 秒内未见 terminal64 进程"
+}
 
 function Send-Alert([string]$Title, [string[]]$Lines) {
     $a = @("tools/eng_notify.py", "--level", "P0", "--title", $Title)
     foreach ($l in $Lines) { $a += @("--line", $l) }
     & python @a | Out-Null
+}
+
+Import-DotEnv (Join-Path $Root ".env")
+if (-not $env:PA_ENGINE_LLM_MODEL) {
+    $env:PA_ENGINE_LLM_MODEL = "aggregate/deepseek-v4-1-flash"
 }
 
 if ($Watchdog) {
@@ -23,20 +66,33 @@ if ($Watchdog) {
     Remove-Item $stopFlag -ErrorAction SilentlyContinue
 }
 
+$mt5Note = Ensure-Mt5
+
 $running = Get-CimInstance Win32_Process -Filter "Name='python.exe'" |
     Where-Object { $_.CommandLine -match "eng_live\.py" }
 $reason = $null
+$tail = ""
 if ($running) {
     if (-not $Watchdog) {
         Write-Host "pa_engine already running: PID $($running.ProcessId -join ',')"
+        if ($mt5Note) { Write-Host $mt5Note }
         exit 0
     }
     $age = if (Test-Path $health) { ((Get-Date) - (Get-Item $health).LastWriteTime).TotalSeconds } else { 1e9 }
-    if ($age -lt $StaleSec) { exit 0 }
-    $running | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-    $reason = "引擎卡住(health.json $([int]$age) 秒没更新)，已强制重启"
-} elseif ($Watchdog) {
-    $tail = ""
+    # If we just relaunched MT5, bounce the engine so MetaTrader5.initialize() reconnects.
+    if ($mt5Note) {
+        $running | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+        $reason = $mt5Note + "，已重启引擎以重连"
+        $running = $null
+    } elseif ($age -lt $StaleSec) {
+        exit 0
+    } else {
+        $running | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+        $reason = "引擎卡住(health.json $([int]$age) 秒没更新)，已强制重启"
+        $running = $null
+    }
+}
+if (-not $running -and $Watchdog -and -not $reason) {
     $err = Join-Path $logDir "stderr.log"
     if (Test-Path $err) { $tail = (Get-Content $err -Tail 1 -ErrorAction SilentlyContinue) -join "" }
     $reason = "引擎进程不在，已自动重启"
@@ -46,9 +102,13 @@ $args = @("tools/eng_live.py", "--params", $Params)
 if ($Dry) { $args += "--dry" }
 $p = Start-Process -FilePath "python" -ArgumentList $args -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput (Join-Path $logDir "stdout.log") -RedirectStandardError (Join-Path $logDir "stderr.log")
-Write-Host "Started pa_engine PID $($p.Id) params=$Params dry=$Dry"
-if ($reason) {
-    $lines = @($reason, "新 PID $($p.Id) 参数 $Params")
+Write-Host "Started pa_engine PID $($p.Id) params=$Params dry=$Dry model=$($env:PA_ENGINE_LLM_MODEL)"
+if ($mt5Note) { Write-Host $mt5Note }
+if ($reason -or $mt5Note) {
+    $lines = @()
+    if ($reason) { $lines += $reason }
+    if ($mt5Note) { $lines += $mt5Note }
+    $lines += "新 PID $($p.Id) 参数 $Params"
     if ($tail) { $lines += "stderr: $($tail.Substring(0, [Math]::Min(200, $tail.Length)))" }
     Send-Alert "引擎看门狗重启" $lines
 }

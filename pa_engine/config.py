@@ -139,6 +139,9 @@ class SessionParams(_M):
     entry_start: str = "07:00"
     entry_end: str = "20:30"
     flat_at: str | None = "21:00"
+    # No new entries (or re-entries) on these USD event Beijing calendar days.
+    # Values: "nfp" | "fomc" | "cpi". Dates in config/engine/usd_event_days.json.
+    skip_events: list[str] = Field(default_factory=list)
 
 
 class RiskParams(_M):

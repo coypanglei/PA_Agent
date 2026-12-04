@@ -7,7 +7,7 @@
 ## 当前状态（2026-12-04）
 
 - 回测框架、四个 setup、实盘 MT5 适配器、LLM 否决层、对账工具全部可用；`pytest tests/engine -q` 24 项通过。
-- 新引擎模拟盘实盘从 2026-12-04 17:33 起改跑 `v004`（= v003 + TP1 后止损从锁住 50% 开始跟随抬升；训练段 M15 无法判断，M1 覆盖 10 周较好，用前向数据继续验证），magic 20270001–20270004，每单 1%，计划任务 `PA_Engine_Live_Watchdog` 每 10 分钟以 `-Params v004 -Watchdog` 保活。对账：`eng_reconcile.py --params v004 --since 2026-12-04`。
+- 新引擎模拟盘实盘跑 `v005`（= v004 + LLM live context/tp1，**未**启用事件日跳过；模型 `aggregate/deepseek-v4-1-flash`，密钥在 `.env`），magic 20270001–20270004。看门狗 `PA_Engine_Live_Watchdog` 每 10 分钟经 `wscript` 静默调用（无 cmd 黑框）；重装：`tools/register_engine_watchdog.ps1 -Params v005`。事件日跳过仅回测评估，未上实盘。对账：`eng_reconcile.py --params v005 --since 2026-12-04`。
 - 旧系统（`pa_agent`，magic 2026041x）已于 2026-12-04 停止：进程已停，计划任务 PA_Agent_HourlyHealth_v2 / PA_Agent_Quiet_Start / PA_Agent_Quiet_Stop 已禁用，账户上无旧挂单和持仓。
 - PushPlus 告警已接入（规则见 PLAN.md §7.1，发送记录 `logs/engine/notify.jsonl`）。
 - v001 基线为小幅负期望；v002（止损下限 1.2 ATR、北京 09-15 点开仓、不逆 always-in）train 显著更好、validate 同向但不显著（见实验记录）。
@@ -43,8 +43,8 @@
 | T53 | P5 | tools/eng_sweep.py（单参数扫描 + --ablation） | T51 | done | | |
 | T54 | P5 | v001 基线 train + validate | T52 | done | 见实验记录 | |
 | T60 | P6 | llm/veto.py（缓存、off/cached/live、OpenAI 兼容，环境变量取密钥） | T45 | done | | test_llm_veto.py |
-| T61 | P6 | llm context（每小时背景判断） | T60 | todo | | |
-| T62 | P6 | 在 validate 段以 live 填缓存，跑 off / veto 对比 | T60,T54 | todo | 需要设置 PA_ENGINE_LLM_* 环境变量并把 params.llm.veto 设为 live | |
+| T61 | P6 | llm context（每小时背景判断）+ tp1 钩子 | T60 | done | llm/{context,tp1,bundle}.py；prompt v2；day_type 缓存 | test_llm_veto.py |
+| T62 | P6 | 在 validate 段以 live 填缓存，跑 off / veto / context / tp1 / all 对比 | T60,T54 | done | Jet Hub deepseek-v4.1-flash 流式填缓存：veto 336、context 81、tp1 79；见实验记录 | `eng_llm_fill.py` + cached compare |
 | T70 | P7 | exec/mt5_broker.py | T45 | done | 模拟盘实测：挂单两条腿+到期+撤单；市价两条腿+成交识别+平仓结算 R | |
 | T71 | P7 | engine/state_store.py | T45 | done | | |
 | T72 | P7 | live/runner.py + tools/eng_live.py + start/stop 脚本 + 看门狗任务 | T70,T71 | done | 模拟盘运行中 | logs/engine/health.json |
@@ -84,6 +84,11 @@
 | 2026-12-04 | v003 + 保护止损 + 洗出后重挂 24 个 | train（仅 M15） | | | | sweep_20261204-172232 | 不采纳 | 保护组合：用户方案 U（20%/20% + TP1 后 50%）、20%/50%、30%/30%、C（50%/50%），各 × 重挂改善 0.1/0.2/0.3R、最多 1/2 次、有效 2/4 根；另加 50% 只保本、v004 + TP1 后出局也重挂。除 v004+TP1 后重挂（0.55，inconclusive）外全部 worse，且都比同样保护不重挂更差：U -0.40 → -0.69~-0.87，C +0.15 → -0.18~+0.03 |
 | 2026-12-04 | 重挂分项 + 复核 | train / 滑点 0.05 / 2026-08-26..11-01 M1 与 M15 | | | | | | 重挂单本身负期望：U+重挂 0.2R 399 笔、胜率 47%、平均 -0.10R、合计 -39R（M1 窗口 56 笔 -0.07R）；C+重挂 0.1R 244 笔、平均 -0.09R（M1 窗口 36 笔 -0.20R）；v004+TP1 后重挂 train 74 笔 -0.19R / -13.8R，M1 窗口 10 笔 +0.67R（样本太小）。金额：U+重挂 train -60%，C+重挂 -9%，v003 +78%，v004 +78%。洗出后回到更好价位时，更常见的是行情转弱继续打到原止损 |
 | 2026-12-04 | v003 | validate | 275 | +0.016 | +0.25 | v002 | inconclusive [-0.67, +0.57] | R 口径略低于 v002（+0.33）。金额两者相同（+5.6%）：验证段止损更宽，2700 账户每单只有 0.02 手，TP1 只能平最小手 0.01 = 50%，配置 20% 落不到实盘 |
+| 2026-12-04 | v004 | validate | 278 | +0.003 | +0.05 | - | 基线（LLM off） | 金额 +0.22%、回撤 10.0%（2700 / 1:100） |
+| 2026-12-04 | v004+veto cached | validate | 201 | -0.022 | -0.26 | v004 | inconclusive [-1.22, +0.75] | 砍掉 95 笔（合计 +2.3R）又加回 18 笔（-3.1R）；金额 -3.35%。点估计更差，不采纳 |
+| 2026-12-04 | v004+tp1 cached | validate | 278 | +0.008 | +0.13 | v004 | **better** [+0.01, +0.16] | 同信号 278 笔，合计 R 0.92→2.31（只改 TP1 后 hold/tighten）；金额 +1.00%、回撤 9.9%。**仅 validate 一次、未经 train 选型**，暂不上线 |
+| 2026-12-04 | v004+context cached | validate | 226 | +0.035 | +0.45 | v004 | inconclusive [-0.40, +1.21] | 滤掉 52 笔合计 -7.0R；金额 +10.1%、回撤 8.9%。点估计好看但 CI 含 0 |
+| 2026-12-04 | v004+all (veto+context+tp1) | validate | 149 | +0.029 | +0.25 | v004 | inconclusive [-0.85, +1.21] | 金额 +3.8%；veto 拖累抵消了 context/tp1 的一部分收益 |
 
 ## 决策日志
 
@@ -106,3 +111,6 @@
 | 2026-12-04 | 新增 `reentry`（enabled / after_trail / offset_r / max_count / valid_bars），默认关闭；引擎在下一根收盘时按限价重挂（原成交价改善 offset_r×R、止损仍为结构止损、TP 按新入场重算），要求结构止损自出局后未被触及、在开仓时段内、风控未拦截、同 zone 无持仓；实盘平仓的 Trade.meta 带上信号 meta 以识别重挂次数 | 用户要求“被洗掉后情况没变就低一点再挂回来”。train 所有组合不优于不重挂，重挂单本身平均 -0.1R，保持关闭。实盘重挂队列在内存里，引擎重启会丢弃待重挂（只影响下一根 K 线） |
 | 2026-12-04 | 新增 `setups.min_stop_action`（widen / skip），默认 widen | 测试“结构止损太近就不做”；train 不显著，v002/v003 保持 widen |
 | 2026-12-04 | 金额模拟加入杠杆 1:100：保证金 = 手数 × 100 × 入场价 ÷ 杠杆，可用保证金不足则跳过 | 手数由止损风险决定，杠杆不改变单笔盈亏；v002 train 最高保证金占用 31.7% 净值、最低保证金比例 315%（爆仓线 20%），实际杠杆平均 7.8x、最高 31.7x，没有因保证金跳过的单 |
+| 2026-12-04 | LLM 三路（veto / day_type context / tp1）先在 validate 填缓存对比；模拟盘继续 v004、LLM off | veto 点估计变差；tp1 在 validate 显著 better 但未经 train 选型；context 点估计好但不显著。按协议不因单次 validate 上线；下一步若继续做 LLM，先填 train 缓存再选型 |
+| 2026-12-04 | 模拟盘切到 v005（看门狗 `-Params v005`）；LLM context+tp1 live，模型 aggregate/deepseek-v4-1-flash；看门狗增加 MT5 进程保活 | 用户决定上 context+tp1。失败时 fail-open（context 不过滤、tp1 保本）。Jet Hub 若 502 则等价于暂时无 LLM |
+| 2026-12-04 | `session.skip_events` 已实现，但 **不上 v005 实盘**；先回测 | train：v004→+events 滤掉 252 笔合计 +26R，金额 +78%→+35%，inconclusive；validate：**worse** [-2.22,-0.07]，滤掉 33 笔 +19.6R，金额 +0.2%→-18.5%。样本里事件日偏赚，跳过不合理 |
