@@ -39,3 +39,20 @@ def forward_closed_bars(
     if start >= len(bars_asc):
         return []
     return list(bars_asc[start:])
+
+
+def forward_bars_after_ms(bars_asc: Sequence[KlineBar], after_ts_ms: int) -> list[KlineBar]:
+    """Bars whose period starts at or after `after_ts_ms` (e.g. first 5m bar after a 15m close)."""
+    out: list[KlineBar] = []
+    for b in bars_asc:
+        if int(b.ts_open) >= after_ts_ms:
+            out.append(b)
+    return out
+
+
+def scale_fill_bars(analysis_tf_ms: int, exec_tf_ms: int, max_fill_analysis_bars: int) -> int:
+    """Keep the same wall-clock wait when switching execution timeframe (e.g. 40×15m → 120×5m)."""
+    if exec_tf_ms <= 0 or analysis_tf_ms <= 0:
+        return max_fill_analysis_bars
+    ratio = max(1, analysis_tf_ms // exec_tf_ms)
+    return max(1, max_fill_analysis_bars * ratio)

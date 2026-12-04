@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from pa_agent.config.paths import MT5_OPEN_PLANS_DIR
+from pa_agent.util.atomic_io import atomic_write_text, read_text_retry
 
 LEG_COMMENT_A = "PA-A"
 LEG_COMMENT_B = "PA-B"
@@ -31,7 +32,11 @@ class OpenTradePlan:
     initial_volume: float = 0.0
     breakeven_applied: bool = False
     last_trail_bar_time: int = 0
+    mfe_mark_price: float | None = None
+    last_pre_tp1_trail_bar_time: int = 0
     created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    lane_id: str | None = None
+    lane_label: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -54,7 +59,15 @@ class OpenTradePlan:
             initial_volume=float(raw.get("initial_volume") or 0),
             breakeven_applied=bool(raw.get("breakeven_applied", False)),
             last_trail_bar_time=int(raw.get("last_trail_bar_time", 0)),
+            mfe_mark_price=(
+                float(raw["mfe_mark_price"])
+                if raw.get("mfe_mark_price") is not None
+                else None
+            ),
+            last_pre_tp1_trail_bar_time=int(raw.get("last_pre_tp1_trail_bar_time", 0)),
             created_at=str(raw.get("created_at") or ""),
+            lane_id=(str(raw["lane_id"]).strip() or None) if raw.get("lane_id") else None,
+            lane_label=(str(raw["lane_label"]).strip() or None) if raw.get("lane_label") else None,
         )
 
 
@@ -66,7 +79,13 @@ def _plan_path(plan_id: str) -> Path:
 
 def save_plan(plan: OpenTradePlan) -> Path:
     path = _plan_path(plan.plan_id)
-    path.write_text(json.dumps(plan.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write_text(path, json.dumps(plan.to_dict(), ensure_ascii=False, indent=2))
+    try:
+        from pa_agent.mt5_bridge.execution_store import insert_plan_snapshot
+
+        insert_plan_snapshot(plan.to_dict(), source="save")
+    except Exception:
+        pass
     return path
 
 
@@ -74,7 +93,7 @@ def load_plan(plan_id: str) -> OpenTradePlan | None:
     path = _plan_path(plan_id)
     if not path.is_file():
         return None
-    return OpenTradePlan.from_dict(json.loads(path.read_text(encoding="utf-8")))
+    return OpenTradePlan.from_dict(json.loads(read_text_retry(path)))
 
 
 def list_plans() -> list[OpenTradePlan]:
@@ -82,15 +101,43 @@ def list_plans() -> list[OpenTradePlan]:
     out: list[OpenTradePlan] = []
     for p in sorted(MT5_OPEN_PLANS_DIR.glob("*.json")):
         try:
-            out.append(OpenTradePlan.from_dict(json.loads(p.read_text(encoding="utf-8"))))
-        except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+            out.append(OpenTradePlan.from_dict(json.loads(read_text_retry(p))))
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError, OSError):
             continue
     return out
+
+
+def prune_stale_plans(*, symbol: str, magic: int, keep_plan_id: str) -> list[str]:
+    """Delete open-plan files for the same symbol/magic except ``keep_plan_id``."""
+    sym = (symbol or "").strip()
+    keep = str(keep_plan_id)
+    removed: list[str] = []
+    for plan in list_plans():
+        if (plan.symbol or "").strip() != sym:
+            continue
+        if int(plan.magic) != int(magic):
+            continue
+        if plan.plan_id == keep:
+            continue
+        delete_plan(plan.plan_id)
+        removed.append(plan.plan_id)
+    return removed
 
 
 def delete_plan(plan_id: str) -> None:
     path = _plan_path(plan_id)
     if path.is_file():
+        try:
+            from pa_agent.mt5_bridge.execution_store import log_operation
+
+            log_operation(
+                category="plan",
+                action="deleted",
+                plan_id=plan_id,
+                actor="serve",
+            )
+        except Exception:
+            pass
         path.unlink()
 
 

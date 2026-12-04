@@ -7,6 +7,7 @@ from pa_agent.ai.json_validator import Ok, ValidationError
 from pa_agent.data.base import IndicatorBundle, KlineBar, KlineFrame
 from pa_agent.util.trade_metrics import (
     compute_risk_reward,
+    min_stop_risk_required,
     passes_trader_equation,
     validate_order_trade_metrics,
 )
@@ -128,6 +129,22 @@ def test_user_screenshot_prices_fail_validation() -> None:
     assert rr is not None
     assert rr["ratio"] < 1.0
     assert not passes_trader_equation(47, rr["risk"], rr["reward"])
+
+
+def test_tight_stop_rejected_by_min_risk_floor() -> None:
+    decision = {
+        "order_type": "限价单",
+        "order_direction": "做多",
+        "entry_price": 102.0,
+        "take_profit_price": 106.0,
+        "take_profit_price_2": 110.0,
+        "stop_loss_price": 101.8,
+        "estimated_win_rate": 55,
+    }
+    min_req = min_stop_risk_required(kline_frame=_frame())
+    assert min_req >= 0.7
+    errors = validate_order_trade_metrics(decision, kline_frame=_frame())
+    assert any("below minimum" in e for e in errors)
 
 
 def test_good_trade_passes_aggressive_stance() -> None:

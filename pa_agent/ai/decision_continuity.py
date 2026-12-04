@@ -445,6 +445,23 @@ def build_continuity_context(
         curr_stage1=stage1_json,
         bars_since=bars_since,
     )
+    if (
+        not invalidated
+        and not limit_triggered
+        and is_order_plan(prev_decision)
+        and previous_record is not None
+    ):
+        try:
+            from pa_agent.mt5_bridge.execution_audit import plan_never_resting_on_broker
+            from pa_agent.records.pending_writer import record_id_from_previous
+
+            rid = record_id_from_previous(previous_record)
+            gate_inv, gate_reason = plan_never_resting_on_broker(rid)
+            if gate_inv:
+                invalidated = True
+                invalidation_reason = gate_reason
+        except Exception:
+            pass
     prev_entry = _parse_price((prev_decision or {}).get("entry_price"))
     direction = str(stage1_json.get("direction") or "neutral")
     always_in = extract_always_in_branch(stage1_json)
@@ -622,6 +639,28 @@ def continuity_violation_reason(
                 f"上一轮方案未失效，{bars_since} 根 K 线内同结构位反手"
                 f"（entry {prev_entry} → {curr_entry}）"
             )
+
+    # 同向追价改挂：未失效时禁止连续下移空 entry / 上移多 entry（§9.0P 盖帽补充）
+    if (
+        not invalidated
+        and prev_sign != 0
+        and curr_sign == prev_sign
+        and bars_since <= cooldown
+        and prev_entry is not None
+        and curr_entry is not None
+    ):
+        min_move = max(float(tick), float(tick) * 0.5)
+        if prev_sign < 0 and curr_entry < prev_entry - min_move:
+            return (
+                f"上一轮未失效，{bars_since} 根内禁止下移做空 entry"
+                f"（{prev_entry} → {curr_entry}）"
+            )
+        if prev_sign > 0 and curr_entry > prev_entry + min_move:
+            return (
+                f"上一轮未失效，{bars_since} 根内禁止上移做多 entry"
+                f"（{prev_entry} → {curr_entry}）"
+            )
+
     return None
 
 

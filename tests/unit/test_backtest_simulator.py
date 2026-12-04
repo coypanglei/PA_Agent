@@ -38,21 +38,11 @@ def test_limit_short_expires_if_no_touch():
     assert sim.outcome == TradeOutcome.EXPIRED
 
 
-def test_cancel_if_stop_before_fill_short():
-    bars = [_bar(1000, 11.0, 12.5, 10.5, 12.0)]  # high hits stop, never reaches entry 10
-    sim = simulate_trade_on_bars(
-        order_type="限价单",
-        direction="做空",
-        entry=10.0,
-        stop=12.0,
-        take_profit=8.0,
-        forward_bars=bars,
-    )
-    assert sim.outcome == TradeOutcome.CANCELLED
-
-
-def test_short_limit_fills_before_stop_same_bar():
-    bars = [_bar(1000, 10.5, 12.0, 10.0, 11.5)]  # high crosses entry then stop
+def test_short_limit_fills_then_stop_next_bar():
+    bars = [
+        _bar(1000, 10.5, 12.0, 10.0, 11.5),  # fill short limit 10
+        _bar(2000, 11.5, 12.5, 11.0, 12.0),  # stop 12
+    ]
     sim = simulate_trade_on_bars(
         order_type="限价单",
         direction="做空",

@@ -171,6 +171,33 @@ def test_continuity_blocks_flip_same_structure():
     assert "反手" in reason
 
 
+def test_continuity_blocks_lower_short_entry_chase():
+    ctx = {
+        "direction": "bearish",
+        "has_previous_plan": True,
+        "previous_decision": {
+            "order_type": "限价单",
+            "order_direction": "做空",
+            "entry_price": 3636.0,
+        },
+        "previous_entry": 3636.0,
+        "bars_since": 2,
+        "cooldown_bars": 3,
+        "invalidated": False,
+        "tick": 0.01,
+    }
+    decision = {
+        "order_type": "限价单",
+        "order_direction": "做空",
+        "entry_price": 3613.0,
+        "stop_loss_price": 3625.0,
+        "take_profit_price": 3600.0,
+    }
+    reason = continuity_violation_reason(ctx, decision)
+    assert reason is not None
+    assert "下移" in reason
+
+
 def test_apply_continuity_guard_forces_no_order():
     ctx = {
         "direction": "neutral",
@@ -439,3 +466,56 @@ def test_build_continuity_context_does_not_auto_cancel_when_limit_already_trigge
     assert ctx["limit_triggered"] is True
     # Triggered means we should not auto-cancel under the "unfilled" rule.
     assert ctx["invalidated"] is False
+
+
+def test_build_continuity_context_gate_reject_invalidates_plan(monkeypatch, tmp_path):
+    import pa_agent.mt5_bridge.execution_audit as audit
+
+    monkeypatch.setattr(audit, "MT5_AUDIT_DIR", tmp_path)
+    record_id = "2026-06-30_15-12-21_XAUUSD_15m"
+    sidecar = {
+        "record_id": record_id,
+        "events": [
+            {
+                "event": "inbox_written",
+                "decision_intent": {"order_type": "限价单"},
+            },
+            {
+                "event": "gate_reject",
+                "ok": False,
+                "reason_code": "gate_stop_too_tight",
+                "gate": {"allowed": False},
+            },
+        ],
+        "latest": {
+            "execute": {"ok": False, "reason_code": "gate_stop_too_tight"},
+        },
+    }
+    (tmp_path / f"{record_id}.json").write_text(
+        __import__("json").dumps(sidecar), encoding="utf-8"
+    )
+    frame = _frame(snapshot_ts_local_ms=_ms("2026-06-30 15:30:01"))
+    ctx = build_continuity_context(
+        frame=frame,
+        stage1_json={"direction": "bullish", "cycle_position": "trending_tr"},
+        previous_record={
+            "meta": {
+                "record_id": record_id,
+                "timestamp_local_ms": _ms("2026-06-30 15:12:21"),
+                "symbol": "XAUUSD",
+                "timeframe": "15m",
+            },
+            "stage1_diagnosis": {"direction": "bullish", "cycle_position": "trending_tr"},
+            "stage2_decision": {
+                "decision": {
+                    "order_direction": "做多",
+                    "order_type": "限价单",
+                    "entry_price": 3640.85,
+                    "stop_loss_price": 3636.5,
+                    "take_profit_price": 3648.5,
+                }
+            },
+        },
+    )
+    assert ctx["invalidated"] is True
+    assert "未挂上 MT5" in (ctx["invalidation_reason"] or "")

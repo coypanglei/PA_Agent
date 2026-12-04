@@ -18,9 +18,124 @@ _proc: subprocess.Popen[bytes] | subprocess.Popen[str] | None = None
 _log_handle: TextIO | None = None
 _atexit_registered = False
 
+_SERVE_PID_FILE = LOGS_DIR / "mt5_serve.pid"
+_SERVE_CMD_MARKER = "pa_mt5_bridge.py"
+
 
 def _serve_script() -> Path:
     return PROJECT_ROOT / "tools" / "pa_mt5_bridge.py"
+
+
+def _pid_file_path() -> Path:
+    return _SERVE_PID_FILE
+
+
+def _write_serve_pid(pid: int) -> None:
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        _pid_file_path().write_text(str(pid), encoding="utf-8")
+    except OSError as exc:
+        logger.debug("Cannot write MT5 serve pid file: %s", exc)
+
+
+def _read_serve_pid() -> int | None:
+    path = _pid_file_path()
+    if not path.is_file():
+        return None
+    try:
+        raw = path.read_text(encoding="utf-8").strip()
+        return int(raw) if raw.isdigit() else None
+    except (OSError, ValueError):
+        return None
+
+
+def _clear_serve_pid_file() -> None:
+    try:
+        _pid_file_path().unlink(missing_ok=True)
+    except OSError as exc:
+        logger.debug("Cannot remove MT5 serve pid file: %s", exc)
+
+
+def _terminate_pid(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        if sys.platform == "win32":
+            subprocess.run(
+                ["taskkill", "/PID", str(pid), "/T", "/F"],
+                capture_output=True,
+                timeout=30,
+                check=False,
+            )
+        else:
+            os.kill(pid, 15)
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.debug("terminate pid=%s failed: %s", pid, exc)
+        return False
+    return True
+
+
+def _list_orphan_serve_pids(*, exclude: frozenset[int] = frozenset()) -> list[int]:
+    """PIDs of ``pa_mt5_bridge.py serve`` not owned by this supervisor session."""
+    if sys.platform != "win32":
+        return []
+    ps = (
+        "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | "
+        f"Where-Object {{ $_.CommandLine -like '*{_SERVE_CMD_MARKER}*' -and "
+        "$_.CommandLine -match ' serve' }} | "
+        "Select-Object -ExpandProperty ProcessId"
+    )
+    try:
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", ps],
+            capture_output=True,
+            text=True,
+            timeout=45,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.debug("List MT5 serve PIDs failed: %s", exc)
+        return []
+    out: list[int] = []
+    for line in (proc.stdout or "").splitlines():
+        line = line.strip()
+        if line.isdigit():
+            pid = int(line)
+            if pid not in exclude and pid != os.getpid():
+                out.append(pid)
+    return out
+
+
+def _stop_tracked_and_orphan_serves() -> None:
+    """Stop child we spawned, pid-file child, and leftover serves from prior PA runs."""
+    global _proc, _log_handle
+    tracked = _proc
+    _proc = None
+    if tracked is not None and tracked.poll() is None:
+        logger.info("Stopping MT5 serve subprocess pid=%s", tracked.pid)
+        tracked.terminate()
+        try:
+            tracked.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            logger.warning("MT5 serve pid=%s did not exit; killing", tracked.pid)
+            tracked.kill()
+            tracked.wait(timeout=5)
+
+    pid_from_file = _read_serve_pid()
+    if pid_from_file is not None:
+        _terminate_pid(pid_from_file)
+    _clear_serve_pid_file()
+
+    for pid in _list_orphan_serve_pids():
+        logger.info("Stopping orphan MT5 serve pid=%s", pid)
+        _terminate_pid(pid)
+
+    if _log_handle is not None:
+        try:
+            _log_handle.close()
+        except OSError:
+            pass
+        _log_handle = None
 
 
 def is_mt5_serve_running() -> bool:
@@ -29,27 +144,8 @@ def is_mt5_serve_running() -> bool:
 
 
 def stop_mt5_serve() -> None:
-    """Terminate the companion serve process if we started it."""
-    global _proc, _log_handle
-    proc = _proc
-    _proc = None
-    if proc is None:
-        return
-    if proc.poll() is None:
-        logger.info("Stopping MT5 serve subprocess pid=%s", proc.pid)
-        proc.terminate()
-        try:
-            proc.wait(timeout=15)
-        except subprocess.TimeoutExpired:
-            logger.warning("MT5 serve pid=%s did not exit; killing", proc.pid)
-            proc.kill()
-            proc.wait(timeout=5)
-    if _log_handle is not None:
-        try:
-            _log_handle.close()
-        except OSError:
-            pass
-        _log_handle = None
+    """Terminate PA-spawned MT5 serve (and orphans from prior runs)."""
+    _stop_tracked_and_orphan_serves()
 
 
 def start_mt5_serve_if_configured(cfg: Mt5ExecutionSettings) -> bool:
@@ -66,6 +162,9 @@ def start_mt5_serve_if_configured(cfg: Mt5ExecutionSettings) -> bool:
         return False
     if is_mt5_serve_running():
         return False
+
+    # Prior PA exits (kill window, crash, repeated restarts) can leave serve orphans.
+    _stop_tracked_and_orphan_serves()
 
     script = _serve_script()
     if not script.is_file():
@@ -113,6 +212,7 @@ def start_mt5_serve_if_configured(cfg: Mt5ExecutionSettings) -> bool:
         atexit.register(stop_mt5_serve)
         _atexit_registered = True
 
+    _write_serve_pid(_proc.pid)
     logger.info(
         "MT5 serve started pid=%s inbox=%ss positions=%ss log=%s",
         _proc.pid,

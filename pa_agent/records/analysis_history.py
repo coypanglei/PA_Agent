@@ -1,6 +1,7 @@
 """Helpers for locating prior analysis records for incremental runs."""
 from __future__ import annotations
 
+import dataclasses
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -136,3 +137,102 @@ def count_new_bars_since_record(
     if delta is None:
         return None
     return delta.new_count
+
+
+def record_usable_for_incremental(
+    record: AnalysisRecord | None,
+    *,
+    symbol: str,
+    timeframe: str,
+) -> bool:
+    if record is None:
+        return False
+    if record.exception is not None:
+        return False
+    if not record.stage1_diagnosis or not record.stage2_decision:
+        return False
+    if not record.kline_data:
+        return False
+    if record.meta.symbol != symbol or record.meta.timeframe != timeframe:
+        return False
+    return True
+
+
+def resolve_incremental_analysis(
+    frame: KlineFrame,
+    *,
+    symbol: str,
+    timeframe: str,
+    incremental_threshold: int,
+    previous_record: AnalysisRecord | None = None,
+    force_incremental: bool = False,
+) -> tuple[AnalysisRecord | None, int | None, str | None]:
+    """Pick base record + new-bar count for incremental Stage1 (GUI / headless)."""
+    if incremental_threshold <= 0 and not force_incremental:
+        return None, None, None
+
+    prev: AnalysisRecord | None = None
+    if record_usable_for_incremental(previous_record, symbol=symbol, timeframe=timeframe):
+        prev = previous_record
+    if prev is None:
+        prev = find_latest_successful_record(symbol=symbol, timeframe=timeframe)
+    if prev is None:
+        return None, None, None
+
+    delta = compute_incremental_bar_delta(frame, prev)
+    if delta is None:
+        return None, None, None
+    if not force_incremental and delta.new_count > incremental_threshold:
+        return None, None, None
+
+    anchor_label = format_bar_ts(delta.anchor_ts_open)
+    if delta.new_count == 0:
+        detail = f"锚定K线 {anchor_label}，无新增已收盘K线"
+    elif delta.new_count == 1:
+        detail = (
+            f"锚定K线 {anchor_label}，新增1根 "
+            f"{format_bar_ts(delta.new_bar_ts_opens[0])}"
+        )
+    else:
+        newest = format_bar_ts(delta.new_bar_ts_opens[0])
+        oldest_new = format_bar_ts(delta.new_bar_ts_opens[-1])
+        detail = (
+            f"锚定K线 {anchor_label}，新增{delta.new_count}根"
+            f"（{oldest_new} → {newest}）"
+        )
+    return prev, delta.new_count, detail
+
+
+def refresh_record_kline_snapshot(
+    record: AnalysisRecord,
+    frame: KlineFrame,
+) -> AnalysisRecord:
+    """Refresh stored kline_data to match the current window (advance incremental anchor).
+
+    Used when headless skips LLM while holding exposure so the next run can still
+    use incremental Stage1 (+1 bar) instead of a full prompt.
+    """
+    kline_data: list[dict] = []
+    for bar in frame.bars:
+        if dataclasses.is_dataclass(bar) and not isinstance(bar, type):
+            kline_data.append(dataclasses.asdict(bar))
+        else:
+            kline_data.append(dict(bar.__dict__))
+    meta = record.meta.model_copy(update={"bar_count": len(kline_data)})
+    return record.model_copy(update={"kline_data": kline_data, "meta": meta})
+
+
+def bump_incremental_anchor_record(
+    frame: KlineFrame,
+    *,
+    symbol: str,
+    timeframe: str,
+    previous_record: AnalysisRecord | None = None,
+) -> AnalysisRecord | None:
+    """Pick a usable prior record and advance its kline anchor to ``frame``."""
+    base = previous_record
+    if not record_usable_for_incremental(base, symbol=symbol, timeframe=timeframe):
+        base = find_latest_successful_record(symbol=symbol, timeframe=timeframe)
+    if base is None:
+        return None
+    return refresh_record_kline_snapshot(base, frame)

@@ -26,6 +26,128 @@ def test_ensure_detected_patterns_adds_h2_from_key_signals() -> None:
     assert "l2" in stage1["detected_patterns"]
 
 
+def test_stage1_normalizer_maps_chinese_transition_risk_prefix() -> None:
+    prose = "低：价格贴近区间下沿，需留意假跌破后快速收回。"
+    raw = {
+        "cycle_position": "trending_tr",
+        "direction": "bearish",
+        "market_phase": "stable",
+        "transition_risk": prose,
+        "detected_patterns": [],
+        "key_signals": [],
+        "strategy_files_needed": [],
+        "gate_trace": [
+            {
+                "node_id": "1.2",
+                "question": "q",
+                "answer": "是",
+                "reason": "x",
+                "bar_range": "K1",
+            }
+        ],
+        "gate_result": "proceed",
+        "bar_analysis": {"signal_bar": {"quality": "medium"}},
+        "bar_by_bar_summary": [
+            {"bar": "K1", "bar_type": "doji", "role": "noise", "context_effect": "neutral", "reason": "x"}
+        ],
+    }
+    out = normalize_stage1(raw, normalization_mode="lenient")
+    assert out["transition_risk"] == "low"
+    assert prose in (out.get("risk_warning") or "")
+
+
+def test_stage1_normalizer_maps_long_transition_risk_prose_to_medium() -> None:
+    prose = (
+        "上沿受阻后，原本偏多的节奏转成回撤观察；"
+        "若继续走弱，区间上沿失败的影响会变大。"
+    )
+    raw = {
+        "cycle_position": "trending_tr",
+        "direction": "neutral",
+        "market_phase": "transitioning",
+        "transition_risk": prose,
+        "detected_patterns": [],
+        "key_signals": [],
+        "strategy_files_needed": [],
+        "gate_trace": [
+            {
+                "node_id": "1.2",
+                "question": "q",
+                "answer": "是",
+                "reason": "x",
+                "bar_range": "K1",
+            }
+        ],
+        "gate_result": "proceed",
+        "bar_analysis": {"signal_bar": {"quality": "medium"}},
+        "bar_by_bar_summary": [
+            {"bar": "K1", "bar_type": "doji", "role": "noise", "context_effect": "neutral", "reason": "x"}
+        ],
+    }
+    out = normalize_stage1(raw, normalization_mode="lenient")
+    assert out["transition_risk"] == "medium"
+    assert prose in (out.get("risk_warning") or "")
+
+
+def test_stage1_normalizer_maps_chinese_spike_stage() -> None:
+    raw = {
+        "cycle_position": "spike",
+        "direction": "bearish",
+        "market_phase": "transitioning",
+        "spike_stage": "延续中",
+        "transition_risk": "medium",
+        "detected_patterns": [],
+        "key_signals": [],
+        "strategy_files_needed": [],
+        "gate_trace": [
+            {
+                "node_id": "1.2",
+                "question": "q",
+                "answer": "是",
+                "reason": "x",
+                "bar_range": "K1",
+            }
+        ],
+        "gate_result": "proceed",
+        "bar_analysis": {"signal_bar": {"quality": "medium"}},
+        "bar_by_bar_summary": [
+            {"bar": "K1", "bar_type": "trend_bear", "role": "signal", "context_effect": "neutral", "reason": "x"}
+        ],
+    }
+    out = normalize_stage1(raw, normalization_mode="lenient")
+    assert out["spike_stage"] == "active"
+
+
+def test_stage1_normalizer_maps_late_mature_spike_stage() -> None:
+    base = {
+        "cycle_position": "spike",
+        "direction": "bullish",
+        "market_phase": "transitioning",
+        "transition_risk": "medium",
+        "detected_patterns": [],
+        "key_signals": [],
+        "strategy_files_needed": [],
+        "gate_trace": [
+            {
+                "node_id": "1.2",
+                "question": "q",
+                "answer": "是",
+                "reason": "x",
+                "bar_range": "K1",
+            }
+        ],
+        "gate_result": "proceed",
+        "bar_analysis": {"signal_bar": {"quality": "medium"}},
+        "bar_by_bar_summary": [
+            {"bar": "K1", "bar_type": "trend_bull", "role": "signal", "context_effect": "neutral", "reason": "x"}
+        ],
+    }
+    for bad in ("late", "mature"):
+        raw = {**base, "spike_stage": bad}
+        out = normalize_stage1(raw, normalization_mode="lenient")
+        assert out["spike_stage"] == "ending"
+
+
 def test_stage1_normalizer_maps_moderate_transition_risk() -> None:
     raw = {
         "cycle_position": "normal_channel",

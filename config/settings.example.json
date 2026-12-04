@@ -5,7 +5,7 @@
     "api_key_encrypted": "",
     "thinking": true,
     "reasoning_effort": "low",
-    "context_window": 128000,
+    "context_window": 960000,
     "fallbacks": [],
     "backup_glm_api_key": ""
   },
@@ -27,7 +27,20 @@
     "stream_pane_font_pt": 11,
     "chart_seq_label_font_pt": 11,
     "auto_resume_chart_after_analysis": true,
-    "enable_next_bar_prediction": false
+    "enable_next_bar_prediction": false,
+    "enable_next_cycle_prediction": false,
+    "shadow_scenarios_enabled": true,
+    "shadow_scenario_lanes": [
+      "no_htf",
+      "no_cap",
+      "confirm_retest"
+    ],
+    "mt5_live_lanes": [
+      "production"
+    ],
+    "strict_entry_rules_mode": "nonlive_shadow_or_dry_run",
+    "strict_entry_shadow_lane": "confirm_retest",
+    "strict_block_planned_limit_in_climax": true
   },
   "prompt": {
     "stage2_load_full_strategy_library": false,
@@ -55,5 +68,11 @@
   },
   "tushare": {
     "token": ""
+  },
+  "risk": {
+    "min_stop_risk_atr": 0.35,
+    "min_stop_median_range_ratio": 0.6,
+    "strict_min_stop_risk_atr": 0.5,
+    "strict_min_stop_median_range_ratio": 0.7
   }
 }

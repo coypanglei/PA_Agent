@@ -13,11 +13,13 @@ from pa_agent.mt5_bridge.decision import is_tradable_decision
 from pa_agent.mt5_bridge.execution_audit import log_inbox_execution, log_inbox_skip_not_tradable
 from pa_agent.mt5_bridge.executor import execute_decision
 from pa_agent.mt5_bridge.session import Mt5Session
+from pa_agent.util.atomic_io import read_text_retry
 
 logger = logging.getLogger(__name__)
 
 PROCESSED_DIR = MT5_SIGNALS_INBOX_DIR / "processed"
 SKIPPED_DIR = MT5_SIGNALS_INBOX_DIR / "skipped"
+DUPLICATES_DIR = MT5_SIGNALS_INBOX_DIR / "duplicates"
 
 
 def _archive(path: Path, dest_dir: Path) -> None:
@@ -36,8 +38,20 @@ def process_inbox_file(
     settings: Any,
     session: Mt5Session | None = None,
 ) -> str:
-    """Load one inbox JSON, execute if tradable, archive file."""
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    """Load one inbox JSON, execute if tradable, archive file.
+
+    Idempotent per file name (= record_id): a file whose name already sits in ``processed/`` or
+    ``skipped/`` is a duplicate delivery and is moved to ``duplicates/`` without executing.
+    """
+    if (PROCESSED_DIR / path.name).exists() or (SKIPPED_DIR / path.name).exists():
+        _archive(path, DUPLICATES_DIR)
+        msg = f"{path.name}: duplicate inbox delivery ignored (already processed)"
+        logger.warning(msg)
+        return msg
+    try:
+        raw = json.loads(read_text_retry(path))
+    except FileNotFoundError:
+        return f"{path.name}: already handled (file gone)"
     decision = raw.get("decision") if isinstance(raw, dict) else None
     if not isinstance(decision, dict):
         decision = raw if isinstance(raw, dict) else {}
@@ -52,9 +66,16 @@ def process_inbox_file(
         return msg
 
     root = load_settings(SETTINGS_JSON_PATH)
+    exec_settings = settings
+    magic_override = raw.get("magic_number") if isinstance(raw, dict) else None
+    if magic_override is not None:
+        try:
+            exec_settings = settings.model_copy(update={"magic_number": int(magic_override)})
+        except AttributeError:
+            exec_settings = settings
     res = execute_decision(
         dec,
-        settings=settings,
+        settings=exec_settings,
         risk_settings=root.risk,
         session=session,
     )
@@ -83,7 +104,10 @@ def poll_inbox(
         seen = set()
     messages: list[str] = []
     for path in sorted(inbox.glob("*.json")):
-        key = f"{path.name}:{path.stat().st_mtime_ns}"
+        try:
+            key = f"{path.name}:{path.stat().st_mtime_ns}"
+        except FileNotFoundError:  # archived by another process between glob and stat
+            continue
         if key in seen:
             continue
         seen.add(key)

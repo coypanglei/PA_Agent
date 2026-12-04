@@ -6,11 +6,12 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from PyQt6.QtCore import Qt, QUrl
+from PyQt6.QtCore import Qt, QTimer, QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
+    QCompleter,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -97,6 +98,7 @@ class AIModelSettingsDialog(QDialog):
         self.setWindowTitle("AI 模型设置")
         self.setMinimumWidth(520)
         self._settings = settings
+        self._all_models: list[str] = []
         self._setup_ui()
         self._load_values()
 
@@ -108,8 +110,19 @@ class AIModelSettingsDialog(QDialog):
         provider_group = QGroupBox("AI 提供商")
         form = QFormLayout(provider_group)
 
+        model_cell = QWidget()
+        model_cell_layout = QVBoxLayout(model_cell)
+        model_cell_layout.setContentsMargins(0, 0, 0, 0)
+        model_cell_layout.setSpacing(6)
+        self._model_search = QLineEdit()
+        self._model_search.setPlaceholderText("搜索模型（输入即弹出匹配列表，回车选第一项）")
+        self._model_search.setClearButtonEnabled(True)
+        self._model_search.textChanged.connect(self._filter_model_list)
+        self._model_search.returnPressed.connect(self._apply_first_filtered_model)
+        model_cell_layout.addWidget(self._model_search)
         model_row = QHBoxLayout()
         self._model_combo = QComboBox()
+        self._model_combo.setMaxVisibleItems(18)
         self._model_combo.setEditable(True)
         self._model_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self._model_combo.setMinimumWidth(280)
@@ -119,7 +132,8 @@ class AIModelSettingsDialog(QDialog):
         self._refresh_models_btn.setToolTip("向 Base URL 的 /models 请求可选模型")
         self._refresh_models_btn.clicked.connect(self._refresh_model_list)
         model_row.addWidget(self._refresh_models_btn)
-        form.addRow("模型 (model):", model_row)
+        model_cell_layout.addLayout(model_row)
+        form.addRow("模型 (model):", model_cell)
         self._model_status = QLabel("点「刷新列表」从 Base URL 加载可选模型")
         self._model_status.setWordWrap(True)
         self._model_status.setStyleSheet("color: #94a3b8; font-size: 11px;")
@@ -202,6 +216,77 @@ class AIModelSettingsDialog(QDialog):
         self._model_status.setStyleSheet(f"color: {color}; font-size: 11px;")
         self._model_status.setText(text)
 
+    def _models_for_display(self, *, current: str) -> list[str]:
+        needle = self._model_search.text().strip().lower()
+        if needle:
+            pool = [m for m in self._all_models if needle in m.lower()]
+        else:
+            pool = list(self._all_models)
+        if current and current not in pool:
+            pool.insert(0, current)
+        return pool
+
+    def _update_model_completer(self, models: list[str]) -> None:
+        completer = QCompleter(models, self)
+        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        completer.setFilterMode(Qt.MatchFlag.MatchContains)
+        completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        self._model_combo.setCompleter(completer)
+
+    def _rebuild_model_combo_items(self, models: list[str], *, keep_text: str) -> None:
+        self._model_combo.blockSignals(True)
+        self._model_combo.clear()
+        if models:
+            self._model_combo.addItems(models)
+        self._model_combo.blockSignals(False)
+        self._set_model_text(keep_text)
+        self._update_model_completer(models)
+
+    def _sync_model_status_after_filter(self) -> None:
+        if not self._all_models:
+            return
+        needle = self._model_search.text().strip()
+        total = len(self._all_models)
+        shown = self._model_combo.count()
+        if needle:
+            self._set_model_status(
+                f"搜索「{needle}」：显示 {shown}/{total} 个模型",
+                ok=shown > 0,
+            )
+        else:
+            self._set_model_status(
+                f"已加载 {total} 个模型；上方可搜索，下拉或手动输入均可。",
+                ok=True,
+            )
+
+    def _schedule_model_popup(self) -> None:
+        QTimer.singleShot(0, self._show_filtered_model_popup)
+
+    def _show_filtered_model_popup(self) -> None:
+        if self._model_combo.count() <= 0:
+            return
+        view = self._model_combo.view()
+        if view is not None:
+            view.setMinimumWidth(max(self._model_combo.width(), 360))
+        self._model_combo.showPopup()
+
+    def _filter_model_list(self, _text: str = "") -> None:
+        current = self._model_text()
+        pool = self._models_for_display(current=current)
+        self._rebuild_model_combo_items(pool, keep_text=current)
+        self._sync_model_status_after_filter()
+        needle = self._model_search.text().strip()
+        if needle and self._model_combo.count() > 0:
+            self._schedule_model_popup()
+        elif not needle:
+            self._model_combo.hidePopup()
+
+    def _apply_first_filtered_model(self) -> None:
+        if self._model_combo.count() <= 0:
+            return
+        self._model_combo.setCurrentIndex(0)
+        self._model_combo.showPopup()
+
     def _refresh_model_list(self) -> None:
         """Fill the model combo from the OpenAI-compatible /models endpoint."""
         current = self._model_text()
@@ -218,24 +303,19 @@ class AIModelSettingsDialog(QDialog):
             self._refresh_models_btn.setEnabled(True)
             self._refresh_models_btn.setText("刷新列表")
 
-        self._model_combo.blockSignals(True)
-        self._model_combo.clear()
-        shown = list(models)
-        if current and current not in shown:
-            shown.insert(0, current)
-        if shown:
-            self._model_combo.addItems(shown)
-        self._model_combo.blockSignals(False)
-        self._set_model_text(current)
+        self._all_models = list(models)
+        if current and current not in self._all_models:
+            self._all_models.insert(0, current)
+        shown = self._models_for_display(current=current)
+        self._rebuild_model_combo_items(shown, keep_text=current)
         if err and not models:
             self._set_model_status(err, ok=False)
             self._model_combo.setToolTip(err)
             return
-        self._set_model_status(
-            f"已加载 {len(models)} 个模型。点模型框右侧箭头选择。",
-            ok=True,
+        self._sync_model_status_after_filter()
+        self._model_combo.setToolTip(
+            f"已加载 {len(self._all_models)} 个模型，可用搜索框筛选"
         )
-        self._model_combo.setToolTip(f"已加载 {len(models)} 个模型，也可手动输入")
         self._model_combo.showPopup()
 
     def _load_values(self) -> None:

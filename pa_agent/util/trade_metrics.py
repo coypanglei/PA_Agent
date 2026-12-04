@@ -148,9 +148,379 @@ def min_risk_reward_ratio(
     return _rr_bounds(risk_settings)[0]
 
 
+def _stop_risk_floor_params(risk_settings: Any = None) -> tuple[float, float]:
+    atr_mult = 0.35
+    med_ratio = 0.6
+    if risk_settings is not None:
+        atr_mult = float(getattr(risk_settings, "min_stop_risk_atr", atr_mult) or 0.0)
+        med_ratio = float(getattr(risk_settings, "min_stop_median_range_ratio", med_ratio) or 0.0)
+    return max(0.0, atr_mult), max(0.0, med_ratio)
+
+
+def median_bar_range(bars_asc: list[Any], idx: int, *, lookback: int = 14) -> float:
+    """Median high-low of recent closed bars (same rule as backtest desk `tight`)."""
+    start = max(0, idx - lookback + 1)
+    ranges = [float(b.high) - float(b.low) for b in bars_asc[start : idx + 1]]
+    ranges = [r for r in ranges if r > 0]
+    if not ranges:
+        return 0.0
+    ranges.sort()
+    return ranges[len(ranges) // 2]
+
+
+def atr14_at_index(bars_asc: list[Any], idx: int, period: int = 14) -> float | None:
+    if idx < period or len(bars_asc) <= idx:
+        return None
+    trs: list[float] = []
+    for i in range(idx - period + 1, idx + 1):
+        h = float(bars_asc[i].high)
+        l = float(bars_asc[i].low)
+        prev_c = float(bars_asc[i - 1].close) if i > 0 else float(bars_asc[i].open)
+        trs.append(max(h - l, abs(h - prev_c), abs(l - prev_c)))
+    if len(trs) < period:
+        return None
+    return sum(trs[-period:]) / period
+
+
+def min_stop_risk_required(
+    *,
+    risk_settings: Any = None,
+    bars_asc: list[Any] | None = None,
+    bar_index: int | None = None,
+    kline_frame: Any = None,
+    atr: float | None = None,
+    median_range: float | None = None,
+) -> float:
+    """Minimum |entry-stop| distance from ATR and/or recent median range."""
+    if bars_asc is None and kline_frame is not None:
+        bars_nf = list(getattr(kline_frame, "bars", None) or [])
+        if bars_nf:
+            bars_asc = list(reversed(bars_nf))
+            bar_index = len(bars_asc) - 1
+    atr_mult, med_ratio = _stop_risk_floor_params(risk_settings)
+    parts: list[float] = []
+    if atr_mult > 0:
+        atr_val = atr
+        if atr_val is None and kline_frame is not None:
+            ind = getattr(kline_frame, "indicators", None)
+            series = getattr(ind, "atr14", ()) if ind is not None else ()
+            if series:
+                v = float(series[0])
+                if math.isfinite(v) and v > 0:
+                    atr_val = v
+        if atr_val is None and bars_asc is not None and bar_index is not None:
+            atr_val = atr14_at_index(bars_asc, bar_index)
+        if atr_val is not None and atr_val > 0:
+            parts.append(atr_mult * atr_val)
+    med = median_range
+    if med is None and med_ratio > 0 and bars_asc is not None and bar_index is not None:
+        med = median_bar_range(bars_asc, bar_index)
+    if med_ratio > 0 and med is not None and med > 0:
+        parts.append(med_ratio * med)
+    return max(parts) if parts else 0.0
+
+
+def stop_risk_too_tight_message(
+    risk: float,
+    min_required: float,
+    *,
+    atr: float | None = None,
+    median_range: float | None = None,
+) -> str | None:
+    if min_required <= 0 or risk >= min_required - 1e-9:
+        return None
+    extra = ""
+    if atr is not None and atr > 0:
+        extra = f", ATR14≈{atr:.4g}"
+    if median_range is not None and median_range > 0:
+        extra += f", 中位振幅≈{median_range:.4g}"
+    return (
+        f"decision prices: stop risk {risk:.4g} below minimum {min_required:.4g} "
+        f"(噪音止损{extra})；放宽结构止损或 order_type=不下单"
+    )
+
+
 def max_risk_reward_ratio(risk_settings: Any = None) -> float | None:
     """Maximum TP1 reward:risk after program stop adjustment."""
     return _rr_bounds(risk_settings)[1]
+
+
+def widen_stop_for_min_risk(
+    entry: float,
+    stop_loss: float,
+    direction: object,
+    min_risk: float,
+    *,
+    tick: float | None = None,
+) -> float | None:
+    """Move stop outward so |entry-stop| >= *min_risk* (same rule as the MT5 gate)."""
+    if min_risk <= 0:
+        return None
+    long = is_long_direction(direction)
+    t = tick if tick and tick > 0 else 0.0
+    if long is True:
+        risk = entry - stop_loss
+        if risk >= min_risk - 1e-9:
+            return None
+        ideal = entry - min_risk
+        candidates: list[float] = [ideal]
+        if t:
+            for round_down in (True, False):
+                scaled = ideal / t
+                aligned = (
+                    math.floor(scaled + 1e-12) * t
+                    if round_down
+                    else math.ceil(scaled - 1e-12) * t
+                )
+                if aligned < entry:
+                    candidates.append(aligned)
+        best: float | None = None
+        for c in candidates:
+            if c >= entry or entry - c + 1e-9 < min_risk:
+                continue
+            if c >= stop_loss:
+                continue
+            if best is None or c > best:
+                best = c
+        return best
+    if long is False:
+        risk = stop_loss - entry
+        if risk >= min_risk - 1e-9:
+            return None
+        ideal = entry + min_risk
+        candidates = [ideal]
+        if t:
+            for round_down in (False, True):
+                scaled = ideal / t
+                aligned = (
+                    math.floor(scaled + 1e-12) * t
+                    if round_down
+                    else math.ceil(scaled - 1e-12) * t
+                )
+                if aligned > entry:
+                    candidates.append(aligned)
+        best = None
+        for c in candidates:
+            if c <= entry or c - entry + 1e-9 < min_risk:
+                continue
+            if c <= stop_loss:
+                continue
+            if best is None or c < best:
+                best = c
+        return best
+    return None
+
+
+def adjust_decision_stop_for_min_risk(
+    decision: dict[str, Any],
+    *,
+    kline_frame: Any = None,
+    tick: float | None = None,
+    risk_settings: Any = None,
+) -> bool:
+    """Widen stop_loss_price in-place to satisfy gate min stop risk (ATR / median range)."""
+    if decision.get("order_type") not in ("限价单", "突破单", "市价单"):
+        return False
+    try:
+        entry = float(decision["entry_price"])
+        sl = float(decision["stop_loss_price"])
+    except (TypeError, ValueError, KeyError):
+        return False
+    min_risk = min_stop_risk_required(risk_settings=risk_settings, kline_frame=kline_frame)
+    if min_risk <= 0:
+        return False
+    if tick is None and kline_frame is not None:
+        from pa_agent.util.price_tick import infer_price_tick_from_frame
+
+        tick = infer_price_tick_from_frame(kline_frame)
+    new_sl = widen_stop_for_min_risk(
+        entry,
+        sl,
+        decision.get("order_direction"),
+        min_risk,
+        tick=tick,
+    )
+    if new_sl is None or abs(new_sl - sl) < 1e-12:
+        return False
+    decision["stop_loss_price"] = new_sl
+    return True
+
+
+def _structure_resistance_caps(
+    entry: float,
+    stage1_json: dict[str, Any] | None,
+) -> list[float]:
+    """Resistance zone highs above *entry*, near→far (stage1 contract)."""
+    if not isinstance(stage1_json, dict):
+        return []
+    try:
+        from pa_agent.gui.support_resistance import levels_from_stage1_diagnosis
+
+        levels = levels_from_stage1_diagnosis(stage1_json)
+    except Exception:
+        return []
+    caps = [
+        float(lv.high)
+        for lv in levels
+        if getattr(lv, "kind", "") == "resistance" and float(lv.high) > entry + 1e-9
+    ]
+    return sorted(set(caps))
+
+
+def _structure_support_floors(
+    entry: float,
+    stage1_json: dict[str, Any] | None,
+) -> list[float]:
+    """Support zone lows below *entry*, near→far."""
+    if not isinstance(stage1_json, dict):
+        return []
+    try:
+        from pa_agent.gui.support_resistance import levels_from_stage1_diagnosis
+
+        levels = levels_from_stage1_diagnosis(stage1_json)
+    except Exception:
+        return []
+    floors = [
+        float(lv.low)
+        for lv in levels
+        if getattr(lv, "kind", "") == "support" and float(lv.low) < entry - 1e-9
+    ]
+    return sorted(set(floors), reverse=True)
+
+
+def _recent_swing_extreme_cap(
+    kline_frame: Any,
+    *,
+    long: bool,
+    lookback: int = 8,
+) -> float | None:
+    bars = list(getattr(kline_frame, "bars", None) or [])
+    if not bars:
+        return None
+    sample = bars[:lookback]
+    try:
+        if long:
+            return max(float(getattr(b, "high")) for b in sample)
+        return min(float(getattr(b, "low")) for b in sample)
+    except (TypeError, ValueError):
+        return None
+
+
+def adjust_decision_tp1_for_min_rr(
+    decision: dict[str, Any],
+    *,
+    kline_frame: Any = None,
+    stage1_json: dict[str, Any] | None = None,
+    tick: float | None = None,
+    risk_settings: Any = None,
+    decision_stance: str | None = None,
+) -> bool:
+    """Raise (long) or lower (short) TP1 to meet min_rr after stop was widened.
+
+    TP1 is capped by stage1 resistance/support (near levels first).
+    """
+    if decision.get("order_type") not in ("限价单", "突破单", "市价单"):
+        return False
+    try:
+        entry = float(decision["entry_price"])
+        tp = float(decision["take_profit_price"])
+        sl = float(decision["stop_loss_price"])
+    except (TypeError, ValueError, KeyError):
+        return False
+    direction = decision.get("order_direction")
+    rr = compute_risk_reward(entry, tp, sl, direction)
+    if rr is None:
+        return False
+    min_rr = min_risk_reward_ratio(decision_stance, risk_settings=risk_settings)
+    if float(rr["ratio"]) >= min_rr - 1e-9:
+        return False
+
+    if tick is None and kline_frame is not None:
+        from pa_agent.util.price_tick import infer_price_tick_from_frame
+
+        tick = infer_price_tick_from_frame(kline_frame)
+    t = tick if tick and tick > 0 else 0.0
+    risk = float(rr["risk"])
+    required_reward = min_rr * risk
+    long = is_long_direction(direction)
+    old_tp = tp
+    new_tp: float
+
+    if long is True:
+        min_tp = entry + required_reward
+        caps = _structure_resistance_caps(entry, stage1_json)
+        if not caps:
+            swing = _recent_swing_extreme_cap(kline_frame, long=True)
+            if swing is not None and swing > entry:
+                caps = [swing]
+        if caps:
+            placed = False
+            for cap in caps:
+                if min_tp > cap + 1e-9:
+                    continue
+                candidate = min(max(tp, min_tp), cap)
+                if t:
+                    candidate = min(math.ceil(candidate / t - 1e-12) * t, cap)
+                probe = compute_risk_reward(entry, candidate, sl, direction)
+                if probe is not None and float(probe["ratio"]) >= min_rr - 1e-9:
+                    new_tp = candidate
+                    placed = True
+                    break
+            if not placed:
+                return False
+        else:
+            new_tp = min_tp
+            if t:
+                new_tp = math.ceil(new_tp / t - 1e-12) * t
+    elif long is False:
+        min_tp = entry - required_reward
+        floors = _structure_support_floors(entry, stage1_json)
+        if not floors:
+            swing = _recent_swing_extreme_cap(kline_frame, long=False)
+            if swing is not None and swing < entry:
+                floors = [swing]
+        if floors:
+            placed = False
+            for floor in floors:
+                if min_tp < floor - 1e-9:
+                    continue
+                candidate = max(min(tp, min_tp), floor)
+                if t:
+                    candidate = max(math.floor(candidate / t + 1e-12) * t, floor)
+                probe = compute_risk_reward(entry, candidate, sl, direction)
+                if probe is not None and float(probe["ratio"]) >= min_rr - 1e-9:
+                    new_tp = candidate
+                    placed = True
+                    break
+            if not placed:
+                return False
+        else:
+            new_tp = min_tp
+            if t:
+                new_tp = math.floor(new_tp / t + 1e-12) * t
+    else:
+        return False
+
+    rr_probe = compute_risk_reward(entry, new_tp, sl, direction)
+    if rr_probe is None or float(rr_probe["ratio"]) < min_rr - 1e-9:
+        return False
+    if abs(new_tp - old_tp) < 1e-12:
+        return False
+
+    decision["take_profit_price"] = new_tp
+    try:
+        tp2 = decision.get("take_profit_price_2")
+        if tp2 is not None:
+            tp2_f = float(tp2)
+            if long is True and tp2_f <= new_tp + (t or 0):
+                spread = max(tp2_f - old_tp, t or 0.01)
+                decision["take_profit_price_2"] = new_tp + spread
+            elif long is False and tp2_f >= new_tp - (t or 0):
+                spread = max(old_tp - tp2_f, t or 0.01)
+                decision["take_profit_price_2"] = new_tp - spread
+    except (TypeError, ValueError):
+        pass
+    return True
 
 
 def widen_stop_for_tp1_rr_cap(
@@ -506,6 +876,7 @@ def validate_order_trade_metrics(
     apply_rr_cap_adjustment: bool = True,
     risk_settings: Any = None,
     allow_single_target: bool = False,
+    stage1_json: dict[str, Any] | None = None,
 ) -> list[str]:
     """Validate entry/TP/SL geometry, RR floor, and trader equation for live orders.
 
@@ -515,11 +886,6 @@ def validate_order_trade_metrics(
     order_type = decision.get("order_type")
     if order_type not in ("限价单", "突破单", "市价单"):
         return []
-
-    if apply_rr_cap_adjustment:
-        adjust_decision_stop_for_tp1_rr_cap(
-            decision, kline_frame=kline_frame, risk_settings=risk_settings
-        )
 
     entry = decision.get("entry_price")
     tp = decision.get("take_profit_price")
@@ -538,6 +904,55 @@ def validate_order_trade_metrics(
     reward = float(rr["reward"])
     min_rr = min_risk_reward_ratio(decision_stance, risk_settings=risk_settings)
 
+    min_risk = min_stop_risk_required(risk_settings=risk_settings, kline_frame=kline_frame)
+    if min_risk > 0:
+        med = None
+        atr_v = None
+        if kline_frame is not None and getattr(kline_frame, "bars", None):
+            bars_nf = list(kline_frame.bars)
+            if bars_nf:
+                bars_asc = list(reversed(bars_nf))
+                med = median_bar_range(bars_asc, len(bars_asc) - 1)
+                atr_v = atr14_at_index(bars_asc, len(bars_asc) - 1)
+        tight_msg = stop_risk_too_tight_message(
+            risk, min_risk, atr=atr_v, median_range=med
+        )
+        if tight_msg:
+            errors.append(tight_msg)
+            return errors
+
+    if apply_rr_cap_adjustment:
+        adjust_decision_stop_for_tp1_rr_cap(
+            decision, kline_frame=kline_frame, risk_settings=risk_settings
+        )
+        entry = decision.get("entry_price")
+        tp = decision.get("take_profit_price")
+        sl = decision.get("stop_loss_price")
+        rr = compute_risk_reward(entry, tp, sl, direction)
+        if rr is None:
+            return errors + [
+                "decision prices: invalid geometry after stop adjustment"
+            ]
+        ratio = float(rr["ratio"])
+        risk = float(rr["risk"])
+        reward = float(rr["reward"])
+
+    if ratio < min_rr:
+        if adjust_decision_tp1_for_min_rr(
+            decision,
+            kline_frame=kline_frame,
+            stage1_json=stage1_json,
+            risk_settings=risk_settings,
+            decision_stance=decision_stance,
+        ):
+            entry = decision.get("entry_price")
+            tp = decision.get("take_profit_price")
+            sl = decision.get("stop_loss_price")
+            rr = compute_risk_reward(entry, tp, sl, direction)
+            if rr is not None:
+                ratio = float(rr["ratio"])
+                risk = float(rr["risk"])
+                reward = float(rr["reward"])
     if ratio < min_rr:
         errors.append(
             f"decision prices: risk_reward {rr['ratio_text']} is below minimum "

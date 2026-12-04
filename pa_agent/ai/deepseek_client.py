@@ -152,6 +152,12 @@ def _is_openclaw_agent_model(model: str) -> bool:
     )
 
 
+def _is_local_openai_compat_bridge(base_url: str) -> bool:
+    """Local DSH / buddy OpenAI-compatible bridges (same session, prefix cache)."""
+    u = (base_url or "").lower()
+    return "127.0.0.1" in u or "localhost" in u or "[::1]" in u
+
+
 def supports_kv_prefix_chain(settings: AIProviderSettings | None) -> bool:
     """Whether Stage 2 may chain after Stage 1 messages for DeepSeek KV prefix cache.
 
@@ -169,6 +175,7 @@ def supports_kv_prefix_chain(settings: AIProviderSettings | None) -> bool:
         _is_deepseek_native(settings.base_url)
         or _is_bai(settings.base_url)
         or _is_deepseek_model(settings.model)
+        or _is_local_openai_compat_bridge(settings.base_url)
     )
 
 
@@ -187,6 +194,20 @@ def _extract_cached_prompt_tokens(usage: Any) -> int:
     return 0
 
 
+def _is_local_codebuddy_proxy(base_url: str | None) -> bool:
+    """True for IDE local OpenAI gateway (typical ``127.0.0.1:8326/v1``)."""
+    base = (base_url or "").strip().lower()
+    return ":8326" in base and ("127.0.0.1" in base or "localhost" in base)
+
+
+def resolve_codebuddy_local_model(model: str | None) -> str:
+    """Map UI alias ``codebuddy/<id>`` → gateway id ``buddy/<id>``."""
+    m = (model or "").strip()
+    if m.startswith("codebuddy/"):
+        return f"buddy/{m[len('codebuddy/'):]}"
+    return m
+
+
 def _effective_api_model(settings: AIProviderSettings) -> str:
     """Model id sent to the upstream API (resolve provider aliases)."""
     if _is_ark(settings.base_url):
@@ -198,7 +219,10 @@ def _effective_api_model(settings: AIProviderSettings) -> str:
         from pa_agent.ai.workbuddy_connector import resolve_workbuddy_api_model
 
         return resolve_workbuddy_api_model(settings.model)
-    return settings.model
+    model = settings.model
+    if _is_local_codebuddy_proxy(settings.base_url):
+        model = resolve_codebuddy_local_model(model)
+    return model
 
 
 def _workbuddy_agent_request_extra(settings: AIProviderSettings) -> dict[str, Any]:
@@ -613,6 +637,7 @@ class DeepSeekClient:
         )
 
         client = _make_openai_client(self._settings)
+        _sensenova_fast_fail = is_sensenova_fallback_eligible(self._settings.base_url)
 
         t0 = time.monotonic()
         create_kwargs: dict[str, Any] = {
@@ -798,6 +823,7 @@ class DeepSeekClient:
         )
 
         client = _make_openai_client(self._settings)
+        _sensenova_fast_fail = is_sensenova_fallback_eligible(self._settings.base_url)
 
         t0 = time.monotonic()
         reasoning_content = ""
@@ -932,25 +958,32 @@ class DeepSeekClient:
             "latency_ms": latency_ms,
         }
 
-        self._log.info(
-            "DeepSeekClient.stream_chat done: latency=%.0f ms "
-            "reasoning_chars=%d content_chars=%d deepseek_thinking=%s effort=%s",
-            latency_ms,
-            len(reasoning_content),
-            len(content),
-            _thinking_on,
-            _effort,
-        )
-
-        # Log KV-cache hit rate for stream calls as well.
         if usage.prompt_tokens > 0:
             hit_rate = usage.cached_prompt_tokens / usage.prompt_tokens * 100
             self._log.info(
-                "KV-cache: hit=%d miss=%d total_prompt=%d hit_rate=%.1f%%",
-                usage.cached_prompt_tokens,
-                usage.prompt_tokens - usage.cached_prompt_tokens,
+                "DeepSeekClient.stream_chat done: latency=%.0f ms "
+                "prompt=%d cached=%d (%.1f%%) completion=%d total=%d "
+                "reasoning_chars=%d content_chars=%d thinking=%s effort=%s",
+                latency_ms,
                 usage.prompt_tokens,
+                usage.cached_prompt_tokens,
                 hit_rate,
+                usage.completion_tokens,
+                usage.total_tokens,
+                len(reasoning_content),
+                len(content),
+                _thinking_on,
+                _effort,
+            )
+        else:
+            self._log.info(
+                "DeepSeekClient.stream_chat done: latency=%.0f ms "
+                "reasoning_chars=%d content_chars=%d thinking=%s effort=%s",
+                latency_ms,
+                len(reasoning_content),
+                len(content),
+                _thinking_on,
+                _effort,
             )
         if not content.strip():
             self._log.warning(

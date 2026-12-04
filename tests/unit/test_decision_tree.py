@@ -9,6 +9,7 @@ from pa_agent.ai.decision_tree import (
     merge_traces,
     plain_trace_question,
     question_with_bar_basis,
+    render_binary_decision_branch_table,
     strip_question_bar_basis_suffix,
     validate_gate_result_consistency,
     validate_stage2_trace_consistency,
@@ -220,3 +221,16 @@ def test_gate_wait_prediction_passes_schema() -> None:
     import json
     result = schema_test_validator().validate("stage2", json.dumps(s2, ensure_ascii=False))
     assert isinstance(result, Ok), f"Expected Ok, got {result}"
+
+
+def test_branch_table_keeps_questions_and_is_shorter() -> None:
+    from pa_agent.config.paths import PROMPT_DIR
+
+    full = (PROMPT_DIR / "二元决策.txt").read_text(encoding="utf-8")
+    table = render_binary_decision_branch_table()
+    assert "数据是否足够？" in table
+    assert "是否能识别市场周期？" in table
+    assert "入场后逐K管理" not in table
+    assert len(table) < len(full) / 2
+    tree = load_decision_tree()
+    assert "1.1" in tree["node_index"]

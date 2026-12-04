@@ -367,7 +367,8 @@ def test_stage2_continuation_prefix_chain_reuses_stage1(assembler: PromptAssembl
     s2_user = messages[3]["content"]
     assert "阶段二任务" in s2_user
     assert "序号 | 时间" not in s2_user
-    assert "完整 K 线表与几何特征已包含在上方阶段一用户消息中" in s2_user
+    assert "上方阶段一用户消息" in s2_user
+    assert "上一条 assistant" in s2_user
 
 
 def test_stage2_prompt_includes_balanced_stance_guidance(assembler: PromptAssembler):
@@ -620,12 +621,12 @@ def test_render_kline_feature_table_limit_uses_full_window_header(
 
 
 def test_stage2_prompt_contains_prediction_instruction(assembler: PromptAssembler):
-    """Stage 2 prompt always includes next_cycle; next_bar only when enabled."""
+    """Predictions blocks only when enabled (default both off)."""
     frame = _make_frame()
     messages = assembler.build_stage2(frame, {}, [], [])
     user = messages[1]["content"]
-    assert "next_cycle_prediction" in user
-    assert "用户已关闭" in user  # next_bar disabled by default
+    assert "走势预测（用户已关闭" in user
+    assert "下一个市场周期预测任务" not in user
 
     messages_on = assembler._build_stage2_user_prompt(
         frame=frame,
@@ -633,10 +634,33 @@ def test_stage2_prompt_contains_prediction_instruction(assembler: PromptAssemble
         strategy_files=[],
         experience_entries=[],
         enable_next_bar_prediction=True,
+        enable_next_cycle_prediction=True,
     )
     assert "next_bar_prediction" in messages_on
     assert "next_cycle_prediction" in messages_on
     assert "probabilities" in messages_on
+
+
+def test_stage2_prefix_chain_omits_duplicate_stage1_json(assembler: PromptAssembler):
+    frame = _make_frame()
+    stage1_messages = assembler.build_stage1(frame)
+    stage1_json = {
+        "cycle_position": "normal_channel",
+        "direction": "bullish",
+        "gate_result": "proceed",
+    }
+    messages = assembler.build_stage2_continuation(
+        frame=frame,
+        stage1_messages=stage1_messages,
+        stage1_reply_content='{"cycle_position":"normal_channel"}',
+        stage1_json=stage1_json,
+        strategy_files=[],
+        experience_entries=[],
+        use_prefix_chain=True,
+    )
+    s2_user = messages[-1]["content"]
+    assert "## 阶段一诊断结果" not in s2_user
+    assert "上一条 assistant" in s2_user
 
 
 def test_previous_prediction_rendered_in_incremental_mode(assembler: PromptAssembler):
@@ -686,6 +710,7 @@ def test_previous_prediction_rendered_in_incremental_mode(assembler: PromptAssem
         strategy_files=["上涨通道分析识别.txt"],
         experience_entries=[],
         previous_record=previous,
+        enable_next_bar_prediction=True,
     )
 
     user = messages[-1]["content"]  # Stage 2 user prompt (last turn)
@@ -748,7 +773,34 @@ def test_unpredictable_previous_prediction_renders_note(assembler: PromptAssembl
         strategy_files=["上涨通道分析识别.txt"],
         experience_entries=[],
         previous_record=previous,
+        enable_next_bar_prediction=True,
     )
 
     user = messages[-1]["content"]  # Stage 2 user prompt (last turn)
     assert "不可预测" in user
+
+
+def test_planned_limit_hint_blocks_short_under_9_0p_cap() -> None:
+    frame = _make_frame()
+    stage1 = {
+        "cycle_position": "trending_tr",
+        "direction": "bullish",
+        "climax_risk": "warning",
+        "resistance_levels": ["2604-2606"],
+        "support_levels": [],
+    }
+    text = PromptAssembler._render_planned_limit_hint(stage1, frame)
+    assert "逆势侧盖帽" in text
+    assert "不**评估做空限价单" in text
+
+
+def test_planned_limit_hint_spike_cycle_emits_cap_only() -> None:
+    frame = _make_frame()
+    stage1 = {
+        "cycle_position": "spike",
+        "spike_stage": "active",
+        "direction": "bullish",
+    }
+    text = PromptAssembler._render_planned_limit_hint(stage1, frame)
+    assert "禁止做空侧" in text
+    assert "计划型限价提示" not in text

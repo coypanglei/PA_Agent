@@ -323,6 +323,8 @@ def simulate_trade_on_bars(
 
         fill_ts = int(bar.ts_open)
         risk = (fill_price - stop_f) if long else (stop_f - fill_price)
+        # Limit/breakout: do not allow stop/target on the same bar as the fill.
+        exit_from = i + 1 if ot in ("限价单", "突破单") else i
         if ot == "市价单":
             reward_check = (tp_f - fill_price) if long else (fill_price - tp_f)
             if risk <= 0 or reward_check <= 0:
@@ -362,7 +364,7 @@ def simulate_trade_on_bars(
 
         return _finalize_in_trade(
             forward_bars=forward_bars,
-            start_j=i,
+            start_j=exit_from,
             long=long,
             fill_price=fill_price,
             stop_f=stop_f,

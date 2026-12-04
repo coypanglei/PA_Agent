@@ -2,8 +2,11 @@ from __future__ import annotations
 
 from pa_agent.data.base import IndicatorBundle, KlineBar, KlineFrame
 from pa_agent.records.analysis_history import (
+    bump_incremental_anchor_record,
     compute_incremental_bar_delta,
     count_new_bars_since_record,
+    refresh_record_kline_snapshot,
+    resolve_incremental_analysis,
 )
 from pa_agent.records.schema import AnalysisRecord, RecordMeta
 
@@ -110,3 +113,51 @@ def test_compute_incremental_delta_two_new_bars():
     assert delta is not None
     assert delta.new_count == 2
     assert delta.new_bar_ts_opens == (3000.0, 2000.0)
+
+
+def test_resolve_incremental_analysis_uses_previous_hint():
+    previous = _record_with_latest(1000.0)
+    frame = _frame([2000.0, 1000.0, 0.0])
+    prev, inc_n, detail = resolve_incremental_analysis(
+        frame,
+        symbol="XAUUSD",
+        timeframe="1h",
+        incremental_threshold=10,
+        previous_record=previous,
+    )
+    assert prev is previous
+    assert inc_n == 1
+    assert detail and "新增1根" in detail
+
+
+def test_resolve_incremental_analysis_rejects_too_many_new_bars():
+    previous = _record_with_latest(1000.0)
+    frame = _frame([5000.0, 4000.0, 3000.0, 2000.0, 1000.0])
+    prev, inc_n, _detail = resolve_incremental_analysis(
+        frame,
+        symbol="XAUUSD",
+        timeframe="1h",
+        incremental_threshold=2,
+        previous_record=previous,
+    )
+    assert prev is None and inc_n is None
+
+
+def test_refresh_record_kline_snapshot_advances_anchor():
+    previous = _record_with_latest(1000.0)
+    frame = _frame([2000.0, 1000.0])
+    bumped = refresh_record_kline_snapshot(previous, frame)
+    delta = compute_incremental_bar_delta(frame, bumped)
+    assert delta is not None
+    assert delta.new_count == 0
+    assert bumped.kline_data[0]["ts_open"] == 2000.0
+
+
+def test_bump_incremental_anchor_record_uses_previous_hint():
+    previous = _record_with_latest(1000.0)
+    frame = _frame([2000.0, 1000.0])
+    bumped = bump_incremental_anchor_record(
+        frame, symbol="XAUUSD", timeframe="1h", previous_record=previous
+    )
+    assert bumped is not None
+    assert bumped.kline_data[0]["ts_open"] == 2000.0

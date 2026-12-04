@@ -33,6 +33,8 @@ class ExecutionPlan:
     take_profit: float
     take_profit_2: float | None = None
     decision_id: str = ""
+    lane_id: str | None = None
+    lane_label: str | None = None
 
 
 def plan_from_decision(decision: dict[str, Any], *, default_symbol: str) -> ExecutionPlan | None:
@@ -64,6 +66,8 @@ def plan_from_decision(decision: dict[str, Any], *, default_symbol: str) -> Exec
             tp2 = None
 
     did = str(decision.get("decision_id") or decision.get("signal_id") or "")
+    lane_id = str(decision.get("pa_lane") or "").strip() or None
+    lane_label = str(decision.get("pa_lane_label") or "").strip() or None
     return ExecutionPlan(
         symbol=default_symbol,
         order_type=ot,
@@ -73,4 +77,6 @@ def plan_from_decision(decision: dict[str, Any], *, default_symbol: str) -> Exec
         take_profit=tp,
         take_profit_2=tp2,
         decision_id=did,
+        lane_id=lane_id,
+        lane_label=lane_label,
     )

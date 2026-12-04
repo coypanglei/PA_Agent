@@ -69,6 +69,8 @@ def reason_code_from_message(message: str) -> str:
             return "gate_unknown_direction"
         if "invalid entry" in low:
             return "gate_invalid_prices"
+        if "stop risk" in low and "below minimum" in low:
+            return "gate_stop_too_tight"
         if "ok exec_entry" in low:
             return "gate_ok"
         return "gate_other"
@@ -95,6 +97,49 @@ def _sidecar_path(record_id: str) -> Path:
     MT5_AUDIT_DIR.mkdir(parents=True, exist_ok=True)
     safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in record_id)
     return MT5_AUDIT_DIR / f"{safe}.json"
+
+
+def load_execution_sidecar(record_id: str) -> dict[str, Any]:
+    """Public read of per-decision MT5 audit sidecar (records/mt5_audit/)."""
+    return _load_sidecar(record_id)
+
+
+def plan_never_resting_on_broker(record_id: str) -> tuple[bool, str]:
+    """True when inbox was tradable but serve never placed a successful order."""
+    doc = _load_sidecar(record_id)
+    events: list[dict[str, Any]] = list(doc.get("events") or [])
+    inbox_tradable = False
+    executed_ok = False
+    last_gate_reason = ""
+    for ev in events:
+        et = str(ev.get("event") or "")
+        if et == "inbox_written":
+            intent = ev.get("decision_intent") or {}
+            if intent.get("order_type") in ("限价单", "突破单", "市价单"):
+                inbox_tradable = True
+        if et == "inbox_execute" and ev.get("ok") is True:
+            executed_ok = True
+        if et in ("gate_reject", "inbox_execute_fail") and ev.get("ok") is False:
+            gate = ev.get("gate") or {}
+            if gate.get("allowed") is False or et == "gate_reject":
+                code = str(ev.get("reason_code") or "").strip()
+                last_gate_reason = code or reason_code_from_message(str(ev.get("message") or ""))
+    if executed_ok:
+        return False, ""
+    latest_ex = (doc.get("latest") or {}).get("execute") or {}
+    if latest_ex.get("ok") is False:
+        code = str(latest_ex.get("reason_code") or "").strip()
+        if code.startswith("gate_") or code in ("gate_reject",):
+            last_gate_reason = last_gate_reason or code
+            inbox_tradable = True
+    if inbox_tradable and last_gate_reason:
+        label = last_gate_reason.replace("gate_", "")
+        return (
+            True,
+            f"上一轮限价/突破方案未挂上 MT5（闸门：{label}），视为未成交计划失效，"
+            "须按本轮重估，不得写「仍等待上一轮限价」。",
+        )
+    return False, ""
 
 
 def _load_sidecar(record_id: str) -> dict[str, Any]:
@@ -129,6 +174,12 @@ def append_event(payload: dict[str, Any]) -> None:
     line = json.dumps(row, ensure_ascii=False)
     with MT5_EXECUTION_LOG_PATH.open("a", encoding="utf-8") as f:
         f.write(line + "\n")
+    try:
+        from pa_agent.mt5_bridge.execution_store import insert_execution_event
+
+        insert_execution_event(row)
+    except Exception:
+        pass
 
 
 def _merge_sidecar_event(record_id: str, event: dict[str, Any], *, latest_key: str | None) -> None:
@@ -352,6 +403,53 @@ def log_cancel_pending(
     append_event(row)
 
 
+def log_trail_sl_eval(
+    plan_id: str,
+    *,
+    symbol: str,
+    phase: str,
+    bar_time: int,
+    current_sl: float,
+    floor_sl: float,
+    proposed_sl: float | None,
+    profit_r: float | None,
+    atr_mult: float,
+    tier_lo: float | None,
+    outcome: str,
+    ticket: int | None = None,
+    ok: bool | None = None,
+    trail_detail: dict[str, Any] | None = None,
+) -> None:
+    """One row per 15m bar evaluated (for optimize trail tiers / ATR mult)."""
+    if ok is None:
+        ok = outcome == "applied"
+    row: dict[str, Any] = {
+        "event": "trail_sl_eval",
+        "record_id": plan_id,
+        "plan_id": plan_id,
+        "symbol": symbol,
+        "ok": ok,
+        "reason_code": outcome,
+        "message": (
+            f"plan {plan_id}: {phase} bar={bar_time} outcome={outcome} "
+            f"sl={current_sl}->{proposed_sl or current_sl}"
+        ),
+        "phase": phase,
+        "bar_time": bar_time,
+        "current_sl": current_sl,
+        "floor_sl": floor_sl,
+        "proposed_sl": proposed_sl,
+        "profit_r": profit_r,
+        "atr_mult": atr_mult,
+        "tier_lo_r": tier_lo,
+        "outcome": outcome,
+        "ticket": ticket,
+    }
+    if trail_detail:
+        row["trail_detail"] = trail_detail
+    append_event(row)
+
+
 def log_plan_management(
     plan_id: str,
     message: str,
@@ -386,6 +484,36 @@ def log_plan_management(
     append_event(row)
     if plan_id:
         _merge_sidecar_event(plan_id, row, latest_key=None)
+
+
+def log_plan_outcome(
+    plan_id: str,
+    *,
+    symbol: str,
+    lane_id: str | None,
+    magic: int,
+    outcome: dict[str, Any],
+) -> None:
+    """One row per finished plan: fill, exit, net PnL, R, exit reason (from MT5 deal history).
+
+    ``outcome["status"] == "never_filled"`` marks a pending that disappeared without a fill,
+    which ``plan_closed`` alone cannot distinguish from a real exit.
+    """
+    row = {
+        "event": "plan_outcome",
+        "record_id": plan_id,
+        "plan_id": plan_id,
+        "symbol": symbol,
+        "lane_id": lane_id,
+        "magic": magic,
+        "ok": True,
+        "reason_code": "plan_outcome",
+        "message": f"plan {plan_id}: outcome {outcome.get('status')} net={outcome.get('net')}",
+        "outcome": outcome,
+    }
+    append_event(row)
+    if plan_id:
+        _merge_sidecar_event(plan_id, row, latest_key="outcome")
 
 
 def parse_plan_message(message: str) -> tuple[str | None, str]:

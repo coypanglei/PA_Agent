@@ -378,6 +378,10 @@ class MainWindow(QMainWindow):
         _general_action.triggered.connect(self._open_general_settings_dialog)
         menu_bar.addAction(_general_action)
 
+        _backtest_action = QAction("回测", self)
+        _backtest_action.triggered.connect(self._open_backtest_desk)
+        menu_bar.addAction(_backtest_action)
+
         # 4. 演示模式 — 保留下拉菜单
         demo_menu = menu_bar.addMenu("演示模式")
         self._demo_manual_action = QAction("手动选择记录…", self)
@@ -2880,10 +2884,8 @@ class MainWindow(QMainWindow):
         self._decision_panel.clear()
         self._future_trend_panel.clear()
 
-        from pa_agent.ai.prompt_assembler import stage1_prompt_txt_files
-
         self._prompt_files_panel.clear()
-        self._prompt_files_panel.set_stage1_files(stage1_prompt_txt_files())
+        self._prompt_files_panel.set_stage1_files(self._stage1_listed_txt_files())
         self._prompt_files_panel.set_extras(stage1_builtin=True)
 
         self._demo_replayer = DemoReplayer(record, parent=self)
@@ -3380,10 +3382,8 @@ class MainWindow(QMainWindow):
 
         pf = getattr(self, "_prompt_files_panel", None)
         if pf is not None:
-            from pa_agent.ai.prompt_assembler import stage1_prompt_txt_files
-
             pf.clear()
-            pf.set_stage1_files(stage1_prompt_txt_files())
+            pf.set_stage1_files(self._stage1_listed_txt_files())
             pf.set_extras(stage1_builtin=True)
 
     def _find_incremental_base_record(
@@ -3476,6 +3476,15 @@ class MainWindow(QMainWindow):
             logger.warning("Incremental unavailable reason lookup failed: %s", exc)
         return "无法强制增量分析：未找到可用的上一轮记录。"
 
+    def _stage1_listed_txt_files(self) -> list[str]:
+        from pa_agent.ai.prompt_assembler import stage1_prompt_txt_files
+
+        prompt_cfg = getattr(self._ctx.settings, "prompt", None) if self._ctx.settings else None
+        return stage1_prompt_txt_files(
+            use_diagnosis_card=bool(getattr(prompt_cfg, "stage1_use_diagnosis_card", True)),
+            use_branch_table=bool(getattr(prompt_cfg, "use_binary_decision_card", True)),
+        )
+
     def _on_stage2_files_ready(self, strategy_files: list) -> None:
         """Update 调试 tab when Stage 2 strategy .txt list is known."""
         pf = getattr(self, "_prompt_files_panel", None)
@@ -3483,7 +3492,17 @@ class MainWindow(QMainWindow):
             return
         from pa_agent.ai.prompt_assembler import stage2_prompt_txt_files
 
-        pf.set_stage2_files(stage2_prompt_txt_files(strategy_files))
+        prompt_cfg = getattr(self._ctx.settings, "prompt", None) if self._ctx.settings else None
+        pf.set_stage2_files(
+            stage2_prompt_txt_files(
+                strategy_files,
+                use_formula_card=bool(getattr(prompt_cfg, "stage2_use_formula_card", True)),
+                load_full_strategy_library=bool(
+                    getattr(prompt_cfg, "stage2_load_full_strategy_library", False)
+                ),
+                use_branch_table=bool(getattr(prompt_cfg, "use_binary_decision_card", True)),
+            )
+        )
         pf.set_extras(stage1_builtin=True, stage2_builtin=True)
 
     def _current_stage1_diagnosis(self) -> dict:
@@ -3924,16 +3943,21 @@ class MainWindow(QMainWindow):
 
         pf = getattr(self, "_prompt_files_panel", None)
         if pf is not None:
-            from pa_agent.ai.prompt_assembler import (
-                stage1_prompt_txt_files,
-                stage2_prompt_txt_files,
-            )
+            from pa_agent.ai.prompt_assembler import stage2_prompt_txt_files
 
             strategy = getattr(record, "strategy_files_used", None) or []
             experience = getattr(record, "experience_loaded", None) or []
+            prompt_cfg = getattr(self._ctx.settings, "prompt", None) if self._ctx.settings else None
             pf.set_latest_run(
-                stage1_prompt_txt_files(),
-                stage2_prompt_txt_files(strategy),
+                self._stage1_listed_txt_files(),
+                stage2_prompt_txt_files(
+                    strategy,
+                    use_formula_card=bool(getattr(prompt_cfg, "stage2_use_formula_card", True)),
+                    load_full_strategy_library=bool(
+                        getattr(prompt_cfg, "stage2_load_full_strategy_library", False)
+                    ),
+                    use_branch_table=bool(getattr(prompt_cfg, "use_binary_decision_card", True)),
+                ),
                 experience_count=len(experience),
             )
 
@@ -4339,6 +4363,12 @@ class MainWindow(QMainWindow):
             self._stop_refresh_loop()
         except RuntimeError as exc:
             logger.debug("Shutdown cleanup skipped: %s", exc)
+        try:
+            from pa_agent.mt5_bridge.serve_supervisor import stop_mt5_serve
+
+            stop_mt5_serve()
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("MT5 serve shutdown skipped: %s", exc)
         super().closeEvent(event)
 
     def showEvent(self, event: QShowEvent | None) -> None:
@@ -4432,6 +4462,23 @@ class MainWindow(QMainWindow):
 
         dlg = FeishuSettingsDialog(settings=settings, parent=self)
         dlg.exec()
+
+    def _open_backtest_desk(self) -> None:
+        """Start the local backtest page and open it in the browser."""
+        import subprocess
+        import webbrowser
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[2]
+        script = root / "tools" / "backtest_desk.py"
+        url = "http://127.0.0.1:8765/"
+        subprocess.Popen(
+            [sys.executable, str(script), "--no-open"],
+            cwd=str(root),
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        QTimer.singleShot(800, lambda: webbrowser.open(url))
+        self._status_bar.showMessage("回测页面已打开")
 
     def _open_general_settings_dialog(self) -> None:
         """打开通用设置对话框."""

@@ -802,10 +802,25 @@ direction=neutral：宽通道内默认 wait，除非 §9.0P 仅有**单侧**顺�
   - §2.4 答案为「否」（非 Always In）→ §9.0P 默认 **wait**；仅 §9.0=是 且有合格信号棒时可下单。
 - **direction=neutral 时**：§9.0P 默认 **wait**；禁止双边边界限价。
 
+**§9.0P 逆势侧盖帽（硬规则，优先级高于 AIS/AIL 边界限价）：**
+
+裁定优先级：**对向尖峰进行中 / climax 禁逆势侧 > §3.2 尖峰只顺势 > §2.4 AIL/AIS > 本节以下条款 > 趋势日反弹叙事**。
+
+禁止 **做空侧** §9.0P（含 AIS「反弹阻力做空」、阻力限价、连续下移空 entry）当 **任一** 成立：
+1. `cycle_position=spike` 且 `spike_stage` 为 **active** 或 **null**（未明确 ending/transitioning 视为尖峰仍进行中）；或程序/阶段一认定近端 **上涨尖峰** 仍可路由（见市场诊断状态1）。
+2. **§3.2 答「是」**（尖峰仍进行中）且为 **上涨尖峰** → 只做多，禁止一切做空三价（与 §3.2 一致）。
+3. `climax_risk=warning` 或 `triggered`，且近端为 **多头强趋势棒序列**（含 `direction=bullish`、或近端 bull spike、或 K1–K8 连续同向大阳线未出现合格衰竭收盘）。
+4. `market_phase=transitioning` 且 `transition_risk=high` → 做空侧 §9.0P 默认 **wait**（仅 watch_points）。
+5. 阶段一 `trend_context` 标注 **近端上涨尖峰 / 新旧趋势冲突** 且交易主方向尚未确认转熊 → 暂停 AIS 反弹空。
+
+禁止 **做多侧** §9.0P（对称）当 **任一** 成立：对向 **下跌尖峰** 仍 active、§3.2 下跌尖峰进行中、climax 后近端空头强趋势棒、`transition_risk=high` 下做多侧边界限价。
+
+**AIS 反弹做空重新开放**（须 **全部** 满足）：`direction=bearish` 或 §2.4=AIS；上述盖帽 **均不触发**；`spike_stage` 为 **ending/transitioning** 或 `cycle_position` 非 spike；反弹是 **回撤至阻力/上边界**（非正在延伸的多头尖峰腿）；若有做空限价，**禁止**在 **3 根**已收盘 K 线内无新失效证据而 **连续下移** entry（须 wait 或「连续性覆盖」+ 收盘失效证据，且 **不得** 用覆盖规避本条盖帽）。
+
 **§9.0P 方案连续性（强制，配合程序「上一轮方案」块）：**
 - 若程序标注上一轮方案**未失效**：默认 `order_type=不下单`、`terminal.outcome=wait`，在 watch_points 说明仍等待上一轮触发。
 - **同结构位反手冷却**：若新 entry 与上一轮 entry 相差≤3跳，在 **3 根**已收盘 K 线内**禁止反向**新方案；仅当 K1 **收盘**触及/突破上一轮止损或 `invalidation_condition` 结构位（程序标注「已失效」）后才可反手。
-- 覆盖连续性规则时，须在 `decision.reasoning` **首句**写明「连续性覆盖」及 K 线收盘证据。
+- 覆盖连续性规则时，须在 `decision.reasoning` **首句**写明「连续性覆盖」及 K 线收盘证据；**不得**用「连续性覆盖」规避 **§9.0P 逆势侧盖帽**。
 
 **§10 定价顺序（计划型限价推荐）：**
 1. 定 **entry**（结构位/边界/回撤位）

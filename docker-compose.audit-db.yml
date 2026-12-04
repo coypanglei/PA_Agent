@@ -1,0 +1,21 @@
+# Local PA execution audit DB (settings.json audit_postgres_dsn default).
+#   docker compose -f docker-compose.audit-db.yml up -d
+services:
+  pa-audit-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: pa_agent
+    ports:
+      - "5432:5432"
+    volumes:
+      - pa_audit_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pa_agent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pa_audit_pgdata:

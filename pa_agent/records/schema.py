@@ -37,10 +37,12 @@ class AnalysisRecord(BaseModel):
     stage2_messages: list[dict]
     stage2_response: Optional[dict]
     stage2_decision: Optional[dict]
+    program_market_state: Optional[dict] = None
     strategy_files_used: list[str]
     experience_loaded: list[dict]
     exception: Optional[dict]           # If error occurred: category + debug info
     usage_total: dict                   # Cumulative usage for audit
+    shadow_scenarios: list[dict] = []   # Paper lanes (alternate MarketState + stage2)
 
 
 class FollowupTurn(BaseModel):

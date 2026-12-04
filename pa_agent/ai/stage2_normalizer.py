@@ -961,6 +961,7 @@ def _coerce_decision_when_trade_metrics_fail(
     decision_stance: str | None = None,
     kline_frame: Any = None,
     risk_settings: Any = None,
+    stage1_json: dict[str, Any] | None = None,
 ) -> bool:
     """After breakout entry snap, reject orders that still fail RR / trader equation."""
     decision = out.get("decision")
@@ -985,6 +986,7 @@ def _coerce_decision_when_trade_metrics_fail(
         if isinstance(out.get("bar_analysis"), dict)
         else None,
         risk_settings=risk_settings,
+        stage1_json=stage1_json,
     )
     if not metric_errors:
         return False
@@ -1457,6 +1459,7 @@ def ensure_stage2_predictions(
     *,
     stage1_json: dict[str, Any] | None = None,
     skip_next_bar: bool = False,
+    skip_next_cycle: bool = False,
 ) -> bool:
     """Inject next_bar/next_cycle prediction stubs when the model omitted them.
 
@@ -1466,7 +1469,9 @@ def ensure_stage2_predictions(
         When True, skip injecting ``next_bar_prediction`` (UI replay path when
         the user disabled the feature).  Schema validation always injects via
         ``skip_next_bar=False``; orchestrator strips the field before save when
-        disabled.  ``next_cycle_prediction`` is always injected when missing.
+        disabled.
+    skip_next_cycle:
+        Same for ``next_cycle_prediction`` when the user disabled the feature.
     """
     changed = False
     diag = out.get("diagnosis_summary") if isinstance(out.get("diagnosis_summary"), dict) else {}
@@ -1492,7 +1497,7 @@ def ensure_stage2_predictions(
         }
         changed = True
 
-    if not isinstance(out.get("next_cycle_prediction"), dict):
+    if not skip_next_cycle and not isinstance(out.get("next_cycle_prediction"), dict):
         c_probs = _default_cycle_probs(cycle)
         dom_c = max(c_probs, key=c_probs.get)  # type: ignore[arg-type]
         out["next_cycle_prediction"] = {
@@ -1615,6 +1620,8 @@ def normalize_stage2(
     previous_record: Any | None = None,
     structure_flip_cooldown_bars: int = 3,
     risk_settings: Any = None,
+    htf_frame: Any = None,
+    market_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return a copy of *obj* with decision_trace quirks corrected."""
     out = copy.deepcopy(obj)
@@ -1649,8 +1656,24 @@ def normalize_stage2(
             decision.get("entry_basis_bar"),
         )
     if isinstance(decision, dict) and out.get("analysis_contract") != "glm_flash_lite":
-        from pa_agent.util.trade_metrics import adjust_decision_stop_for_tp1_rr_cap
+        from pa_agent.util.trade_metrics import (
+            adjust_decision_stop_for_min_risk,
+            adjust_decision_stop_for_tp1_rr_cap,
+            adjust_decision_tp1_for_min_rr,
+        )
 
+        if adjust_decision_stop_for_min_risk(
+            decision, kline_frame=kline_frame, risk_settings=risk_settings
+        ):
+            logger.debug("stop_loss widened to satisfy execution gate min stop risk")
+        if adjust_decision_tp1_for_min_rr(
+            decision,
+            kline_frame=kline_frame,
+            stage1_json=stage1_json,
+            risk_settings=risk_settings,
+            decision_stance=decision_stance,
+        ):
+            logger.debug("take_profit_price raised to meet min_rr after stop widen")
         if adjust_decision_stop_for_tp1_rr_cap(
             decision, kline_frame=kline_frame, risk_settings=risk_settings
         ):
@@ -1667,6 +1690,7 @@ def normalize_stage2(
         decision_stance=decision_stance,
         kline_frame=kline_frame,
         risk_settings=risk_settings,
+        stage1_json=stage1_json,
     )
 
     # ── DecisionNodeEngine: fill §9.1/§9.2/§9.3/§9.5/§11 ─────────────────────
@@ -1841,6 +1865,24 @@ def normalize_stage2(
             out = apply_continuity_guard(out, ctx)
         except Exception as exc:  # noqa: BLE001
             logger.warning("apply_continuity_guard failed: %s", exc)
+
+    if (
+        kline_frame is not None
+        and stage1_json
+        and isinstance(stage1_json, dict)
+    ):
+        try:
+            from pa_agent.ai.cap_9_0p import apply_9_0p_cap_guard
+
+            out = apply_9_0p_cap_guard(
+                out,
+                stage1_json=stage1_json,
+                kline_frame=kline_frame,
+                htf_frame=htf_frame,
+                market_state=market_state,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("apply_9_0p_cap_guard failed: %s", exc)
 
     if _coerce_when_k1_invalidates_stop(out, kline_frame=kline_frame):
         logger.debug("Coerced decision to 不下单 (K1 already through stop)")

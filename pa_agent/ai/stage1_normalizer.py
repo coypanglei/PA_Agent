@@ -94,6 +94,36 @@ _TRANSITION_RISK_ALIASES: dict[str, str] = {
     "mid": "medium",
 }
 
+_VALID_TRANSITION_RISK = frozenset({"high", "medium", "low"})
+
+_SPIKE_STAGE_ALIASES: dict[str, str] = {
+    "active": "active",
+    "ending": "ending",
+    "transitioning": "transitioning",
+    # English aliases models often emit (not in JSON Schema enum)
+    "late": "ending",
+    "mature": "ending",
+    "exhausted": "ending",
+    "exhausting": "ending",
+    "pullback": "ending",
+    "early": "active",
+    "initial": "active",
+    "developing": "active",
+    "延续中": "active",
+    "延续": "active",
+    "进行中": "active",
+    "衰竭": "ending",
+    "结束": "ending",
+    "尾声": "ending",
+    "末端": "ending",
+    "成熟": "ending",
+    "过渡": "transitioning",
+    "转换": "transitioning",
+    "转换中": "transitioning",
+}
+
+_VALID_SPIKE_STAGE = frozenset({"active", "ending", "transitioning"})
+
 
 _CONTEXT_EFFECT_ALIASES: dict[str, str] = {
     "strengthen_bull": "strengthens_bull",
@@ -416,16 +446,111 @@ def _normalize_signal_bar_quality(out: dict[str, Any]) -> None:
         logger.debug("Mapped signal_bar.quality %r -> %s", quality, normalized)
 
 
+def _coerce_transition_risk(text: str) -> str | None:
+    """Map free text / Chinese explanations to high | medium | low."""
+    raw = text.strip()
+    if not raw:
+        return None
+    key = raw.lower()
+    if key in _VALID_TRANSITION_RISK:
+        return key
+    alias = _TRANSITION_RISK_ALIASES.get(key)
+    if alias:
+        return alias
+
+    prefix = re.match(r"^\s*(高|中|低)\s*[：:]", raw)
+    if prefix:
+        return {"高": "high", "中": "medium", "低": "low"}[prefix.group(1)]
+
+    for label, mapped in (("偏高", "high"), ("较高", "high"), ("中等", "medium"), ("偏低", "low"), ("较低", "low")):
+        if raw.startswith(label) and (len(raw) == len(label) or raw[len(label)] in "：:、，,。 "):
+            return mapped
+
+    if len(raw) <= 8:
+        return None
+
+    if re.search(r"高风险|风险偏高|风险较高|transition_risk\s*=\s*high", raw, re.IGNORECASE):
+        return "high"
+    if re.search(r"低风险|风险偏低|风险较低|transition_risk\s*=\s*low", raw, re.IGNORECASE):
+        return "low"
+    # Long prose without an explicit level: default medium; detail hoisted to risk_warning.
+    return "medium"
+
+
+def _hoist_transition_risk_prose(out: dict[str, Any], original: str, coerced: str) -> None:
+    if original.strip().lower() in _VALID_TRANSITION_RISK or original.strip().lower() == coerced:
+        return
+    note = f"[transition_risk说明] {original}"
+    existing = out.get("risk_warning")
+    if isinstance(existing, str) and original in existing:
+        return
+    if isinstance(existing, str) and existing.strip():
+        out["risk_warning"] = f"{existing.strip()} {note}"
+    else:
+        out["risk_warning"] = note
+
+
 def _normalize_transition_risk(out: dict[str, Any]) -> None:
     """Normalize transition_risk to valid enum values."""
     risk = out.get("transition_risk")
     if not isinstance(risk, str):
         return
-    key = risk.strip().lower()
-    normalized = _TRANSITION_RISK_ALIASES.get(key)
-    if normalized and normalized != risk:
-        out["transition_risk"] = normalized
-        logger.debug("Mapped transition_risk %r -> %s", risk, normalized)
+    coerced = _coerce_transition_risk(risk)
+    if coerced and coerced != risk:
+        _hoist_transition_risk_prose(out, risk, coerced)
+        out["transition_risk"] = coerced
+        logger.debug("Mapped transition_risk %r -> %s", risk, coerced)
+
+
+def _coerce_spike_stage(text: str) -> str | None:
+    raw = text.strip()
+    if not raw:
+        return None
+    low = raw.lower()
+    if low in _VALID_SPIKE_STAGE:
+        return low
+    mapped = _SPIKE_STAGE_ALIASES.get(raw) or _SPIKE_STAGE_ALIASES.get(low)
+    if mapped:
+        return mapped
+    if "延续" in raw or "进行" in raw:
+        return "active"
+    if (
+        "衰竭" in raw
+        or "结束" in raw
+        or "尾声" in raw
+        or "末端" in raw
+        or "成熟" in raw
+    ):
+        return "ending"
+    if "过渡" in raw or "转换" in raw:
+        return "transitioning"
+    if any(k in low for k in ("late", "mature", "exhaust", "pullback", "climax")):
+        return "ending"
+    if any(k in low for k in ("early", "initial", "develop", "start")):
+        return "active"
+    return None
+
+
+def _normalize_spike_stage(out: dict[str, Any]) -> None:
+    val = out.get("spike_stage")
+    if val is None or not isinstance(val, str):
+        return
+    coerced = _coerce_spike_stage(val)
+    if coerced:
+        if coerced != val:
+            out["spike_stage"] = coerced
+            logger.debug("Mapped spike_stage %r -> %s", val, coerced)
+        return
+    cp = str(out.get("cycle_position") or "").strip().lower()
+    if cp != "spike":
+        out["spike_stage"] = None
+        logger.debug("Cleared unrecognized spike_stage %r (cycle=%s)", val, cp)
+        return
+    out["spike_stage"] = "ending"
+    logger.info(
+        "Mapped unrecognized spike_stage %r -> ending (cycle_position=spike)",
+        val,
+    )
 
 
 def _summary_bar_seq(bar_label: object) -> int | None:
@@ -725,6 +850,7 @@ def normalize_stage1(
     _normalize_bar_types(out)
     _normalize_signal_bar_object(out)
     _normalize_signal_bar_quality(out)
+    _normalize_spike_stage(out)
     _normalize_transition_risk(out)
     _pad_bar_by_bar_summary_to_minimum(out, kline_frame=kline_frame)
     _fill_incremental_delta(

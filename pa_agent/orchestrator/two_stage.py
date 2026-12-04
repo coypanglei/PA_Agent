@@ -268,10 +268,12 @@ def _build_empty_record(
         stage2_messages=[],
         stage2_response=None,
         stage2_decision=None,
+        program_market_state=None,
         strategy_files_used=[],
         experience_loaded=[],
         exception=None,
         usage_total={},
+        shadow_scenarios=[],
     )
 
 
@@ -464,6 +466,34 @@ class TwoStageOrchestrator:
         # ── Step 2.5: Preflight data gate (before Stage1Started) ─────────────
         from pa_agent.ai.decision_nodes import check_preflight_data
         pf = check_preflight_data(frame)
+        htf_frame = None
+        if self._settings is not None and getattr(
+            self._settings.general, "htf_filter_enabled", False
+        ):
+            try:
+                from pa_agent.data.htf_frame import fetch_filter_frame
+
+                htf_frame = fetch_filter_frame(
+                    self._settings,
+                    symbol=frame.symbol,
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("HTF filter frame skipped: %s", exc)
+
+        if self._settings is not None and getattr(
+            getattr(self._settings, "market_data", None), "enabled", False
+        ):
+            try:
+                from pa_agent.data.market_store import (
+                    upsert_bar_features_from_frame,
+                    upsert_bars_from_frame,
+                )
+
+                upsert_bars_from_frame(frame, settings=self._settings)
+                upsert_bar_features_from_frame(frame, settings=self._settings)
+            except Exception as exc:  # noqa: BLE001
+                logger.debug("market_store upsert at submit: %s", exc)
+
         if not pf.ok:
             record = record.model_copy(update={
                 "exception": {
@@ -492,13 +522,36 @@ class TwoStageOrchestrator:
             from pa_agent.ai.glm_flash_lite import build_messages
             messages_s1 = build_messages(frame, "stage1")
         elif previous_record is not None and incremental_new_bar_count is not None:
-            messages_s1 = self._assembler.build_incremental_stage1(
-                frame,
-                previous_record,
-                incremental_new_bar_count,
-                analysis_mode=analysis_mode,
-                provider_settings=getattr(self._settings, "provider", None),
-            )
+            stage1_mode = "continuation"
+            if self._settings is not None:
+                stage1_mode = str(
+                    getattr(self._settings.prompt, "stage1_mode", "continuation") or "continuation"
+                )
+            if stage1_mode == "delta":
+                _prov = getattr(self._settings, "provider", None)
+                _gen = getattr(self._settings, "general", None)
+                messages_s1 = self._assembler.build_stage1_delta(
+                    frame,
+                    previous_record,
+                    incremental_new_bar_count,
+                    analysis_mode=analysis_mode,
+                    provider_settings=_prov,
+                    context_window=int(getattr(_prov, "context_window", 128_000) or 128_000),
+                    context_warn_pct=float(
+                        getattr(_gen, "context_warning_threshold_pct", 100)
+                    ),
+                    max_chain_messages=int(
+                        getattr(self._settings.prompt, "stage1_delta_max_chain_messages", 0) or 0
+                    ),
+                )
+            else:
+                messages_s1 = self._assembler.build_incremental_stage1(
+                    frame,
+                    previous_record,
+                    incremental_new_bar_count,
+                    analysis_mode=analysis_mode,
+                    provider_settings=getattr(self._settings, "provider", None),
+                )
         else:
             messages_s1 = self._assembler.build_stage1(frame, analysis_mode=analysis_mode)
 
@@ -868,6 +921,32 @@ class TwoStageOrchestrator:
         if on_stage2_files is not None:
             on_stage2_files(list(strategy_files))
 
+        program_market_state: dict | None = None
+        try:
+            from pa_agent.ai.market_state import compute_market_state_v1
+
+            program_market_state = compute_market_state_v1(
+                stage1_json,
+                frame,
+                htf_frame=htf_frame,
+            ).to_dict()
+            logger.info(
+                "MarketStateV1 allowed=%s short_cap=%s long_cap=%s divergence=%s json_chars=%s",
+                program_market_state.get("allowed_order_sides"),
+                bool(program_market_state.get("short_cap_reason")),
+                bool(program_market_state.get("long_cap_reason")),
+                program_market_state.get("cycle_position_divergence"),
+                len(
+                    __import__("json").dumps(
+                        program_market_state,
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    )
+                ),
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("MarketStateV1 compute failed: %s", exc)
+
         gate_result = str(stage1_json.get("gate_result", "proceed")).lower()
         if gate_result in ("wait", "unknown"):
             from pa_agent.ai.decision_tree import build_stage2_gate_wait_response
@@ -906,8 +985,12 @@ class TwoStageOrchestrator:
             return record
 
         # ── Step 14: Build Stage 2 messages ───────────────────────────────────
+        _general = getattr(self._settings, "general", None)
         _enable_next_bar = bool(
-            getattr(getattr(self._settings, "general", None), "enable_next_bar_prediction", False)
+            getattr(_general, "enable_next_bar_prediction", False)
+        )
+        _enable_next_cycle = bool(
+            getattr(_general, "enable_next_cycle_prediction", False)
         )
         _flip_cooldown = int(
             getattr(
@@ -921,6 +1004,42 @@ class TwoStageOrchestrator:
             from pa_agent.ai.glm_flash_lite import build_messages
             messages_s2 = build_messages(frame, "stage2")
         else:
+            from pa_agent.ai.deepseek_client import supports_kv_prefix_chain
+            from pa_agent.ai.prompt_budget import stage2_prefix_chain_within_budget
+
+            _provider = getattr(self._settings, "provider", None)
+            use_prefix_chain = supports_kv_prefix_chain(_provider)
+            if use_prefix_chain and messages_s1:
+                _preview_s2_user = self._assembler._build_stage2_user_prompt(
+                    frame=frame,
+                    stage1_json=stage1_json,
+                    strategy_files=strategy_files,
+                    experience_entries=experience_entries,
+                    decision_stance=record.meta.decision_stance,
+                    previous_record=previous_record,
+                    enable_next_bar_prediction=_enable_next_bar,
+                    enable_next_cycle_prediction=_enable_next_cycle,
+                    omit_kline_block=True,
+                    structure_flip_cooldown_bars=_flip_cooldown,
+                    mt5_execution_settings=getattr(self._settings, "mt5_execution", None),
+                    htf_frame=htf_frame,
+                    program_market_state=program_market_state,
+                )
+                _ctx_win = int(getattr(_provider, "context_window", 128_000) or 128_000)
+                _warn_pct = float(getattr(_general, "context_warning_threshold_pct", 100))
+                if not stage2_prefix_chain_within_budget(
+                    stage1_messages=messages_s1,
+                    stage2_user_content=_preview_s2_user,
+                    context_window=_ctx_win,
+                    warn_pct=_warn_pct,
+                ):
+                    use_prefix_chain = False
+                    logger.info(
+                        "Stage2 接近上下文上限 (window=%s warn_pct=%s)，"
+                        "阶段二改用独立新对话（不复用阶段一前缀）",
+                        _ctx_win,
+                        _warn_pct,
+                    )
             messages_s2 = self._assembler.build_stage2_continuation(
                 frame=frame,
                 stage1_messages=messages_s1,
@@ -931,10 +1050,25 @@ class TwoStageOrchestrator:
                 decision_stance=record.meta.decision_stance,
                 previous_record=previous_record,
                 enable_next_bar_prediction=_enable_next_bar,
-                provider_settings=getattr(self._settings, "provider", None),
+                enable_next_cycle_prediction=_enable_next_cycle,
+                provider_settings=_provider,
+                use_prefix_chain=use_prefix_chain,
                 structure_flip_cooldown_bars=_flip_cooldown,
                 mt5_execution_settings=getattr(self._settings, "mt5_execution", None),
+                htf_frame=htf_frame,
+                program_market_state=program_market_state,
             )
+            try:
+                s2_user = next(
+                    (m.get("content", "") for m in reversed(messages_s2) if m.get("role") == "user"),
+                    "",
+                )
+                logger.info(
+                    "Stage2 user prompt chars=%s (MarketStateV1 dedupe active)",
+                    len(s2_user),
+                )
+            except Exception:  # noqa: BLE001
+                pass
 
         # ── Step 15: Call AI for Stage 2 ──────────────────────────────────────
         logger.debug("\n" + "="*80)
@@ -980,6 +1114,8 @@ class TwoStageOrchestrator:
             "skip_next_bar": not _enable_next_bar,
             "previous_record": previous_record,
             "structure_flip_cooldown_bars": _flip_cooldown,
+            "htf_frame": htf_frame,
+            "market_state": program_market_state,
         }
 
         def _s2_validation_settings() -> Any:
@@ -1270,9 +1406,31 @@ class TwoStageOrchestrator:
         # Validation passed
         assert isinstance(result_s2, Ok)
         stage2_json: dict = result_s2.obj
-        if not _enable_next_bar and isinstance(stage2_json, dict):
+        if isinstance(stage2_json, dict) and (
+            not _enable_next_bar or not _enable_next_cycle
+        ):
             stage2_json = copy.deepcopy(stage2_json)
-            stage2_json.pop("next_bar_prediction", None)
+            if not _enable_next_bar:
+                stage2_json.pop("next_bar_prediction", None)
+            if not _enable_next_cycle:
+                stage2_json.pop("next_cycle_prediction", None)
+
+        # Strict entry rules: production path only when dry_run (or mode allows).
+        # Live production is left unchanged; paper shadow lane is handled in
+        # pa_agent.shadow.lanes.
+        try:
+            from pa_agent.strict_entry import apply_strict_entry_if_enabled
+
+            if isinstance(stage2_json, dict):
+                stage2_json = apply_strict_entry_if_enabled(
+                    stage2_json,
+                    stage1_json,
+                    settings=self._settings,
+                    lane_id="production",
+                    kline_frame=frame,
+                )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("strict entry production hook skipped: %s", exc)
 
         # ── Step 19: Stage 2 done ─────────────────────────────────────────────
         on_event(OrchestratorEvent.Stage2Done)
@@ -1323,6 +1481,7 @@ class TwoStageOrchestrator:
                 "stage2_messages": messages_s2,
                 "stage2_response": reply_s2.raw,
                 "stage2_decision": stage2_json,
+                "program_market_state": program_market_state,
                 "strategy_files_used": strategy_files,
                 "experience_loaded": [
                     e.model_dump() if hasattr(e, "model_dump") else dict(e)
@@ -1333,11 +1492,64 @@ class TwoStageOrchestrator:
             }
         )
 
+        # ── Step 21: Shadow lanes (paper only; never MT5 inbox) ───────────────
+        shadow_scenarios: list[dict[str, Any]] = []
+        if program_market_state is not None:
+            try:
+                from pa_agent.shadow.lanes import run_shadow_scenarios
+
+                shadow_scenarios = run_shadow_scenarios(
+                    self,
+                    frame=frame,
+                    htf_frame=htf_frame,
+                    stage1_json=stage1_json,
+                    messages_s1=messages_s1,
+                    reply_s1=reply_s1,
+                    strategy_files=strategy_files,
+                    experience_entries=experience_entries,
+                    record=record,
+                    previous_record=previous_record,
+                    cancel_token=cancel_token,
+                    production_market_state=program_market_state,
+                    thinking=_thinking,
+                    reasoning_effort=_effort,
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("shadow scenarios failed: %s", exc)
+        if shadow_scenarios:
+            record = record.model_copy(update={"shadow_scenarios": shadow_scenarios})
+            logger.info("shadow lanes saved: %s", [s.get("id") for s in shadow_scenarios])
+
         # ── Step 22: Persist full record ──────────────────────────────────────
-        self._pending_writer.save_full(record)
+        saved_path = self._pending_writer.save_full(record)
+        try:
+            from pa_agent.shadow.sim_refresh import refresh_pending_file_sim
+
+            refresh_pending_file_sim(
+                saved_path,
+                [],
+                max_bars_to_fill=int(
+                    getattr(
+                        getattr(self._settings, "general", None),
+                        "shadow_sim_forward_bars",
+                        40,
+                    )
+                    or 40
+                ),
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("shadow sim refresh at save: %s", exc)
 
         # ── Step 23: Record saved event ───────────────────────────────────────
         on_event(OrchestratorEvent.RecordSaved)
+        if usage_total.get("prompt_tokens") or usage_total.get("completion_tokens"):
+            logger.info(
+                "analysis token usage: prompt=%s cached=%s completion=%s total=%s",
+                usage_total.get("prompt_tokens", 0),
+                usage_total.get("cached_prompt_tokens", 0),
+                usage_total.get("completion_tokens", 0),
+                usage_total.get("total_tokens", 0),
+            )
 
         # #region agent log
         try:
@@ -1354,10 +1566,41 @@ class TwoStageOrchestrator:
             pass
         # #endregion
 
+        stage1_mode_log = "full"
+        if (
+            previous_record is not None
+            and int(incremental_new_bar_count or 0) > 0
+            and self._settings is not None
+        ):
+            stage1_mode_log = str(
+                getattr(self._settings.prompt, "stage1_mode", "continuation") or "continuation"
+            )
+        parent_rid: str | None = None
+        if previous_record is not None:
+            try:
+                from pa_agent.records.pending_writer import record_basename
+
+                parent_rid = record_basename(previous_record)
+            except Exception:
+                parent_rid = None
+        if self._settings is not None:
+            try:
+                from pa_agent.data.market_store import persist_analysis_cycle
+
+                persist_analysis_cycle(
+                    record,
+                    settings=self._settings,
+                    stage1_mode=stage1_mode_log,
+                    parent_record_id=parent_rid,
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.debug("market_store persist: %s", exc)
+
         if self._settings is not None:
             try:
                 from pa_agent.mt5_bridge.decision import is_tradable_decision
                 from pa_agent.mt5_bridge.hook import (
+                    execute_shadow_inboxes,
                     maybe_cancel_pending_on_no_order,
                     maybe_execute_stage2,
                     try_process_inbox_immediately,
@@ -1367,19 +1610,41 @@ class TwoStageOrchestrator:
                 maybe_execute_stage2(self._settings, stage2_json)
                 mt5_cfg = getattr(self._settings, "mt5_execution", None)
                 dec = (stage2_json or {}).get("decision") if isinstance(stage2_json, dict) else None
+                from pa_agent.records.pending_writer import _build_basename
+
+                meta = getattr(record, "meta", None)
+                sym = getattr(meta, "symbol", "") if meta else ""
+                tf = getattr(meta, "timeframe", "") if meta else ""
+                base_rid = _build_basename(record)
+                shadow_list = list(getattr(record, "shadow_scenarios", None) or [])
+
+                from pa_agent.mt5_bridge.live_lanes import resolve_mt5_live_lanes
+
+                live_lanes = resolve_mt5_live_lanes(self._settings)
+
                 if mt5_cfg and getattr(mt5_cfg, "enabled", False) and isinstance(dec, dict):
                     if is_tradable_decision(dec):
-                        from pa_agent.records.pending_writer import _build_basename
-
-                        rid = _build_basename(record)
-                        meta = getattr(record, "meta", None)
-                        sym = getattr(meta, "symbol", "") if meta else ""
-                        tf = getattr(meta, "timeframe", "") if meta else ""
-                        inbox_path = write_inbox_json(
-                            str(rid), dec, symbol=str(sym), timeframe=str(tf)
-                        )
-                        if inbox_path is not None:
-                            try_process_inbox_immediately(self._settings, inbox_path)
+                        if "production" in live_lanes:
+                            dec_prod = dict(dec)
+                            dec_prod.setdefault("decision_id", base_rid)
+                            dec_prod.setdefault("pa_lane", "production")
+                            dec_prod.setdefault("pa_lane_label", "正式")
+                            inbox_path = write_inbox_json(
+                                str(base_rid),
+                                dec_prod,
+                                symbol=str(sym),
+                                timeframe=str(tf),
+                                lane_id="production",
+                                lane_label="正式",
+                            )
+                            if inbox_path is not None:
+                                try_process_inbox_immediately(self._settings, inbox_path)
+                        else:
+                            logger.info(
+                                "production not in mt5_live_lanes (rid=%s live=%s)",
+                                base_rid,
+                                sorted(live_lanes),
+                            )
                     else:
                         # #region agent log
                         from pa_agent.util.agent_debug_log import agent_debug_log
@@ -1395,6 +1660,26 @@ class TwoStageOrchestrator:
                         )
                         # #endregion
                         maybe_cancel_pending_on_no_order(self._settings, stage2_json)
+
+                if shadow_list and mt5_cfg and getattr(mt5_cfg, "enabled", False):
+                    mt5_shadow = execute_shadow_inboxes(
+                        self._settings,
+                        base_record_id=str(base_rid),
+                        symbol=str(sym),
+                        timeframe=str(tf),
+                        shadow_scenarios=shadow_list,
+                    )
+                    if mt5_shadow:
+                        by_lane = {str(m.get("lane_id")): m for m in mt5_shadow}
+                        merged: list[dict[str, Any]] = []
+                        for lane in shadow_list:
+                            if not isinstance(lane, dict):
+                                continue
+                            lid = str(lane.get("id") or "")
+                            row = by_lane.get(lid)
+                            merged.append({**lane, **({"mt5": row} if row else {})})
+                        record = record.model_copy(update={"shadow_scenarios": merged})
+                        self._pending_writer.save_full(record)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("MT5 bridge hook skipped: %s", exc)
 

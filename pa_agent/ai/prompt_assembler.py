@@ -145,7 +145,7 @@ _MARKET_FEATURES_AUTHORITY_NOTE = (
     "任何旧版/缺失的结构摘要；若数值冲突，以本消息重算结果为准。\n\n"
 )
 
-_STAGE2_TAIL_REMINDER = (
+_STAGE2_TAIL_REMINDER_CORE = (
     "【最后一步·必做】思考结束后，立即在 assistant 正文 `content` 输出完整阶段二裸 JSON"
     "（含 decision、decision_trace、terminal）。思考用简体中文并尽量简洁；`content` 不得为空。"
     "禁止调用 exec/Python/写文件等工具；算术在 JSON 推理字段内完成。\n"
@@ -164,10 +164,26 @@ _STAGE2_TAIL_REMINDER = (
     "   **禁止**写 action/execute/entry 等自创词，只能是 wait|reject|trade|proceed。\n"
     "4. 限价/突破尚未触发？→ entry_bar.freshness=pending（禁止 limit_order_pending 等自创词）。\n"
     "5. `terminal` 与 `decision` **同级**（顶层字段），禁止把 terminal 嵌套在 decision 内。\n"
+)
+_STAGE2_TAIL_REMINDER_NEXT_CYCLE_RULE = (
     "6. `next_cycle_prediction` 在 `unpredictable=false` 时 **必须** 含 `probabilities` 对象（各 cycle 概率，和≈100）。\n"
+)
+_STAGE2_TAIL_REMINDER_FOOTER = (
     "禁止在 JSON 前写「好的」「修改完成」等对话前缀；禁止 ```json 围栏。\n"
     "常见错误速查：§9.0=否 + §10.1=否 → outcome=wait（不是 reject！）"
-).strip()
+)
+
+
+def _stage2_tail_reminder(*, enable_next_cycle: bool) -> str:
+    parts = [_STAGE2_TAIL_REMINDER_CORE]
+    if enable_next_cycle:
+        parts.append(_STAGE2_TAIL_REMINDER_NEXT_CYCLE_RULE)
+    parts.append(_STAGE2_TAIL_REMINDER_FOOTER)
+    return "".join(parts).strip()
+
+
+# Back-compat alias for tests / grep
+_STAGE2_TAIL_REMINDER = _stage2_tail_reminder(enable_next_cycle=True)
 
 # ── Hardcoded output format reminders ─────────────────────────────────────────
 
@@ -184,7 +200,7 @@ JSON 字符串内不要用英文双引号强调，改用「」或不用引号。
   "alternative_cycle_position": null,
   "direction": "bullish|bearish|neutral",
   "diagnosis_confidence": 75,
-  "spike_stage": null,
+  "spike_stage": "active|ending|transitioning|null",
   "climax_risk": "none|warning|triggered",
   "market_phase": "stable|transitioning",
   "transition_risk": null,
@@ -550,6 +566,7 @@ JSON 字符串内不要用英文双引号强调，改用「」或不用引号。
 **宽通道 vs Always In（硬规则）：**
 - **禁止一切逆势**；宽通道仅顺 direction / Always In 一侧。
 - AIS 下宽通道上边界**禁止做多**；AIL 下宽通道下边界**禁止做空**。
+- **§9.0P 逆势侧盖帽**（见「二元决策」）：上涨尖峰 active / climax+多头强趋势棒 / transition_risk=high 等 → **禁止做空侧**计划型限价（含 AIS 反弹空）；对称禁止下跌尖峰中的做多侧。「连续性覆盖」**不得**规避盖帽。
 
 **楔形 / 三推（硬规则）：**
 - **末端楔形 / 楔形反转 / 三推递减**（与主趋势同向）→ 意味反转*可能*发生：**禁止追顺势**、**禁止逆势三价**；`order_type=不下单`，仅 `watch_points`。
@@ -742,9 +759,35 @@ _NEXT_BAR_DISABLED_NOTE = """\
 ## 下根K线预测（用户已关闭，程序处理）
 
 用户已关闭「下根K线预期」功能以节省 token：**你无需在 JSON 中输出 `next_bar_prediction`**。
-程序校验时会自动补全占位字段；请把篇幅集中在 decision / decision_trace / terminal /
-`next_cycle_prediction` 上，勿因缺少 `next_bar_prediction` 反复重试。
+程序校验时会自动补全占位字段；勿因缺少 `next_bar_prediction` 反复重试。
 """.strip()
+
+_PREDICTIONS_BOTH_DISABLED_NOTE = """\
+## 走势预测（用户已关闭，程序处理）
+
+无需输出 `next_bar_prediction` 与 `next_cycle_prediction`；请把篇幅集中在 decision / decision_trace / terminal。
+程序校验时会自动补全占位字段。
+""".strip()
+
+
+def _build_stage2_prediction_blocks(
+    *,
+    enable_next_bar: bool,
+    enable_next_cycle: bool,
+) -> list[str]:
+    if not enable_next_bar and not enable_next_cycle:
+        return [_PREDICTIONS_BOTH_DISABLED_NOTE]
+    parts: list[str] = []
+    if enable_next_bar:
+        parts.append(_NEXT_BAR_PREDICTION_INSTRUCTION)
+    elif enable_next_cycle:
+        parts.append(_NEXT_BAR_DISABLED_NOTE)
+    if enable_next_cycle:
+        parts.append(
+            _build_next_cycle_prediction_instruction(enable_next_bar=enable_next_bar)
+        )
+    return parts
+
 
 def _build_next_cycle_prediction_instruction(*, enable_next_bar: bool) -> str:
     """Return next-cycle instruction; avoid referencing next_bar when that feature is off."""
@@ -882,9 +925,23 @@ def _fmt_feature(value: float | None) -> str:
     return "N/A" if value is None else f"{value:.3f}"
 
 
-def stage1_prompt_txt_files() -> list[str]:
+def stage1_prompt_txt_files(
+    *,
+    use_diagnosis_card: bool = False,
+    use_branch_table: bool = False,
+) -> list[str]:
     """Return ordered .txt filenames injected in the Stage 1 prompt."""
-    return [*COMMON_SYSTEM_STAGE1_TXT_FILES, *STAGE1_TASK_PROMPT_TXT_FILES]
+    task = [
+        name
+        for name in STAGE1_TASK_PROMPT_TXT_FILES
+        if not (use_diagnosis_card and name in {"市场诊断框架.txt", "文件16-K线信号识别.txt"})
+    ]
+    common = [
+        name
+        for name in COMMON_SYSTEM_STAGE1_TXT_FILES
+        if not (use_branch_table and name == "二元决策.txt")
+    ]
+    return [*common, *task]
 
 
 def _directional_channel_files(direction: str) -> list[str]:
@@ -935,10 +992,19 @@ def stage2_prompt_txt_files(
     *,
     direction: str = "",
     load_full_strategy_library: bool = False,
+    use_formula_card: bool = False,
+    use_branch_table: bool = False,
 ) -> list[str]:
     """Return all .txt files relevant to Stage 2 (system common + user task), for UI/debug."""
+    common = [
+        name
+        for name in COMMON_SYSTEM_STAGE2_TXT_FILES
+        if not (use_branch_table and name == "二元决策.txt")
+    ]
+    if use_formula_card and not load_full_strategy_library:
+        return common
     return [
-        *COMMON_SYSTEM_STAGE2_TXT_FILES,
+        *common,
         *stage2_user_task_txt_files(
             strategy_files,
             direction=direction,
@@ -972,6 +1038,59 @@ class PromptAssembler:
             return False
         return bool(getattr(cfg, "stage2_load_full_strategy_library", False))
 
+    def _use_diagnosis_card(self) -> bool:
+        """Default Stage 1 path: short diagnosis card, not the full framework txt."""
+        cfg = self._prompt_settings
+        if cfg is None:
+            return True
+        return bool(getattr(cfg, "stage1_use_diagnosis_card", True))
+
+    def _use_binary_decision_card(self) -> bool:
+        cfg = self._prompt_settings
+        if cfg is None:
+            return True
+        return bool(getattr(cfg, "use_binary_decision_card", True))
+
+    def _stage1_framework_parts(self) -> list[str]:
+        if self._use_diagnosis_card():
+            from pa_agent.ai.pa_indicators import (
+                render_bar_signal_card,
+                render_stage1_diagnosis_card,
+            )
+
+            names = [
+                name
+                for name in STAGE1_TASK_PROMPT_TXT_FILES
+                if name not in {"市场诊断框架.txt", "文件16-K线信号识别.txt"}
+            ]
+            return [
+                render_stage1_diagnosis_card(),
+                render_bar_signal_card(),
+                *(self._load(name) for name in names),
+            ]
+        return [self._load(name) for name in STAGE1_TASK_PROMPT_TXT_FILES]
+
+    def _use_formula_card(self) -> bool:
+        """Default Stage 2 path: formula card, no strategy playbook .txt files."""
+        if self._load_full_strategy_library():
+            return False
+        cfg = self._prompt_settings
+        if cfg is None:
+            return True
+        return bool(getattr(cfg, "stage2_use_formula_card", True))
+
+    def _market_state_compact_json(self) -> bool:
+        cfg = self._prompt_settings
+        if cfg is None:
+            return True
+        return bool(getattr(cfg, "market_state_compact_json", True))
+
+    def _dedupe_caps_with_market_state(self) -> bool:
+        cfg = self._prompt_settings
+        if cfg is None:
+            return True
+        return bool(getattr(cfg, "stage2_dedupe_caps_with_market_state", True))
+
     # ── Process-level system-prompt cache ────────────────────────────────────
     # DeepSeek KV Cache hits require the *prefix* of consecutive requests to
     # be byte-identical.  System prompts are fully static (persona + txt files)
@@ -984,7 +1103,7 @@ class PromptAssembler:
         return self._get_shared_system_prompt()
 
     def _get_shared_system_prompt(self) -> str:
-        key = str(self._prompt_dir.resolve())
+        key = f"{self._prompt_dir.resolve()}|branch_card={int(self._use_binary_decision_card())}"
         cached = _SYSTEM_PROMPT_CACHE.get(key)
         if cached is not None:
             return cached
@@ -1008,7 +1127,18 @@ class PromptAssembler:
             _OPENCLAW_AGENT_NO_TOOLS_RULE,
             _THINKING_CONTENT_OUTPUT_RULE,
         ]
-        system_parts.extend(self._load(name) for name in COMMON_SYSTEM_PROMPT_TXT_FILES)
+        names = [
+            name
+            for name in COMMON_SYSTEM_PROMPT_TXT_FILES
+            if not (self._use_binary_decision_card() and name == "二元决策.txt")
+        ]
+        system_parts.extend(self._load(name) for name in names)
+        if self._use_binary_decision_card():
+            from pa_agent.ai.decision_tree import render_binary_decision_branch_table
+
+            system_parts.append(
+                render_binary_decision_branch_table(self._prompt_dir / "二元决策.txt")
+            )
         return "\n\n---\n\n".join(p for p in system_parts if p)
 
     # ── File loading ──────────────────────────────────────────────────────────
@@ -1146,6 +1276,214 @@ class PromptAssembler:
             {"role": "system", "content": system_content},
             {"role": "user", "content": user_content},
         ]
+
+    def _stage1_window_bars(self) -> int:
+        cfg = self._prompt_settings
+        if cfg is None:
+            return 40
+        return int(getattr(cfg, "stage1_window_bars", 40) or 40)
+
+    def build_stage1_delta(
+        self,
+        frame: KlineFrame,
+        previous_record: AnalysisRecord,
+        new_bar_count: int,
+        *,
+        analysis_mode: str = "original",
+        provider_settings: Any | None = None,
+        use_prefix_chain: bool | None = None,
+        context_window: int = 128_000,
+        context_warn_pct: float = 100.0,
+        max_chain_messages: int = 0,
+    ) -> list[dict]:
+        """Stage 1 delta: full single-turn, or slim continuation on prior messages when budget allows.
+
+        ``max_chain_messages`` > 0 forces a fresh conversation once the prior chain is that long,
+        so the model's context (and its anchoring on earlier conclusions) does not grow all day.
+        """
+        from pa_agent.ai.deepseek_client import supports_kv_prefix_chain
+        from pa_agent.ai.prompt_budget import stage1_delta_chain_within_budget
+
+        full_user = self._build_stage1_delta_user_prompt(
+            frame,
+            previous_record,
+            new_bar_count,
+            analysis_mode=analysis_mode,
+        )
+        system_content = self._build_stage1_system_prompt()
+
+        if use_prefix_chain is None:
+            use_prefix_chain = supports_kv_prefix_chain(provider_settings)
+
+        prev_msgs = list(getattr(previous_record, "stage1_messages", None) or [])
+        shift_n = max(0, int(new_bar_count or 0))
+        prev_resp = getattr(previous_record, "stage1_response", None) or {}
+        prev_content = (
+            prev_resp.get("content", "") if isinstance(prev_resp, dict) else ""
+        )
+        assistant_content = self._normalize_prev_stage1_assistant_for_incremental(
+            previous_record,
+            prev_content,
+            shift_n=shift_n,
+        )
+
+        chain_ok = bool(use_prefix_chain and len(prev_msgs) >= 2 and assistant_content)
+        if chain_ok and max_chain_messages > 0 and len(prev_msgs) >= max_chain_messages:
+            logger.info(
+                "Stage1 delta chain reset: prior chain has %s msgs (cap %s)",
+                len(prev_msgs),
+                max_chain_messages,
+            )
+            chain_ok = False
+        slim_user = ""
+        if chain_ok:
+            slim_user = self._build_stage1_delta_continuation_user_prompt(
+                frame,
+                new_bar_count,
+                shift_n=shift_n,
+                analysis_mode=analysis_mode,
+            )
+            chain_ok = stage1_delta_chain_within_budget(
+                prior_messages=prev_msgs,
+                continuation_user_content=slim_user,
+                context_window=context_window,
+                warn_pct=context_warn_pct,
+                updated_assistant_content=assistant_content,
+            )
+
+        if chain_ok:
+            chain = [dict(m) for m in prev_msgs]
+            if chain[0].get("role") != "system":
+                chain.insert(0, {"role": "system", "content": system_content})
+            elif chain[0].get("content") != system_content:
+                chain[0] = {"role": "system", "content": system_content}
+            if chain[-1].get("role") == "assistant":
+                chain[-1] = {"role": "assistant", "content": assistant_content}
+            else:
+                chain.append({"role": "assistant", "content": assistant_content})
+            chain.append({"role": "user", "content": slim_user})
+            logger.info(
+                "Stage1 delta 同对话续轮 msgs=%s slim_user_chars=%s (skip full framework/window)",
+                len(chain),
+                len(slim_user),
+            )
+            return chain
+
+        logger.info(
+            "Stage1 delta 新对话 msgs=2 full_user_chars=%s (无缓存链或接近上下文上限)",
+            len(full_user),
+        )
+        return [
+            {"role": "system", "content": system_content},
+            {"role": "user", "content": full_user},
+        ]
+
+    def _build_stage1_delta_user_prompt(
+        self,
+        frame: KlineFrame,
+        previous_record: AnalysisRecord,
+        new_bar_count: int,
+        *,
+        analysis_mode: str = "original",
+    ) -> str:
+        from pa_agent.data.market_store import compact_stage1_for_delta
+
+        pattern_block = self._stage1_pattern_supplement()
+        prefill_hint = self._render_program_prefill_hint(frame)
+        stage1_parts = [
+            *self._stage1_framework_parts(),
+            *([pattern_block] if pattern_block else []),
+            _stage1_output_reminder_for_mode(analysis_mode),
+        ]
+        stage1_context = "\n\n---\n\n".join(p for p in stage1_parts if p)
+        n_bars = len(frame.bars)
+        window = min(self._stage1_window_bars(), n_bars)
+        new_count = max(0, min(new_bar_count, n_bars))
+        shift_n = new_count
+        prev_diag = shift_kline_refs(
+            previous_record.stage1_diagnosis or {}, shift_n
+        )
+        compact_prev = compact_stage1_for_delta(prev_diag if isinstance(prev_diag, dict) else {})
+
+        new_kline_table = self._render_kline_table(frame, limit=new_count)
+        new_feature_table = self._render_kline_feature_table(frame, limit=new_count)
+        window_kline_table = self._render_kline_table(frame, limit=window)
+        window_feature_table = self._render_kline_feature_table(frame, limit=window)
+        simple_features_block = self._render_simple_market_features_block(frame)
+
+        if n_bars > 40:
+            bg_window = f"**长程背景 K{n_bars}–K41**（较老部分）：\n"
+        else:
+            bg_window = (
+                f"**长程背景**（当前仅 {n_bars} 根，不足 41 根，与近期窗口重叠；"
+                f"以程序预填 §2.2 为准）：\n"
+            )
+
+        return (
+            "## 阶段一增量任务（单轮 · delta 模式）\n\n"
+            "无对话记忆：下方「上轮程序态」替代 assistant 历史。用完整窗口表 + 新增 K 线独立重判；"
+            "必须输出 **incremental_delta** 与完整阶段一 JSON。\n\n"
+            "增量规则：\n"
+            "- 新增 K 线可推翻上轮结论；未变字段可简短沿用但须用 K1 复核。\n"
+            "- 支撑/阻力若被 K1 收盘击穿须重算。\n"
+            "- gate_result=proceed 时 gate_trace 仍须 §1.2、§1.3、§2.1、§2.2、§2.5。\n\n"
+            f"{_INCREMENTAL_OUTPUT_HARD_RULES}\n\n"
+            f"{stage1_context}\n\n"
+            "---\n\n"
+            f"## 当前分析目标\n\n"
+            f"品种:{frame.symbol} 周期:{frame.timeframe} K线数量:{n_bars} 新增已收盘K线:{new_count}\n"
+            f"提示窗口：仅注入最近 {window} 根 OHLC/几何表（程序库保留全量 {n_bars} 根供审计）。\n\n"
+            "## 上轮程序态（压缩 JSON，非聊天回放）\n\n"
+            f"```json\n{json.dumps(compact_prev, ensure_ascii=False, indent=2)}\n```\n\n"
+            f"## 新增 K线数据(共{new_count}根)\n\n{new_kline_table}\n\n"
+            f"## 新增 K线几何特征(共{new_count}根)\n\n{new_feature_table}\n\n"
+            f"## 近期窗口 K线数据(最近{window}根)\n\n{window_kline_table}\n\n"
+            f"## 近期窗口 K线几何特征(最近{window}根)\n\n{window_feature_table}\n\n"
+            f"## ⚠️ 分析窗口分层规则\n\n"
+            f"{bg_window}"
+            f"**近期结构 K{min(40, n_bars)}–K1** · **即时 K{min(8, n_bars)}–K1** · **信号 K{min(10, n_bars)}–K1**\n\n"
+            + (f"{simple_features_block}\n\n" if simple_features_block else "")
+            + (f"{prefill_hint}\n\n" if prefill_hint else "")
+            + "请输出更新后的阶段一 JSON。\n\n"
+            f"{_STAGE1_TAIL_REMINDER}"
+        )
+
+    def _build_stage1_delta_continuation_user_prompt(
+        self,
+        frame: KlineFrame,
+        new_bar_count: int,
+        *,
+        shift_n: int,
+        analysis_mode: str = "original",
+    ) -> str:
+        """Slim delta turn: new bars only; framework/window live in the first user above."""
+        _ = analysis_mode
+        prefill_hint = self._render_program_prefill_hint(frame)
+        n_bars = len(frame.bars)
+        new_count = max(0, min(new_bar_count, n_bars))
+        new_kline_table = self._render_kline_table(frame, limit=new_count)
+        new_feature_table = self._render_kline_feature_table(frame, limit=new_count)
+        simple_features_block = self._render_simple_market_features_block(frame)
+
+        return (
+            "## 阶段一增量（delta · 同对话续轮）\n\n"
+            "《市场诊断》规则与近期窗口 K 线表见**第一条 user**；上轮诊断见**上一条 assistant**。\n"
+            f"本轮新增 {new_count} 根已收盘 K 线；序号整体 +{shift_n}（上轮 K1 → 本轮 K{shift_n + 1}）。\n"
+            "须结合上方窗口与新增 K 独立复核，输出**完整**阶段一 JSON 与 **incremental_delta**；"
+            "新增 K 可推翻上轮结论。\n\n"
+            "增量规则：\n"
+            "- 支撑/阻力若被 K1 收盘击穿须重算。\n"
+            "- gate_result=proceed 时 gate_trace 仍须 §1.2、§1.3、§2.1、§2.2、§2.5。\n\n"
+            f"{_INCREMENTAL_OUTPUT_HARD_RULES}\n\n"
+            f"## 当前分析目标\n\n"
+            f"品种:{frame.symbol} 周期:{frame.timeframe} K线数量:{n_bars} 新增已收盘K线:{new_count}\n\n"
+            f"## 新增 K线数据(共{new_count}根)\n\n{new_kline_table}\n\n"
+            f"## 新增 K线几何特征(共{new_count}根)\n\n{new_feature_table}\n\n"
+            + (f"{simple_features_block}\n\n" if simple_features_block else "")
+            + (f"{prefill_hint}\n\n" if prefill_hint else "")
+            + "请输出更新后的阶段一 JSON。\n\n"
+            f"{_STAGE1_TAIL_REMINDER}"
+        )
 
     @staticmethod
     def _normalize_prev_stage1_assistant_for_incremental(
@@ -1366,7 +1704,7 @@ class PromptAssembler:
         pattern_block = self._stage1_pattern_supplement()
         prefill_hint = self._render_program_prefill_hint(frame)
         stage1_parts = [
-            *(self._load(name) for name in STAGE1_TASK_PROMPT_TXT_FILES),
+            *self._stage1_framework_parts(),
             *([pattern_block] if pattern_block else []),
             _stage1_output_reminder_for_mode(analysis_mode),
         ]
@@ -1392,7 +1730,7 @@ class PromptAssembler:
             f"（K线序号：1=最新已收盘，最大 K{n_bars}；"
             f"每个决策节点的 bar_range 由你自行选择子区间，勿超出 K{n_bars}-K1）\n\n"
             f"## ⚠️ 分析窗口分层规则（与程序 §2.2/§2.3/§2.4 预填一致，必须遵守）\n\n"
-            f"你收到全部 {n_bars} 根 K 线数据；下列分层与 `市场诊断框架.txt`、程序三窗口摘要**同一标准**：\n\n"
+            f"你收到全部 {n_bars} 根 K 线数据；下列分层与程序三窗口摘要**同一标准**：\n\n"
             f"{bg_window}"
             f"- swing 高低点、磁力位参考 → 写入 `htf_context`；§2.2 背景方向\n"
             f"- **禁止**用背景方向否决近期 `direction`；冲突时近期为主、背景作风险参考\n\n"
@@ -1429,7 +1767,7 @@ class PromptAssembler:
         pattern_block = self._stage1_pattern_supplement()
         prefill_hint = self._render_program_prefill_hint(frame)
         stage1_parts = [
-            *(self._load(name) for name in STAGE1_TASK_PROMPT_TXT_FILES),
+            *self._stage1_framework_parts(),
             *([pattern_block] if pattern_block else []),
             _stage1_output_reminder_for_mode(analysis_mode),
         ]
@@ -1599,6 +1937,7 @@ class PromptAssembler:
             experience_entries=experience_entries,
             decision_stance=decision_stance,
             enable_next_bar_prediction=False,
+            enable_next_cycle_prediction=False,
         )
         return [
             {"role": "system", "content": system_content},
@@ -1666,10 +2005,13 @@ class PromptAssembler:
         decision_stance: str = "conservative",
         previous_record: Any | None = None,
         enable_next_bar_prediction: bool = False,
+        enable_next_cycle_prediction: bool = False,
         provider_settings: Any | None = None,
         use_prefix_chain: bool | None = None,
         structure_flip_cooldown_bars: int = 3,
         mt5_execution_settings: Any | None = None,
+        htf_frame: KlineFrame | None = None,
+        program_market_state: dict | None = None,
     ) -> list[dict]:
         """Build Stage 2 messages, optionally chaining after Stage 1 for KV cache.
 
@@ -1693,9 +2035,12 @@ class PromptAssembler:
             decision_stance=decision_stance,
             previous_record=previous_record,
             enable_next_bar_prediction=enable_next_bar_prediction,
+            enable_next_cycle_prediction=enable_next_cycle_prediction,
             omit_kline_block=chain_after_s1,
             structure_flip_cooldown_bars=structure_flip_cooldown_bars,
             mt5_execution_settings=mt5_execution_settings,
+            htf_frame=htf_frame,
+            program_market_state=program_market_state,
         )
 
         if chain_after_s1:
@@ -1733,9 +2078,12 @@ class PromptAssembler:
         decision_stance: str = "conservative",
         previous_record: Any | None = None,
         enable_next_bar_prediction: bool = False,
+        enable_next_cycle_prediction: bool = False,
         omit_kline_block: bool = False,
         structure_flip_cooldown_bars: int = 3,
         mt5_execution_settings: Any | None = None,
+        htf_frame: KlineFrame | None = None,
+        program_market_state: dict | None = None,
     ) -> str:
         """Build the Stage 2 task turn for standalone or prefix-chain mode."""
         from pa_agent.ai.decision_continuity import (
@@ -1758,24 +2106,63 @@ class PromptAssembler:
             cooldown_bars=structure_flip_cooldown_bars,
         )
         continuity_block = render_continuity_prompt_block(continuity_ctx)
-        conflict_block = self._render_trend_conflict_guidance(stage1_json)
-        transition_block = self._render_transition_guidance(stage1_json)
-        planned_limit_block = self._render_planned_limit_hint(stage1_json, frame)
-        stage2_parts = [
-            stance_block,
-            mt5_block,
-            continuity_block,
-            conflict_block,
-            transition_block,
-            planned_limit_block,
-            *(
+        conflict_block = self._render_trend_conflict_guidance(
+            stage1_json,
+            program_market_state=program_market_state,
+        )
+        transition_block = self._render_transition_guidance(
+            stage1_json,
+            program_market_state=program_market_state,
+        )
+        planned_limit_block = self._render_planned_limit_hint(
+            stage1_json,
+            frame,
+            htf_frame,
+            market_state=program_market_state,
+            dedupe_caps=self._dedupe_caps_with_market_state()
+            and bool(program_market_state),
+        )
+        market_state_block = ""
+        if program_market_state:
+            from pa_agent.ai.market_state import render_market_state_v1_prompt_block
+
+            market_state_block = render_market_state_v1_prompt_block(
+                program_market_state,
+                compact_json=self._market_state_compact_json(),
+            )
+        htf_filter_block = ""
+        if htf_frame is not None and not program_market_state:
+            from pa_agent.ai.cap_9_0p import render_htf_filter_prompt_block
+
+            htf_filter_block = render_htf_filter_prompt_block(htf_frame)
+        if self._use_formula_card():
+            from pa_agent.ai.pa_indicators import (
+                compute_pa_formula_snapshot,
+                render_pa_formula_card,
+            )
+
+            strategy_blocks = [
+                render_pa_formula_card(compute_pa_formula_snapshot(frame))
+            ]
+        else:
+            strategy_blocks = [
                 self._load(name)
                 for name in stage2_user_task_txt_files(
                     strategy_files,
                     direction=str(stage1_json.get("direction", "") or ""),
                     load_full_strategy_library=self._load_full_strategy_library(),
                 )
-            ),
+            ]
+        stage2_parts = [
+            stance_block,
+            mt5_block,
+            continuity_block,
+            conflict_block,
+            transition_block,
+            market_state_block,
+            htf_filter_block,
+            planned_limit_block,
+            *strategy_blocks,
         ]
         if experience_entries:
             max_chars = 400
@@ -1796,12 +2183,11 @@ class PromptAssembler:
         stage2_parts.append(
             render_stage2_output_contract(self._risk_settings)
         )
-        if enable_next_bar_prediction:
-            stage2_parts.append(_NEXT_BAR_PREDICTION_INSTRUCTION)
-        else:
-            stage2_parts.append(_NEXT_BAR_DISABLED_NOTE)
-        stage2_parts.append(
-            _build_next_cycle_prediction_instruction(enable_next_bar=enable_next_bar_prediction)
+        stage2_parts.extend(
+            _build_stage2_prediction_blocks(
+                enable_next_bar=enable_next_bar_prediction,
+                enable_next_cycle=enable_next_cycle_prediction,
+            )
         )
         # Static strategy / contract blocks first → better KV prefix reuse across runs.
         stage2_context = "\n\n---\n\n".join(p for p in stage2_parts if p)
@@ -1810,7 +2196,11 @@ class PromptAssembler:
 
         n_bars = len(frame.bars)
         breakout_tick_hint = format_breakout_tick_hint(frame)
-        prev_pred_block = self._render_previous_prediction(previous_record)
+        prev_pred_block = (
+            self._render_previous_prediction(previous_record)
+            if enable_next_bar_prediction
+            else ""
+        )
         compact_s1 = json.dumps(
             self._compact_stage1_for_stage2(stage1_json),
             ensure_ascii=False,
@@ -1820,17 +2210,9 @@ class PromptAssembler:
         if omit_kline_block:
             kline_block = (
                 "## K线数据\n\n"
-                "完整 K 线表与几何特征已包含在上方阶段一用户消息中"
-                "（序号按当前分析窗口编号，K1=最新已收盘）。"
-                "阶段二须结合该表与下方阶段一诊断 JSON 做交易者方程与定价。\n\n"
+                "K 线表与几何特征见**上方阶段一用户消息**（K1=最新已收盘）。"
+                "阶段一诊断 JSON 见**上一条 assistant**，本消息不再重复粘贴。\n\n"
             )
-            simple_features_block = self._render_simple_market_features_block(frame)
-            if simple_features_block:
-                kline_block += (
-                    _MARKET_FEATURES_AUTHORITY_NOTE
-                    + simple_features_block
-                    + "\n\n"
-                )
             if breakout_tick_hint:
                 kline_block += f"{breakout_tick_hint}\n\n"
         else:
@@ -1849,28 +2231,43 @@ class PromptAssembler:
             if breakout_tick_hint:
                 kline_block += f"{breakout_tick_hint}\n\n"
 
-        kline_intro = (
-            "完整 K 线表见上方阶段一用户消息。\n\n"
-            if omit_kline_block
-            else "本消息下方附有完整 K 线表与几何特征。\n\n"
-        )
+        if omit_kline_block:
+            kline_intro = (
+                "阶段一 K 线与诊断分别见上方 user 与上一条 assistant，请直接引用。\n\n"
+            )
+            s1_block = ""
+            decision_ref = (
+                "请按 system 中《二元决策》§3–§11、§14 输出 JSON 决策结果"
+            )
+        else:
+            kline_intro = "本消息下方附有完整 K 线表与几何特征。\n\n"
+            s1_block = (
+                f"## 阶段一诊断结果\n\n```json\n{compact_s1}\n```\n\n"
+            )
+            decision_ref = (
+                "请根据以上诊断和K线数据,按《二元决策.txt》§3–§11、§14 输出 JSON 决策结果"
+            )
         return (
             f"{_STAGE2_API_TASK_RULE}\n\n"
             "## 阶段二任务\n\n"
             "你现在独立执行阶段二：交易决策、风险收益和下单方式评估（基于阶段一诊断结果）。\n"
-            "以下 JSON 是程序校验通过后的阶段一诊断结果，请以此为权威依据；"
-            f"{kline_intro}"
-            f"{stage2_context}\n\n"
+            + (
+                f"{kline_intro}"
+                if omit_kline_block
+                else (
+                    "以下 JSON 是程序校验通过后的阶段一诊断结果，请以此为权威依据；"
+                    f"{kline_intro}"
+                )
+            )
+            + f"{stage2_context}\n\n"
             "---\n\n"
-            f"## 阶段一诊断结果\n\n```json\n"
-            f"{compact_s1}"
-            f"\n```\n\n"
+            f"{s1_block}"
             f"{kline_block}"
             f"{prev_pred_block + chr(10) if prev_pred_block else ''}"
-            f"请根据以上诊断和K线数据,按《二元决策.txt》§3–§11、§14 输出 JSON 决策结果"
+            f"{decision_ref}"
             f"(含 decision_trace 与 terminal)。\n"
             f"注意:如果判断不下单,entry_price、take_profit_price、take_profit_price_2、stop_loss_price、order_direction 必须全部为 null。\n\n"
-            f"{_STAGE2_TAIL_REMINDER}"
+            f"{_stage2_tail_reminder(enable_next_cycle=enable_next_cycle_prediction)}"
         )
 
     def stage2_system_prompt_only(
@@ -1909,10 +2306,18 @@ class PromptAssembler:
         return {k: stage1_json[k] for k in keys if k in stage1_json}
 
     @staticmethod
-    def _render_trend_conflict_guidance(stage1_json: dict) -> str:
+    def _render_trend_conflict_guidance(
+        stage1_json: dict,
+        *,
+        program_market_state: dict | None = None,
+    ) -> str:
         """Stage-2 guidance when long-range background conflicts with recent direction."""
         tc = stage1_json.get("trend_context")
         if not isinstance(tc, dict) or not tc.get("conflict"):
+            return ""
+        if isinstance(program_market_state, dict) and program_market_state.get(
+            "short_cap_reason"
+        ):
             return ""
         bg = tc.get("background_direction", "neutral")
         td = tc.get("trading_direction", "neutral")
@@ -1928,13 +2333,28 @@ class PromptAssembler:
         ]
         if spike:
             lines.append(f"- 程序检测到近端 **{spike}** 尖峰：优先按尖峰/回撤逻辑，不追突破。")
+        if spike == "bullish" or str(td).lower() == "bullish":
+            lines.append(
+                "- 近端 **上涨尖峰/多头主方向**：**暂停** AIS 反弹做空与阻力限价（§9.0P 逆势侧盖帽）。"
+            )
         return "\n".join(lines) + "\n"
 
     @staticmethod
-    def _render_transition_guidance(stage1_json: dict) -> str:
+    def _render_transition_guidance(
+        stage1_json: dict,
+        *,
+        program_market_state: dict | None = None,
+    ) -> str:
         """Render dynamic risk guidance from Stage 1 market_phase fields."""
         if stage1_json.get("market_phase") != "transitioning":
             return ""
+        if isinstance(program_market_state, dict):
+            sides = program_market_state.get("allowed_order_sides") or []
+            if sides == ["wait"] or (
+                program_market_state.get("short_cap_reason")
+                and program_market_state.get("long_cap_reason")
+            ):
+                return ""
         risk = stage1_json.get("transition_risk") or "medium"
         if risk == "high":
             size = "trade_confidence 倾向 30–45，只接受二次入场/突破回踩/边界强信号"
@@ -1975,15 +2395,36 @@ class PromptAssembler:
             return None
 
     @staticmethod
-    def _render_planned_limit_hint(stage1_json: dict, frame: KlineFrame) -> str:
+    def _render_planned_limit_hint(
+        stage1_json: dict,
+        frame: KlineFrame,
+        htf_frame: KlineFrame | None = None,
+        *,
+        market_state: dict | None = None,
+        dedupe_caps: bool = False,
+    ) -> str:
         """Contextual hint when channel/range structure favors planned limit orders."""
         cycle = str(stage1_json.get("cycle_position", "") or "").strip().lower()
-        if cycle not in (
+        from pa_agent.ai.cap_9_0p import (
+            combined_short_cap_reason,
+            render_9_0p_short_cap_block,
+        )
+
+        if market_state and market_state.get("short_cap_reason"):
+            short_cap = str(market_state["short_cap_reason"])
+        else:
+            short_cap = combined_short_cap_reason(stage1_json, frame, htf_frame)
+        allowed_cycles = (
             "broad_channel",
             "trading_range",
             "normal_channel",
             "trending_tr",
-        ):
+        )
+        if cycle not in allowed_cycles:
+            if market_state and dedupe_caps:
+                return ""
+            if short_cap:
+                return render_9_0p_short_cap_block(short_cap)
             return ""
 
         bars = getattr(frame, "bars", None) or ()
@@ -2031,27 +2472,49 @@ class PromptAssembler:
                     resist_label = str(lv)
 
         direction = str(stage1_json.get("direction", "neutral") or "neutral").strip().lower()
-        lines = [
-            "## §9.0 / §9.0P 计划型限价提示（程序根据阶段一结构生成）",
-            "",
-            "**优先级：市场周期 + 方向背景 > 独立信号棒。**",
-            f"- cycle_position=**{cycle}** → 默认优先考虑 **限价单**（§11），"
-            "尤其在通道/区间 **边界** 或 **顺势回撤/反弹结构位**（非中部）。",
-            "- 若无强信号棒：§9.0=否，**必须** 继续写 **§9.0P** 并尝试背景限价三价。",
-            "- §9.0P=是：signal_bar.bar=null、quality=invalid；entry_bar pending；"
-            "三价写入 decision，不要只在 watch_points 写触发条件。",
-            "- 定价：先定结构 TP1/TP2，再定结构 stop；RR>1.0 时程序自动向外扩 stop（保持 TP 不变）。",
-        ]
+        if dedupe_caps and market_state:
+            lines = [
+                "## §9.0P 限价提示（盖帽见 MarketStateV1）",
+                f"- cycle=**{cycle}**；无信号棒则 §9.0P → 三价写入 decision。",
+                "- 定价：entry→TP1→TP2→stop。",
+            ]
+        else:
+            lines = [
+                "## §9.0 / §9.0P 计划型限价提示（程序根据阶段一结构生成）",
+                "",
+                "**优先级：市场周期 + 方向背景 > 独立信号棒。**",
+                f"- cycle_position=**{cycle}** → 默认优先考虑 **限价单**（§11），"
+                "尤其在通道/区间 **边界** 或 **顺势回撤/反弹结构位**（非中部）。",
+                "- 若无强信号棒：§9.0=否，**必须** 继续写 **§9.0P** 并尝试背景限价三价。",
+                "- §9.0P=是：signal_bar.bar=null、quality=invalid；entry_bar pending；"
+                "三价写入 decision，不要只在 watch_points 写触发条件。",
+                "- 定价：先定结构 TP1/TP2，再定结构 stop；RR>1.0 时程序自动向外扩 stop（保持 TP 不变）。",
+            ]
+            if short_cap:
+                lines.extend(
+                    [
+                        "",
+                        "### §9.0P 逆势侧盖帽（本轮回生效）",
+                        f"- **禁止做空侧**计划型限价（含 AIS 反弹至阻力）：{short_cap}",
+                        "- 仅 wait 或顺尖峰方向；细则见「二元决策」§9.0P 逆势侧盖帽。",
+                    ]
+                )
         if near_support is not None:
             lines.append(
                 f"- 价格靠近下方支撑 **{support_label}**（约 {near_support:.4f}）→ "
                 "可评估 **做多限价单**（回撤至支撑买入）。"
             )
         if near_resist is not None:
-            lines.append(
-                f"- 价格靠近上方阻力 **{resist_label}**（约 {near_resist:.4f}）→ "
-                "可评估 **做空限价单**（反弹至阻力卖出）。"
-            )
+            if short_cap:
+                lines.append(
+                    f"- 价格靠近上方阻力 **{resist_label}**（约 {near_resist:.4f}）→ "
+                    "盖帽生效，**不**评估做空限价单。"
+                )
+            else:
+                lines.append(
+                    f"- 价格靠近上方阻力 **{resist_label}**（约 {near_resist:.4f}）→ "
+                    "可评估 **做空限价单**（反弹至阻力卖出）。"
+                )
         if near_support is None and near_resist is None:
             lines.append(
                 "- 未识别到极近的支撑/阻力；若仍在通道/区间边界区域，"

@@ -517,6 +517,8 @@ class JsonValidator:
         skip_next_bar: bool = False,
         previous_record: Any | None = None,
         structure_flip_cooldown_bars: int = 3,
+        htf_frame: Any = None,
+        market_state: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Apply the same post-parse normalization as :meth:`validate`."""
         norm_mode = getattr(self._validation, "normalization_mode", "strict")
@@ -546,6 +548,8 @@ class JsonValidator:
             previous_record=previous_record,
             structure_flip_cooldown_bars=structure_flip_cooldown_bars,
             risk_settings=self._risk_settings,
+            htf_frame=htf_frame,
+            market_state=market_state,
         )
 
     def _try_salvage_stage2(
@@ -557,6 +561,7 @@ class JsonValidator:
         stage1_json: dict[str, Any] | None,
         previous_record: Any | None,
         structure_flip_cooldown_bars: int,
+        htf_frame: Any = None,
     ) -> Result | None:
         """Rebuild a minimal Stage 2 object from mangled raw text.
 
@@ -582,6 +587,7 @@ class JsonValidator:
                 stage1_json=stage1_json,
                 previous_record=previous_record,
                 structure_flip_cooldown_bars=structure_flip_cooldown_bars,
+                htf_frame=htf_frame,
             )
         except Exception as exc:  # noqa: BLE001
             logger.warning("Stage 2 salvage normalize failed: %s", exc)
@@ -604,6 +610,8 @@ class JsonValidator:
         skip_next_bar: bool = False,
         previous_record: Any | None = None,
         structure_flip_cooldown_bars: int = 3,
+        htf_frame: Any = None,
+        market_state: dict[str, Any] | None = None,
         relaxed: bool = False,
         glm_flash_lite: bool = False,
     ) -> Result:
@@ -645,6 +653,7 @@ class JsonValidator:
                     stage1_json=stage1_json,
                     previous_record=previous_record,
                     structure_flip_cooldown_bars=structure_flip_cooldown_bars,
+                    htf_frame=htf_frame,
                 )
                 if salvaged is not None:
                     return salvaged
@@ -700,6 +709,7 @@ class JsonValidator:
                             stage1_json=stage1_json,
                             previous_record=previous_record,
                             structure_flip_cooldown_bars=structure_flip_cooldown_bars,
+                            htf_frame=htf_frame,
                         )
                         if salvaged is not None:
                             return salvaged
@@ -721,6 +731,7 @@ class JsonValidator:
                     stage1_json=stage1_json,
                     previous_record=previous_record,
                     structure_flip_cooldown_bars=structure_flip_cooldown_bars,
+                    htf_frame=htf_frame,
                 )
                 if salvaged is not None:
                     return salvaged
@@ -764,6 +775,8 @@ class JsonValidator:
             skip_next_bar=False if stage == "stage2" else skip_next_bar,
             previous_record=previous_record,
             structure_flip_cooldown_bars=structure_flip_cooldown_bars,
+            htf_frame=htf_frame,
+            market_state=market_state,
         )
         norm_mode = getattr(self._validation, "normalization_mode", "strict")
 

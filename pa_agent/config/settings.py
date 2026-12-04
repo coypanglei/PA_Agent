@@ -47,10 +47,31 @@ class PromptSettings(BaseModel):
 
     #: When True, Stage 2 loads every strategy .txt (legacy/test behaviour).
     stage2_load_full_strategy_library: bool = False
+    #: When True and the full library is off, Stage 2 gets the formula card
+    #: instead of strategy .txt playbooks (H/L, 20GB, barbwire, MM).
+    stage2_use_formula_card: bool = True
     experience_max_entries: int = Field(default=0, ge=0, le=10)
     experience_max_chars_per_entry: int = Field(default=400, ge=100, le=4000)
     #: Inject pattern判定表 + 速查 brief into Stage 1 user prompt (reduces missed tags).
     stage1_inject_pattern_briefs: bool = True
+    #: When True, Stage 1 uses the short diagnosis card instead of 市场诊断框架.txt.
+    stage1_use_diagnosis_card: bool = True
+    #: Compact single-line JSON for MarketStateV1 in Stage2 (saves tokens).
+    market_state_compact_json: bool = True
+    #: Omit duplicate §9.0P cap text in planned-limit block when MarketStateV1 is present.
+    stage2_dedupe_caps_with_market_state: bool = True
+    #: When True, the system prompt gets a one-line-per-node branch table
+    #: instead of the full 二元决策.txt. The file stays on disk for the program.
+    use_binary_decision_card: bool = True
+    #: Stage1 message layout: full (single turn), continuation (4-msg incremental),
+    #: delta (single user: compact prior + new bars + window K table, no chat memory).
+    stage1_mode: Literal["full", "continuation", "delta"] = "continuation"
+    #: In delta mode, how many newest closed bars to include in OHLC/geometry tables.
+    stage1_window_bars: int = Field(default=40, ge=10, le=200)
+    #: Delta mode chains each cycle onto the previous conversation. Restart with a fresh
+    #: single-turn conversation once the prior chain holds this many messages (0 = only the
+    #: token-budget limit applies, i.e. the chain can grow all day).
+    stage1_delta_max_chain_messages: int = Field(default=0, ge=0, le=400)
 
 
 class ValidationSettings(BaseModel):
@@ -88,6 +109,14 @@ class GeneralSettings(BaseModel):
     last_tradingview_exchange: str = ""
     last_symbol: str = "XAUUSDm"
     last_timeframe: str = "15m"
+    #: 允许写入 MT5 / inbox 的分析周期（MVP：仅 15m 下单）
+    execution_timeframe: str = "15m"
+    #: 上位过滤周期：只产出状态与盖帽，不下单（MVP：1h 只过滤）
+    filter_timeframe: str = "1h"
+    #: 是否在执行周期分析中注入上位周期过滤状态（实现前仅配置占位）
+    htf_filter_enabled: bool = True
+    #: 若为 False，filter_timeframe 永不触发 MT5 执行（与 execution_timeframe 分离）
+    htf_execute_orders: bool = False
     decision_flow_auto_play: bool = True
     decision_flow_play_seconds: int = 50
     #: 阶段二给出限价/突破/市价单时：警报音、弹窗，并自动切到「决策」页（跳过决策树可视化演示）
@@ -112,8 +141,53 @@ class GeneralSettings(BaseModel):
     decision_confidence_threshold: int = Field(default=0, ge=0, le=100)
     #: 开启下根K线预期功能；关闭时不向模型请求该预测，节省 token
     enable_next_bar_prediction: bool = False
+    #: 开启下一市场周期预测；关闭时不向模型请求该旁注，节省 token
+    enable_next_cycle_prediction: bool = False
     #: 同一结构位 entry 相差≤3跳时，禁止反向新方案的冷却 K 线根数（已收盘）
     structure_flip_cooldown_bars: int = Field(default=3, ge=1, le=50)
+    #: 每轮额外跑影子 Stage2（照常落库、纸面模拟）；是否下 MT5 仅由 mt5_live_lanes 决定
+    shadow_scenarios_enabled: bool = Field(default=True)
+    shadow_scenario_lanes: list[str] = Field(
+        default_factory=lambda: ["no_htf", "no_cap"],
+        description="Lane ids: no_htf, no_cap (max 3)",
+    )
+    shadow_sim_forward_bars: int = Field(default=40, ge=5, le=200)
+    #: 当前实盘策略：哪些 lane 写 inbox 并执行 MT5（production / no_htf / no_cap）；null=旧开关兼容
+    mt5_live_lanes: list[str] | None = Field(default=None)
+    #: 正式 lane 是否下 MT5（仅当 mt5_live_lanes 为 null 时生效）
+    main_lane_mt5_execute: bool = Field(default=True)
+    #: 影子 lane 是否下 MT5（仅当 mt5_live_lanes 为 null 时生效）
+    shadow_mt5_execute: bool = Field(default=True)
+    shadow_magic_offset_no_htf: int = Field(default=1, ge=0, le=99)
+    shadow_magic_offset_no_cap: int = Field(default=2, ge=0, le=99)
+    #: 严入口（高潮/转换期少挂浅支撑限价 + 略抬止损下限）的作用范围。
+    #: off=关闭；dry_run_only=仅 mt5_execution.dry_run=true；
+    #: nonlive_shadow_or_dry_run=dry_run，或未进入 mt5_live_lanes 的纸面影子车道。
+    #: 默认不作用于正式实盘，也不作用于正在 MT5 下单的影子车道（如 no_htf/no_cap）。
+    strict_entry_rules_mode: Literal["off", "dry_run_only", "nonlive_shadow_or_dry_run"] = (
+        "nonlive_shadow_or_dry_run"
+    )
+    #: 纸面观察车道 id（须写入 shadow_scenario_lanes，但不要写入 mt5_live_lanes）
+    strict_entry_shadow_lane: str = Field(default="confirm_retest")
+    strict_block_planned_limit_in_climax: bool = Field(
+        default=True,
+        description="When strict entry applies: block unconfirmed §9.0P limits in climax/transition",
+    )
+
+    @field_validator("mt5_live_lanes", mode="before")
+    @classmethod
+    def _coerce_mt5_live_lanes(cls, v: object) -> object:
+        if v is None:
+            return None
+        if not isinstance(v, list):
+            return v
+        valid = frozenset({"production", "no_htf", "no_cap"})
+        out: list[str] = []
+        for item in v:
+            sid = str(item).strip()
+            if sid in valid and sid not in out:
+                out.append(sid)
+        return out
 
     @field_validator("last_data_source", mode="before")
     @classmethod
@@ -170,6 +244,8 @@ class PushPlusSettings(BaseModel):
 
     enabled: bool = False
     token: str = ""
+    #: 为 true 时仅推送有下单机会；不下单/观望不推
+    notify_on_order_only: bool = Field(default=True)
 
 
 class QmtRpcSettings(BaseModel):
@@ -243,13 +319,28 @@ class Mt5ExecutionSettings(BaseModel):
             "cancel only if model sets cancel; default keep existing PA pending"
         ),
     )
+    skip_analysis_when_exposure: bool = Field(
+        default=True,
+        description=(
+            "Headless loop: skip Stage1/2 while PA has an open **position** "
+            "(serve handles trail). Resting limits/plan files still run analysis."
+        ),
+    )
     auto_execute_after_stage2: bool = False
     auto_start_serve_with_pa: bool = Field(
         default=True,
         description="When PA GUI starts, spawn pa_mt5_bridge serve (inbox + trail)",
     )
     serve_inbox_interval: float = Field(default=2.0, ge=0.5, le=60.0)
-    serve_positions_interval: float = Field(default=30.0, ge=1.0, le=600.0)
+    serve_positions_interval: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=600.0,
+        description=(
+            "Min seconds between open-plan / TP1 / trail runs inside serve. "
+            "0 = every inbox tick on the same MT5 session (no extra connect)."
+        ),
+    )
     execute_inbox_immediately: bool = Field(
         default=True,
         description=(
@@ -310,6 +401,73 @@ class Mt5ExecutionSettings(BaseModel):
         ge=0.0,
         description="Added to entry for BE stop on B (0 = entry only)",
     )
+    pre_tp1_protect_enabled: bool = Field(
+        default=True,
+        description=(
+            "Before TP1 on single_tp1_trail: lock profit when near target or trail after min R"
+        ),
+    )
+    pre_tp1_progress_fraction: float = Field(
+        default=0.80,
+        ge=0.0,
+        le=1.0,
+        description="MFE progress entry→TP1 that counts as near TP1",
+    )
+    pre_tp1_near_atr: float = Field(
+        default=0.25,
+        ge=0.0,
+        le=5.0,
+        description="Also near TP1 when MFE within this many ATR of tp1",
+    )
+    pre_tp1_lock_profit_r: float = Field(
+        default=0.3,
+        ge=0.0,
+        le=10.0,
+        description="When near TP1, tighten SL to lock this many R",
+    )
+    pre_tp1_trail_min_profit_r: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=20.0,
+        description="Before TP1, allow 15m swing trail once floating profit reaches this R",
+    )
+    post_tp1_trail_enabled: bool = Field(
+        default=True,
+        description="After TP1 partial: tighter swing+MFE trail (not profit-tier ATR)",
+    )
+    post_tp1_swing_bars: int = Field(
+        default=3,
+        ge=2,
+        le=20,
+        description="Closed 15m bars for post-TP1 swing extreme",
+    )
+    post_tp1_swing_atr_mult: float = Field(
+        default=1.6,
+        ge=0.1,
+        le=10.0,
+        description="ATR multiplier on post-TP1 swing trail",
+    )
+    post_tp1_mfe_atr_mult: float = Field(
+        default=1.5,
+        ge=0.1,
+        le=10.0,
+        description="ATR multiplier on MFE chandelier after TP1 partial",
+    )
+    post_tp1_min_lock_profit_r: float = Field(
+        default=0.3,
+        ge=0.0,
+        le=10.0,
+        description="Post-TP1 trail floor: never set SL looser than this locked R",
+    )
+    post_tp1_lock_profit_r: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=10.0,
+        description=(
+            "At TP1 partial fill: tighten SL to this R (+ breakeven buffer); "
+            "floor uses max(this, post_tp1_min_lock_profit_r)"
+        ),
+    )
     leg_b_use_tp2_cap: bool = Field(
         default=False,
         description="If true, set broker TP on leg B to decision take_profit_price_2",
@@ -338,6 +496,70 @@ class Mt5ExecutionSettings(BaseModel):
     )
     gate_check_rr: bool = True
     gate_check_trader_equation: bool = True
+    gate_check_min_stop_risk: bool = Field(
+        default=True,
+        description="Reject when |entry-stop| is below ATR/median-range floor",
+    )
+    risk_guard_enabled: bool = Field(
+        default=True,
+        description="Account-level guard before every new entry (total open risk, daily loss)",
+    )
+    max_total_risk_percent: float = Field(
+        default=3.0,
+        ge=0.0,
+        le=100.0,
+        description=(
+            "Reject a new entry when (initial risk of every other PA position/pending, "
+            "all lanes) + this entry's risk exceeds this % of equity (0=off). "
+            "Risk of a position whose stop already sits at/past entry counts as 0."
+        ),
+    )
+    max_daily_loss_percent: float = Field(
+        default=6.0,
+        ge=0.0,
+        le=100.0,
+        description=(
+            "Reject new entries for the rest of the broker day once realized PnL of all PA "
+            "magics (profit+commission+swap) is below -X% of equity (0=off)"
+        ),
+    )
+    max_consecutive_losses: int = Field(
+        default=0,
+        ge=0,
+        le=50,
+        description="Reject new entries after N consecutive losing closes today (0=off)",
+    )
+    max_risk_overshoot_ratio: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=20.0,
+        description=(
+            "Sizing rounds UP to the broker minimum lot, so a wide stop can risk far more than "
+            "risk_percent_per_trade. Reject the entry when actual risk exceeds target x this "
+            "ratio (e.g. 1.5). 0 = off (legacy). Ignored when fixed_lots > 0."
+        ),
+    )
+    pending_expire_bars: int = Field(
+        default=0,
+        ge=0,
+        le=200,
+        description=(
+            "Resting limit/stop orders expire after N x 15m bars (0 = GTC, legacy). "
+            "Uses ORDER_TIME_SPECIFIED."
+        ),
+    )
+    audit_db_enabled: bool = Field(
+        default=True,
+        description="Mirror execution audit to local PostgreSQL (see audit_postgres_dsn)",
+    )
+    audit_postgres_dsn: str = Field(
+        default="postgresql://postgres:postgres@127.0.0.1:5432/pa_agent",
+        description=(
+            "PA audit DB DSN (pa_execution_events / pa_plan_snapshots / pa_ops_log). "
+            "Override with env PA_AUDIT_POSTGRES_DSN"
+        ),
+    )
+
 
 class RiskSettings(BaseModel):
     """盈亏比（risk/reward）风控配置.
@@ -360,6 +582,32 @@ class RiskSettings(BaseModel):
 
     min_rr: float = Field(default=1.2, gt=0.0, le=10.0)
     max_tp1_rr: float | None = Field(default=None, gt=0.0, le=10.0)
+    min_stop_risk_atr: float = Field(
+        default=0.35,
+        ge=0.0,
+        le=5.0,
+        description="Min |entry-stop| in ATR14 units on K1 (0=off)",
+    )
+    min_stop_median_range_ratio: float = Field(
+        default=0.6,
+        ge=0.0,
+        le=3.0,
+        description="Min |entry-stop| vs median 15m bar range lookback (0=off)",
+    )
+    #: Used only when general.strict_entry_rules_mode applies (shadow paper / dry_run).
+    #: Production continues to use min_stop_risk_atr / min_stop_median_range_ratio.
+    strict_min_stop_risk_atr: float = Field(
+        default=0.50,
+        ge=0.0,
+        le=5.0,
+        description="Shadow/dry-run min |entry-stop| in ATR14 units (0=off)",
+    )
+    strict_min_stop_median_range_ratio: float = Field(
+        default=0.70,
+        ge=0.0,
+        le=3.0,
+        description="Shadow/dry-run min |entry-stop| vs median 15m range (0=off)",
+    )
 
     @property
     def effective_max_tp1_rr(self) -> float:
@@ -377,6 +625,19 @@ class RiskSettings(BaseModel):
         return self
 
 
+class MarketDataSettings(BaseModel):
+    """SQLite bar store + analysis run index (token/replay)."""
+    model_config = ConfigDict(extra="ignore")
+
+    enabled: bool = True
+    sqlite_path: str = Field(
+        default="",
+        description="Empty = logs/market_data.sqlite under project root",
+    )
+    feature_rev: int = Field(default=1, ge=1, le=99)
+    persist_on_analysis: bool = True
+
+
 class Settings(BaseModel):
     """Root settings object persisted to config/settings.json."""
     model_config = ConfigDict(extra="ignore")
@@ -384,6 +645,7 @@ class Settings(BaseModel):
     provider: AIProviderSettings = Field(default_factory=AIProviderSettings)
     general: GeneralSettings = Field(default_factory=GeneralSettings)
     prompt: PromptSettings = Field(default_factory=PromptSettings)
+    market_data: MarketDataSettings = Field(default_factory=MarketDataSettings)
     validation: ValidationSettings = Field(default_factory=ValidationSettings)
     feishu: FeishuSettings = Field(default_factory=FeishuSettings)
     pushplus: PushPlusSettings = Field(default_factory=PushPlusSettings)

@@ -12,7 +12,7 @@ import json
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from pa_agent.records.schema import AnalysisRecord, FollowupTurn
 from pa_agent.util.mask_secret import mask_secret
@@ -27,13 +27,37 @@ def _ms_to_local_datetime(ms: int) -> datetime:
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).astimezone()
 
 
-def _build_basename(record: AnalysisRecord) -> str:
+def record_basename(record: AnalysisRecord) -> str:
     """Build the filename stem (without extension) for a record."""
     dt = _ms_to_local_datetime(record.meta.timestamp_local_ms)
     ts_str = dt.strftime("%Y-%m-%d_%H-%m-%S")
     symbol = record.meta.symbol
     timeframe = record.meta.timeframe
     return f"{ts_str}_{symbol}_{timeframe}"
+
+
+def _build_basename(record: AnalysisRecord) -> str:
+    return record_basename(record)
+
+
+def record_id_from_previous(previous_record: Any) -> str | None:
+    """Basename for an AnalysisRecord or pending JSON-shaped dict."""
+    if isinstance(previous_record, AnalysisRecord):
+        return record_basename(previous_record)
+    if not isinstance(previous_record, dict):
+        return None
+    meta = previous_record.get("meta")
+    if not isinstance(meta, dict):
+        return None
+    if meta.get("record_id"):
+        return str(meta["record_id"]).strip() or None
+    ms = meta.get("timestamp_local_ms")
+    symbol = str(meta.get("symbol") or "XAUUSD")
+    timeframe = str(meta.get("timeframe") or "15m")
+    if ms is not None:
+        dt = _ms_to_local_datetime(int(ms))
+        return f"{dt.strftime('%Y-%m-%d_%H-%m-%S')}_{symbol}_{timeframe}"
+    return None
 
 
 class PendingWriter:

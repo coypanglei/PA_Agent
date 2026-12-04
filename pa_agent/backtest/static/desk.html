@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PA 回测</title>
+<style>
+  :root {
+    --bg: #0a0e14;
+    --s1: #161b22;
+    --s2: #1c2128;
+    --s3: #30363d;
+    --fg: #e6edf3;
+    --fg2: #8b949e;
+    --fg3: #6e7681;
+    --up: #22c55e;
+    --down: #ef4444;
+    --gold: #fbbf24;
+    --cyan: #2dd4bf;
+    --blue: #7dd3fc;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
+  body {
+    font: 14px/1.45 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    min-height: 100vh;
+  }
+  header {
+    display: flex; align-items: baseline; gap: 16px;
+    padding: 14px 20px 8px;
+    border-bottom: 1px solid var(--s2);
+  }
+  header h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: 0.02em; }
+  header .meta { color: var(--fg2); font-size: 12px; }
+  .status { margin-left: auto; color: var(--gold); font-size: 12px; }
+  .status.err { color: var(--down); }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    padding: 12px 20px;
+  }
+  .card {
+    background: var(--s1);
+    border: 1px solid var(--s2);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .card .k { color: var(--fg3); font-size: 11px; }
+  .card .v { font: 18px/1.2 "Cascadia Mono", Consolas, monospace; margin-top: 4px; }
+  .card .v.up { color: var(--up); }
+  .card .v.down { color: var(--down); }
+  main {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 12px;
+    padding: 0 20px 20px;
+    min-height: 0;
+  }
+  .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+  section {
+    background: var(--s1);
+    border: 1px solid var(--s2);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  section h2 { margin: 0 0 8px; font-size: 12px; color: var(--fg2); font-weight: 600; }
+  .chart-head {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    margin-bottom: 8px;
+  }
+  .chart-head h2 { margin: 0; flex: 1 1 auto; }
+  .chk {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--fg2); cursor: pointer; user-select: none;
+  }
+  .chk input { width: auto; margin: 0; accent-color: var(--cyan); }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--fg3); margin-bottom: 6px; }
+  .legend i { display: inline-block; width: 14px; height: 2px; margin-right: 4px; vertical-align: middle; border-radius: 1px; }
+  .legend .le i { background: #ffc800; }
+  .legend .ln i { background: #1e90ff; }
+  .legend .ls i { background: #dc3232; }
+  .legend .lt i { background: #00c850; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: rgba(45,212,191,.06); }
+  tbody tr.row-sel { background: rgba(45,212,191,.14); outline: 1px solid rgba(45,212,191,.35); }
+  canvas { width: 100%; height: 280px; display: block; }
+  #equity { height: 120px; }
+  .table-wrap { overflow: auto; max-height: 280px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--s2); white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { color: var(--fg3); font-weight: 500; position: sticky; top: 0; background: var(--s1); }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 99px; }
+  .tag.target { color: #86efac; background: rgba(34,197,94,.12); }
+  .tag.stop { color: #fca5a5; background: rgba(239,68,68,.12); }
+  .tag.open { color: var(--gold); background: rgba(245,158,11,.12); }
+  .tag.replaced, .tag.expired, .tag.cancelled, .tag.skipped, .tag.no_trade {
+    color: var(--fg2); background: rgba(139,148,158,.12);
+  }
+  aside section p { margin: 0 0 8px; color: var(--fg2); font-size: 12px; }
+  label { display: block; color: var(--fg2); font-size: 12px; margin: 8px 0 4px; }
+  input {
+    width: 100%; background: var(--bg); color: var(--fg);
+    border: 1px solid var(--s3); border-radius: 6px; padding: 6px 8px;
+  }
+  button {
+    width: 100%; margin-top: 8px; background: var(--s2); color: var(--fg);
+    border: 1px solid var(--s3); border-radius: 6px; padding: 8px 10px; cursor: pointer;
+  }
+  button:hover { border-color: var(--cyan); }
+  button:disabled { opacity: .45; cursor: default; }
+  .note { color: var(--fg3); font-size: 11px; margin-top: 10px; }
+  #trade-focus {
+    margin: 0 0 8px; padding: 8px 10px; font-size: 12px; line-height: 1.55;
+    background: var(--bg); border: 1px solid var(--s2); border-radius: 6px;
+    color: var(--fg2); min-height: 2.8em;
+  }
+  #trade-focus strong { color: var(--fg); font-weight: 600; }
+  #trade-focus .row { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+  #trade-focus .dim { color: var(--fg3); font-size: 11px; }
+  #trade-focus.empty { color: var(--fg3); font-style: italic; }
+  #price { cursor: default; }
+  .modal { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal[hidden] { display: none !important; }
+  .modal-dim { position: absolute; inset: 0; background: rgba(0,0,0,.62); }
+  .modal-box {
+    position: relative; z-index: 1; width: min(920px, 96vw); max-height: 92vh; overflow: auto;
+    background: var(--s1); border: 1px solid var(--s3); border-radius: 10px;
+    box-shadow: 0 16px 48px rgba(0,0,0,.45);
+    padding: 14px 16px 18px;
+  }
+  .modal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .modal-head h3 { margin: 0; font-size: 14px; font-weight: 600; flex: 1; }
+  #modal-close {
+    width: auto; margin: 0; padding: 4px 10px; font-size: 18px; line-height: 1;
+    background: transparent; border-color: var(--s3);
+  }
+  .modal-body { font-size: 12px; color: var(--fg2); line-height: 1.6; margin-bottom: 10px; }
+  .modal-body strong { color: var(--fg); }
+  .modal-sub { margin: 12px 0 6px; font-size: 12px; color: var(--fg2); font-weight: 600; }
+  .modal canvas { height: 320px; border-radius: 6px; background: var(--bg); margin-bottom: 6px; }
+  .modal-tf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
+  .modal-tf button {
+    width: auto; margin: 0; padding: 4px 14px; font-size: 12px;
+    background: var(--bg); border: 1px solid var(--s3);
+  }
+  .modal-tf button.sel { border-color: var(--cyan); color: var(--cyan); background: rgba(45,212,191,.08); }
+  .modal-tf-hint { font-size: 11px; color: var(--fg3); flex: 1 1 100%; margin: 0; }
+  .modal-tf-status { font-size: 11px; color: var(--gold); margin-left: 4px; }
+  .modal-table-wrap { overflow: auto; max-height: 200px; border: 1px solid var(--s2); border-radius: 6px; }
+  .modal-table-wrap table { font-size: 11px; }
+  .modal-hint { font-size: 11px; color: var(--fg3); margin: 0 0 6px; }
+  body.modal-open { overflow: hidden; }
+  @media (max-width: 980px) {
+    .cards { grid-template-columns: repeat(3, 1fr); }
+    main { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">PA 回测</h1>
+  <div class="meta" id="meta"></div>
+  <div class="status" id="status">正在连接…</div>
+</header>
+<div class="cards" id="cards"></div>
+<main>
+  <div class="stack">
+    <section>
+      <div class="chart-head">
+        <h2>价格与成交</h2>
+        <label class="chk"><input type="checkbox" id="opt-only-sel" checked /> 图上只显示选中笔</label>
+        <label class="chk"><input type="checkbox" id="opt-all-plans" /> 显示全部计划</label>
+        <label class="chk"><input type="checkbox" id="opt-tight" checked /> 窄止损警示</label>
+      </div>
+      <div id="trade-focus" class="empty">点明细表一行，或点图上该笔的色带 / 三角标记，可弹窗查看决策→平仓那一段 K 线（含 5m 成交细节）。</div>
+      <div class="legend" aria-hidden="true">
+        <span class="le"><i></i>EMA20</span>
+        <span class="ln"><i></i>入场</span>
+        <span class="ls"><i></i>止损</span>
+        <span class="lt"><i></i>止盈</span>
+      </div>
+      <canvas id="price" width="1100" height="560"></canvas>
+    </section>
+    <section>
+      <h2>累计 R（只计已平仓）</h2>
+      <canvas id="equity" width="1100" height="240"></canvas>
+    </section>
+    <section>
+      <h2>明细</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>决策</th><th>方向</th><th>类型</th><th>入场</th><th>止损</th><th>止盈</th>
+              <th>成交</th><th>平仓</th><th>结果</th><th>R</th><th>说明</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <aside>
+    <section>
+      <h2>第一层 · 成交回放</h2>
+      <p>把连续、同方向、价位接近的记录收成一笔。同一时间只持一仓；没成交的计划在下一笔出现时作废。不调用模型。</p>
+      <button id="btn-replay" type="button">用 MT5 历史重新回放</button>
+    </section>
+    <section>
+      <h2>第二层 · 对照</h2>
+      <p>在这些历史决策时刻，用现在的提示词重跑。不把上一轮结论喂回去。用来看决策有没有跑偏，不拿这几笔判断盈亏。</p>
+      <label>步数（最多 12）</label>
+      <input id="steps-compare" type="number" min="1" max="12" value="8" />
+      <button id="btn-compare" type="button">开始对照</button>
+    </section>
+    <section>
+      <h2>第三层 · 抽样</h2>
+      <p>在全历史里均匀抽点，留出最近 28 天。有持仓就跳过。会调用模型，40 步大约是 80 次请求。</p>
+      <label>步数（最多 40）</label>
+      <input id="steps-sample" type="number" min="1" max="40" value="40" />
+      <button id="btn-sample" type="button">开始抽样</button>
+      <p class="note" id="clock"></p>
+    </section>
+    <section>
+      <h2>已保存报告</h2>
+      <p>读取 <code>backtests/*.json</code>（含 CLI 单日跑批、对照结果）。不重新调用模型。</p>
+      <label>报告文件</label>
+      <select id="report-pick"></select>
+      <button id="btn-load-report" type="button">载入图表</button>
+    </section>
+  </aside>
+</main>
+<div id="trade-modal" class="modal" hidden>
+  <div class="modal-dim" id="modal-dim"></div>
+  <div class="modal-box" role="dialog" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h3 id="modal-title">交易详情</h3>
+      <button type="button" id="modal-close" aria-label="关闭">×</button>
+    </div>
+    <div id="modal-body" class="modal-body"></div>
+    <div class="modal-tf" id="modal-tf">
+      <span style="font-size:12px;color:var(--fg2)">K 线周期</span>
+      <button type="button" data-tf="15m" class="sel">15m</button>
+      <button type="button" data-tf="5m">5m</button>
+      <button type="button" data-tf="1m">1m</button>
+      <span class="modal-tf-status" id="modal-tf-status"></span>
+      <p class="modal-tf-hint" id="modal-chart-hint"></p>
+    </div>
+    <canvas id="modal-chart-main" width="880" height="640"></canvas>
+    <div id="modal-exec-wrap" hidden>
+      <h4 class="modal-sub" id="modal-exec-label">逐根 OHLC</h4>
+      <div class="modal-table-wrap">
+        <table>
+          <thead>
+            <tr><th>时间</th><th>开</th><th>高</th><th>低</th><th>收</th><th>触及</th></tr>
+          </thead>
+          <tbody id="modal-exec-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const OUTCOME = {
+  target: "止盈", stop: "止损", open: "未平", replaced: "被替换",
+  expired: "未成交", cancelled: "作废", skipped: "持仓中跳过", no_trade: "等待"
+};
+let report = null;
+let polling = null;
+let selectedTradeIndex = -1;
+let lastTradeLen = -1;
+let lastGenerated = "";
+let priceHitZones = [];
+const FILLED = new Set(["stop", "target", "open"]);
+const COL = { ema: "#ffc800", entry: "rgba(30,144,255,0.9)", sl: "rgba(220,50,50,0.88)", tp: "rgba(0,200,80,0.85)" };
+
+function num(v, d=2) {
+  if (v === null || v === undefined || v === "") return "—";
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "—";
+  return n.toFixed(d);
+}
+function clsR(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n === 0) return "";
+  return n > 0 ? "up" : "down";
+}
+function setBusy(busy, text) {
+  document.getElementById("status").textContent = text || "";
+  document.getElementById("status").className = "status";
+  for (const id of ["btn-replay", "btn-compare", "btn-sample"]) {
+    document.getElementById(id).disabled = busy;
+  }
+}
+
+function parseLocal(text) {
+  if (!text) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(text);
+  if (!m) return null;
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+}
+function nearestBar(bars, ms) {
+  if (!ms) return -1;
+  let best = -1, dist = Infinity;
+  for (let i = 0; i < bars.length; i++) {
+    const d = Math.abs(bars[i].t - ms);
+    if (d < dist) { dist = d; best = i; }
+  }
+  return best;
+}
+function ema20(closes) {
+  const out = new Array(closes.length).fill(null);
+  if (closes.length < 20) return out;
+  let sum = 0;
+  for (let i = 0; i < 20; i++) sum += closes[i];
+  let prev = sum / 20;
+  out[19] = prev;
+  const k = 2 / 21;
+  for (let i = 20; i < closes.length; i++) {
+    prev = closes[i] * k + prev * (1 - k);
+    out[i] = prev;
+  }
+  return out;
+}
+function tradeVisible(t, i) {
+  const onlySel = document.getElementById("opt-only-sel").checked;
+  if (onlySel) return i === selectedTradeIndex && t.entry != null;
+  if (i === selectedTradeIndex) return true;
+  if (FILLED.has(t.outcome)) return true;
+  if (document.getElementById("opt-all-plans").checked && t.entry != null) return true;
+  return false;
+}
+function updateTradeFocus(t) {
+  const el = document.getElementById("trade-focus");
+  el.style.cursor = t && t.entry != null ? "pointer" : "default";
+  el.title = t && t.entry != null ? "点击查看该段详情" : "";
+  if (!t || t.entry == null) {
+    el.className = "empty";
+  el.textContent = t
+      ? `决策 ${t.decision} · ${OUTCOME[t.outcome] || t.outcome}${t.note ? " · " + t.note.slice(0, 80) : ""}`
+      : "在下方明细表点一行已成交记录，可看入场 / 止损 / 止盈 / 成交与平仓时间。";
+    return;
+  }
+  el.className = "";
+  const oc = OUTCOME[t.outcome] || t.outcome || "—";
+  const r = t.pnl_r != null ? `${Number(t.pnl_r).toFixed(2)} R` : "—";
+  el.innerHTML = `<div class="row">
+      <span><strong>${t.decision}</strong> · ${t.direction || "—"} · ${t.order_type || "—"} · <strong>${oc}</strong> · ${r}</span>
+    </div>
+    <div class="row">
+      <span>入场 <strong>${num(t.entry)}</strong></span>
+      <span>止损 <strong style="color:#fca5a5">${num(t.stop)}</strong></span>
+      <span>止盈 <strong style="color:#86efac">${num(t.tp)}</strong></span>
+    </div>
+    <div class="row dim">
+      <span>成交时刻 ${t.fill_t || "—"}</span>
+      <span>平仓时刻 ${t.exit_t || "—"}</span>
+      ${t.tight ? "<span>窄止损（模拟偏乐观）</span>" : ""}
+    </div>`;
+}
+function selectTrade(idx) {
+  selectedTradeIndex = idx === selectedTradeIndex ? -1 : idx;
+  document.querySelectorAll("#rows tr").forEach((tr, i) => {
+    tr.classList.toggle("row-sel", i === selectedTradeIndex);
+  });
+  if (selectedTradeIndex >= 0) {
+    const tr = document.querySelector(`#rows tr[data-idx="${selectedTradeIndex}"]`);
+    tr?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  const trades = report?.trades || [];
+  updateTradeFocus(selectedTradeIndex >= 0 ? trades[selectedTradeIndex] : null);
+  if (report) drawPrice(report);
+}
+
+function tradeBarSlice(allBars, t, contextPad = 8) {
+  const iDec = nearestBar(allBars, parseLocal(t.decision));
+  const iFill = t.fill_t ? nearestBar(allBars, parseLocal(t.fill_t)) : -1;
+  const iExit = t.exit_t ? nearestBar(allBars, parseLocal(t.exit_t)) : -1;
+  if (iDec < 0) return { bars: allBars.slice(-40), iDec: -1, iFill: -1, iExit: -1 };
+  let iStart = iDec;
+  if (iFill >= 0) iStart = Math.min(iStart, iFill);
+  let iEnd = Math.max(iDec + 6, iFill >= 0 ? iFill : iDec);
+  if (FILLED.has(t.outcome) && iExit >= 0) iEnd = Math.max(iEnd, iExit);
+  iStart = Math.max(0, iStart - contextPad);
+  iEnd = Math.min(allBars.length - 1, iEnd + contextPad);
+  return {
+    bars: allBars.slice(iStart, iEnd + 1),
+    iDec: iDec - iStart,
+    iFill: iFill >= 0 ? iFill - iStart : -1,
+    iExit: iExit >= 0 ? iExit - iStart : -1,
+  };
+}
+
+function sliceExecForTrade(execBars, t) {
+  if (!execBars?.length) return [];
+  const t0 = parseLocal(t.fill_t || t.decision);
+  const t1 = parseLocal(t.exit_t || t.fill_t || t.decision) || t0;
+  const pad = 15 * 60 * 1000;
+  const lo = (t0 || t1) - pad;
+  const hi = (t1 || t0) + pad;
+  return execBars.filter(b => b.t >= lo && b.t <= hi);
+}
+
+function touchTags(bar, t) {
+  const tags = [];
+  const sl = t.stop != null ? Number(t.stop) : null;
+  const tp = t.tp != null ? Number(t.tp) : null;
+  const en = t.entry != null ? Number(t.entry) : null;
+  const long = String(t.direction || "").includes("多");
+  if (sl != null && bar.l <= sl && bar.h >= sl) tags.push("SL");
+  if (tp != null && bar.l <= tp && bar.h >= tp) tags.push("TP");
+  if (en != null && bar.l <= en && bar.h >= en) tags.push("E");
+  if (!tags.length && en != null) {
+    if (long && bar.l <= en) tags.push("≤E");
+    if (!long && bar.h >= en) tags.push("≥E");
+  }
+  return tags.join(" ");
+}
+
+function buildModalBody(t) {
+  const oc = OUTCOME[t.outcome] || t.outcome || "—";
+  const r = t.pnl_r != null ? `${Number(t.pnl_r).toFixed(2)} R` : "—";
+  const note = (t.note || "").trim();
+  const rep = t.repeats != null && t.repeats > 1 ? `合并 ${t.repeats} 条信号` : "";
+  return `<div class="row"><strong>${t.decision || "—"}</strong> · ${t.direction || "—"} · ${t.order_type || "—"} · <strong>${oc}</strong> · ${r}</div>
+    <div class="row">入场 <strong>${num(t.entry)}</strong> · 止损 <strong style="color:#fca5a5">${num(t.stop)}</strong> · 止盈 <strong style="color:#86efac">${num(t.tp)}</strong></div>
+    <div class="row">成交 <strong>${t.fill_t || "—"}</strong> · 平仓 <strong>${t.exit_t || "—"}</strong>${t.tight ? " · <span style='color:#fbbf24'>窄止损</span>" : ""}</div>
+    ${rep ? `<div class="row dim">${rep}</div>` : ""}
+    ${note ? `<div class="row dim">${note}</div>` : ""}`;
+}
+
+function drawSegmentDetail(canvas, bars, t, opts) {
+  const { ctx, w, h } = resize(canvas);
+  ctx.clearRect(0, 0, w, h);
+  const { bars: slice, iDec, iFill, iExit } = tradeBarSlice(bars, t, opts?.pad ?? 6);
+  if (!slice.length) {
+    ctx.fillStyle = "#8b949e";
+    ctx.fillText("没有 K 线", 12, 24);
+    return;
+  }
+  const pad = { l: 54, r: 64, t: 14, b: 22 };
+  const closes = slice.map(b => b.c);
+  const ema = ema20(closes);
+  let lo = Infinity, hi = -Infinity;
+  for (const b of slice) { lo = Math.min(lo, b.l); hi = Math.max(hi, b.h); }
+  for (const v of ema) { if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+  if (t.entry != null) {
+    lo = Math.min(lo, t.entry, t.stop ?? t.entry, t.tp ?? t.entry);
+    hi = Math.max(hi, t.entry, t.stop ?? t.entry, t.tp ?? t.entry);
+  }
+  const span = hi - lo || 1;
+  lo -= span * 0.06; hi += span * 0.06;
+  const iw = w - pad.l - pad.r;
+  const ih = h - pad.t - pad.b;
+  const slot = iw / slice.length;
+  const xAt = i => pad.l + slot * i + slot / 2;
+  const xLeft = i => pad.l + slot * i;
+  const xRight = i => pad.l + slot * (i + 1);
+  const yAt = p => pad.t + (hi - p) / (hi - lo) * ih;
+  const iStart = iFill >= 0 ? iFill : (iDec >= 0 ? iDec : 0);
+  let iEnd = FILLED.has(t.outcome) && iExit >= 0 ? Math.max(iStart, iExit) : Math.max(iStart, (iDec >= 0 ? iDec : 0) + 4);
+  iEnd = Math.min(slice.length - 1, iEnd);
+  const x0 = xLeft(iStart);
+  const x1 = xRight(iEnd);
+  hline(ctx, x0, x1, yAt(Number(t.entry)), COL.entry, 1.4, [6, 4]);
+  if (t.stop != null) hline(ctx, x0, x1, yAt(Number(t.stop)), COL.sl, 1.4, [5, 5]);
+  if (t.tp != null) hline(ctx, x0, x1, yAt(Number(t.tp)), COL.tp, 1.4, [5, 5]);
+  if (iDec >= 0) vline(ctx, xAt(iDec), pad.t, h - pad.b, "rgba(139,148,158,.55)", [3, 3]);
+  if (iFill >= 0) vline(ctx, xAt(iFill), pad.t, h - pad.b, "rgba(45,212,191,.9)", []);
+  if (iExit >= 0 && iExit !== iFill) {
+    const ec = t.outcome === "stop" ? "#ef4444" : t.outcome === "target" ? "#22c55e" : "#fbbf24";
+    vline(ctx, xAt(iExit), pad.t, h - pad.b, ec, []);
+  }
+  slice.forEach((b, i) => {
+    const up = b.c >= b.o;
+    ctx.strokeStyle = up ? "#22c55e" : "#ef4444";
+    ctx.fillStyle = ctx.strokeStyle;
+    const x = xAt(i);
+    ctx.beginPath(); ctx.moveTo(x, yAt(b.h)); ctx.lineTo(x, yAt(b.l)); ctx.stroke();
+    const y1 = yAt(Math.max(b.o, b.c)), y2 = yAt(Math.min(b.o, b.c));
+    const bw = Math.max(1, slot * 0.62);
+    ctx.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1));
+  });
+  ctx.beginPath();
+  ctx.strokeStyle = COL.ema;
+  ctx.lineWidth = 1.5;
+  let started = false;
+  ema.forEach((v, i) => {
+    if (v == null) return;
+    const x = xAt(i), y = yAt(v);
+    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+  });
+  if (started) ctx.stroke();
+  ctx.font = "10px Segoe UI, Microsoft YaHei UI, sans-serif";
+  ctx.fillStyle = "#6e7681";
+  ctx.fillText(opts?.label || "", pad.l, h - 5);
+}
+
+let modalTradeIndex = -1;
+let modalChartTf = "15m";
+const modalBarCache = new Map();
+
+function setModalTfButtons() {
+  document.querySelectorAll("#modal-tf button[data-tf]").forEach(btn => {
+    btn.classList.toggle("sel", btn.dataset.tf === modalChartTf);
+  });
+}
+
+function modalPadForTf(tf) {
+  if (tf === "1m") return 40;
+  if (tf === "5m") return 14;
+  return 10;
+}
+
+async function barsForModalTf(tf, t) {
+  const key = `${modalTradeIndex}|${tf}`;
+  if (modalBarCache.has(key)) return modalBarCache.get(key);
+  if (tf === "15m") {
+    const bars = report.bars || [];
+    modalBarCache.set(key, bars);
+    return bars;
+  }
+  const res = await fetch("/api/trade-bars", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ timeframe: tf, trade: t }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.bars) throw new Error(data.error || "拉取 K 线失败（需 MT5 已登录）");
+  modalBarCache.set(key, data.bars);
+  return data.bars;
+}
+
+function fillModalBarTable(bars, t) {
+  const tbody = document.getElementById("modal-exec-rows");
+  const showTime = modalChartTf !== "15m";
+  tbody.innerHTML = bars.map(b => {
+    const d = new Date(b.t);
+    const ts = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+    const touch = showTime ? touchTags(b, t) : "—";
+    return `<tr><td>${ts}</td><td>${num(b.o)}</td><td>${num(b.h)}</td><td>${num(b.l)}</td><td>${num(b.c)}</td><td>${touch || "—"}</td></tr>`;
+  }).join("");
+}
+
+async function paintTradeModalCharts() {
+  if (modalTradeIndex < 0 || !report?.trades?.[modalTradeIndex]) return;
+  const t = report.trades[modalTradeIndex];
+  const statusEl = document.getElementById("modal-tf-status");
+  statusEl.textContent = modalChartTf === "15m" ? "" : "拉取中…";
+  document.getElementById("modal-chart-hint").textContent =
+    `周期 ${modalChartTf}：灰线=决策，青=成交，绿/红=止盈/止损平仓竖线。5m/1m 从 MT5 现拉（需终端开着）。`;
+  try {
+    const bars = await barsForModalTf(modalChartTf, t);
+    statusEl.textContent = bars.length ? `${bars.length} 根` : "无数据";
+    drawSegmentDetail(
+      document.getElementById("modal-chart-main"),
+      bars,
+      t,
+      { label: modalChartTf, pad: modalPadForTf(modalChartTf) },
+    );
+    const execWrap = document.getElementById("modal-exec-wrap");
+    if (modalChartTf === "5m" || modalChartTf === "1m") {
+      execWrap.hidden = !bars.length;
+      document.getElementById("modal-exec-label").textContent =
+        `${modalChartTf} 逐根 · 触及列标 E / SL / TP`;
+      fillModalBarTable(bars, t);
+    } else {
+      execWrap.hidden = true;
+      document.getElementById("modal-exec-rows").innerHTML = "";
+    }
+  } catch (err) {
+    statusEl.textContent = String(err.message || err);
+    const canvas = document.getElementById("modal-chart-main");
+    const { ctx, w, h } = resize(canvas);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#fca5a5";
+    ctx.font = "12px Segoe UI, Microsoft YaHei UI, sans-serif";
+    ctx.fillText(String(err.message || err), 12, 28);
+    document.getElementById("modal-exec-wrap").hidden = true;
+  }
+}
+
+function openTradeModal(idx) {
+  if (!report?.trades?.[idx] || report.trades[idx].entry == null) return;
+  selectTrade(idx);
+  modalTradeIndex = idx;
+  modalChartTf = "15m";
+  setModalTfButtons();
+  const t = report.trades[idx];
+  document.getElementById("modal-title").textContent = `${t.decision || ""} · ${OUTCOME[t.outcome] || t.outcome || ""}`;
+  document.getElementById("modal-body").innerHTML = buildModalBody(t);
+  const modal = document.getElementById("trade-modal");
+  modal.hidden = false;
+  document.body.classList.add("modal-open");
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => paintTradeModalCharts());
+  });
+}
+
+function closeTradeModal() {
+  document.getElementById("trade-modal").hidden = true;
+  document.body.classList.remove("modal-open");
+  modalTradeIndex = -1;
+}
+
+function canvasXY(canvas, e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function hitTestTrade(cx, cy) {
+  for (const h of priceHitZones) {
+    if (h.kind === "mark" && Math.hypot(h.x - cx, h.y - cy) <= h.r) return h.idx;
+  }
+  for (const h of priceHitZones) {
+    if (h.kind === "band" && cx >= h.x0 && cx <= h.x1 && cy >= h.y0 && cy <= h.y1) return h.idx;
+  }
+  return -1;
+}
+
+function render(rep) {
+  report = rep;
+  if (!rep) return;
+  const tradeLen = (rep.trades || []).length;
+  const gen = rep.generated_at || "";
+  if (tradeLen !== lastTradeLen || gen !== lastGenerated) {
+    selectedTradeIndex = -1;
+    lastTradeLen = tradeLen;
+    lastGenerated = gen;
+  }
+  const s = rep.summary || {};
+  document.getElementById("title").textContent = rep.title || "PA 回测";
+  const exec = rep.exec_timeframe ? ` · 成交模拟 ${rep.exec_timeframe}` : "";
+  document.getElementById("meta").textContent =
+    `${rep.symbol || ""} ${rep.timeframe || ""}${exec} · ${rep.generated_at || ""}`;
+  document.getElementById("clock").textContent = rep.clock_note || "";
+  const u = rep.usage || {};
+  const cards = [
+    ["原始记录", s.raw_signals],
+    ["收成计划", s.plans],
+    ["成交", `${s.filled}/${s.attempts}`],
+    ["胜 / 负", `${s.wins} / ${s.losses}`],
+    ["合计 R", num(s.sum_r, 2)],
+    ["窄止损合计 R", num(s.tight_sum_r, 2)],
+  ];
+  if (u.total_tokens) {
+    cards.push(["Token 合计", Math.round(u.total_tokens).toLocaleString()]);
+    cards.push(["LLM 步数", u.llm_steps ?? "—"]);
+  }
+  document.getElementById("cards").innerHTML = cards.map(([k, v], i) => {
+    const extra = i === 4 ? clsR(s.sum_r) : "";
+    return `<div class="card"><div class="k">${k}</div><div class="v ${extra}">${v ?? "—"}</div></div>`;
+  }).join("");
+  const body = document.getElementById("rows");
+  body.innerHTML = (rep.trades || []).map((t, idx) => {
+    const tag = t.outcome || "";
+    const r = t.pnl_r;
+    const sel = idx === selectedTradeIndex ? " row-sel" : "";
+    return `<tr class="${sel.trim()}" data-idx="${idx}">
+      <td>${t.decision || ""}</td>
+      <td>${t.direction || ""}</td>
+      <td>${t.order_type || ""}</td>
+      <td>${num(t.entry)}</td>
+      <td>${num(t.stop)}</td>
+      <td>${num(t.tp)}</td>
+      <td>${t.fill_t || "—"}</td>
+      <td>${t.exit_t || "—"}</td>
+      <td><span class="tag ${tag}">${OUTCOME[tag] || tag}</span></td>
+      <td class="${clsR(r)}">${r === null || r === undefined ? "—" : num(r, 2)}</td>
+      <td>${(t.note || "").slice(0, 50)}${t.tight ? " · 窄止损" : ""}</td>
+    </tr>`;
+  }).join("");
+  const trades = rep.trades || [];
+  if (selectedTradeIndex < 0) {
+    const firstFill = trades.findIndex(t => FILLED.has(t.outcome) && t.entry != null);
+    if (firstFill >= 0) selectedTradeIndex = firstFill;
+  }
+  if ((rep.trades || []).length > 20) {
+    document.getElementById("opt-only-sel").checked = true;
+  }
+  updateTradeFocus(selectedTradeIndex >= 0 ? trades[selectedTradeIndex] : null);
+  document.querySelectorAll("#rows tr").forEach((tr, i) => {
+    tr.classList.toggle("row-sel", i === selectedTradeIndex);
+  });
+  drawPrice(rep);
+  drawEquity(rep);
+}
+
+function resize(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  let w = canvas.clientWidth;
+  let h = canvas.clientHeight;
+  if (w < 20 || h < 20) {
+    const box = canvas.parentElement?.getBoundingClientRect?.();
+    if (box && box.width > 20) w = box.width;
+    else w = 860;
+    if (h < 20) {
+      if (canvas.id === "modal-chart-main") h = 320;
+      else if (canvas.id === "equity") h = 120;
+      else h = 280;
+    }
+  }
+  canvas.width = Math.max(10, Math.floor(w * dpr));
+  canvas.height = Math.max(10, Math.floor(h * dpr));
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function hline(ctx, x0, x1, y, color, lw, dash) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.setLineDash(dash || []);
+  ctx.beginPath();
+  ctx.moveTo(x0, y);
+  ctx.lineTo(x1, y);
+  ctx.stroke();
+  ctx.restore();
+}
+function vline(ctx, x, y0, y1, color, dash) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.setLineDash(dash || [4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(x, y0);
+  ctx.lineTo(x, y1);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPrice(rep) {
+  const canvas = document.getElementById("price");
+  const { ctx, w, h } = resize(canvas);
+  priceHitZones = [];
+  ctx.clearRect(0, 0, w, h);
+  const bars = rep.bars || [];
+  if (!bars.length) {
+    ctx.fillStyle = "#8b949e";
+    ctx.fillText("没有 K 线", 12, 24);
+    return;
+  }
+  const pad = { l: 58, r: 12, t: 10, b: 22 };
+  const closes = bars.map(b => b.c);
+  const ema = ema20(closes);
+  let lo = Infinity, hi = -Infinity;
+  for (const b of bars) { lo = Math.min(lo, b.l); hi = Math.max(hi, b.h); }
+  for (const v of ema) { if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+  (rep.trades || []).forEach((t, idx) => {
+    if (!tradeVisible(t, idx) || t.entry == null) return;
+    lo = Math.min(lo, t.entry, t.stop ?? t.entry, t.tp ?? t.entry);
+    hi = Math.max(hi, t.entry, t.stop ?? t.entry, t.tp ?? t.entry);
+  });
+  const span = hi - lo || 1;
+  lo -= span * 0.04; hi += span * 0.04;
+  const iw = w - pad.l - pad.r;
+  const ih = h - pad.t - pad.b;
+  const slot = iw / bars.length;
+  const xAt = i => pad.l + slot * i + slot / 2;
+  const xLeft = i => pad.l + slot * i;
+  const xRight = i => pad.l + slot * (i + 1);
+  const yAt = p => pad.t + (hi - p) / (hi - lo) * ih;
+  const tightOn = document.getElementById("opt-tight").checked;
+
+  ctx.strokeStyle = "#21262d";
+  ctx.lineWidth = 1;
+  ctx.font = "11px Cascadia Mono, Consolas, monospace";
+  ctx.fillStyle = "#6e7681";
+  for (let g = 0; g < 4; g++) {
+    const p = lo + (hi - lo) * g / 3;
+    const y = yAt(p);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillText(p.toFixed(2), 4, y + 4);
+  }
+
+  (rep.trades || []).forEach((t, idx) => {
+    if (!tradeVisible(t, idx) || t.entry == null) return;
+    const sel = idx === selectedTradeIndex;
+    const faint = !sel && !FILLED.has(t.outcome);
+    const iDec = nearestBar(bars, parseLocal(t.decision));
+    const iFill = t.fill_t ? nearestBar(bars, parseLocal(t.fill_t)) : -1;
+    const iExit = t.exit_t ? nearestBar(bars, parseLocal(t.exit_t)) : -1;
+    if (iDec < 0) return;
+    const iStart = iFill >= 0 ? iFill : iDec;
+    let iEnd = FILLED.has(t.outcome) && iExit >= 0 ? Math.max(iStart, iExit) : iDec + 10;
+    iEnd = Math.min(bars.length - 1, Math.max(iStart, iEnd));
+    const x0 = xLeft(iStart);
+    const x1 = xRight(iEnd);
+    const lw = sel ? 1.6 : faint ? 0.9 : 1.2;
+    const alpha = faint ? 0.35 : sel ? 1 : 0.72;
+    const slCol = tightOn && t.tight ? "rgba(251,191,36,0.95)" : COL.sl.replace("0.88", String(alpha));
+    hline(ctx, x0, x1, yAt(Number(t.entry)), COL.entry.replace("0.9", String(alpha)), lw, [6, 4]);
+    if (t.stop != null) hline(ctx, x0, x1, yAt(Number(t.stop)), slCol, lw, [5, 5]);
+    if (t.tp != null) hline(ctx, x0, x1, yAt(Number(t.tp)), COL.tp.replace("0.85", String(alpha)), lw, [5, 5]);
+    const mark = sel || FILLED.has(t.outcome);
+    if (mark) {
+      vline(ctx, xAt(iDec), pad.t, h - pad.b, "rgba(139,148,158,0.45)", [3, 3]);
+      if (iFill >= 0) vline(ctx, xAt(iFill), pad.t, h - pad.b, sel ? "rgba(45,212,191,0.85)" : "rgba(45,212,191,0.4)", sel ? [] : [2, 2]);
+      if (FILLED.has(t.outcome) && iExit >= 0 && iExit !== iFill) {
+        const ec = t.outcome === "stop" ? "#ef4444" : t.outcome === "target" ? "#22c55e" : "#fbbf24";
+        vline(ctx, xAt(iExit), pad.t, h - pad.b, ec, sel ? [] : [4, 4]);
+      }
+    }
+    const pr = [Number(t.entry), t.stop, t.tp].filter(v => v != null && Number.isFinite(Number(v)));
+    if (pr.length) {
+      const yTop = yAt(Math.max(...pr)) - 10;
+      const yBot = yAt(Math.min(...pr)) + 10;
+      priceHitZones.push({ kind: "band", idx, x0, x1, y0: yTop, y1: yBot });
+    }
+    if (sel) {
+      const label = (txt, y, col) => {
+        ctx.font = "11px Cascadia Mono, Consolas, monospace";
+        ctx.fillStyle = col;
+        ctx.fillText(txt, w - pad.r - 72, yAt(y) + 3);
+      };
+      label(`E ${Number(t.entry).toFixed(2)}`, Number(t.entry), "#7dd3fc");
+      if (t.stop != null) label(`SL ${Number(t.stop).toFixed(2)}`, Number(t.stop), "#fca5a5");
+      if (t.tp != null) label(`TP ${Number(t.tp).toFixed(2)}`, Number(t.tp), "#86efac");
+    }
+  });
+
+  bars.forEach((b, i) => {
+    const up = b.c >= b.o;
+    ctx.strokeStyle = up ? "#22c55e" : "#ef4444";
+    ctx.fillStyle = ctx.strokeStyle;
+    const x = xAt(i);
+    ctx.beginPath();
+    ctx.moveTo(x, yAt(b.h));
+    ctx.lineTo(x, yAt(b.l));
+    ctx.stroke();
+    const y1 = yAt(Math.max(b.o, b.c));
+    const y2 = yAt(Math.min(b.o, b.c));
+    const bw = Math.max(1, slot * 0.62);
+    ctx.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1));
+  });
+
+  ctx.beginPath();
+  ctx.strokeStyle = COL.ema;
+  ctx.lineWidth = 1.5;
+  let emaStarted = false;
+  ema.forEach((v, i) => {
+    if (v == null) return;
+    const x = xAt(i), y = yAt(v);
+    if (!emaStarted) { ctx.moveTo(x, y); emaStarted = true; } else ctx.lineTo(x, y);
+  });
+  if (emaStarted) ctx.stroke();
+
+  (rep.trades || []).forEach((t, idx) => {
+    if (!tradeVisible(t, idx) || t.entry == null) return;
+    const sel = idx === selectedTradeIndex;
+    const iMark = t.fill_t ? nearestBar(bars, parseLocal(t.fill_t)) : nearestBar(bars, parseLocal(t.decision));
+    if (iMark < 0) return;
+    const x = xAt(iMark);
+    const y = yAt(Number(t.entry));
+    const long = String(t.direction || "").includes("多");
+    const fillCol = t.outcome === "stop" ? "#ef4444" : t.outcome === "target" ? "#22c55e" : "#fbbf24";
+    ctx.fillStyle = FILLED.has(t.outcome) ? fillCol : "rgba(125,211,252,0.85)";
+    const sz = sel ? 8 : 6;
+    ctx.beginPath();
+    if (long) {
+      ctx.moveTo(x, y - sz); ctx.lineTo(x - sz * 0.65, y + sz * 0.45); ctx.lineTo(x + sz * 0.65, y + sz * 0.45);
+    } else {
+      ctx.moveTo(x, y + sz); ctx.lineTo(x - sz * 0.65, y - sz * 0.45); ctx.lineTo(x + sz * 0.65, y - sz * 0.45);
+    }
+    ctx.fill();
+    priceHitZones.push({ kind: "mark", idx, x, y, r: sel ? 14 : 11 });
+    if (sel && t.exit_t && FILLED.has(t.outcome)) {
+      const j = nearestBar(bars, parseLocal(t.exit_t));
+      if (j > iMark) {
+        const px = Number(t.outcome === "stop" ? t.stop : t.outcome === "target" ? t.tp : t.entry);
+        ctx.strokeStyle = "rgba(125,211,252,.5)";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(xAt(j), yAt(px));
+        ctx.stroke();
+      }
+    }
+  });
+
+  const first = new Date(bars[0].t);
+  const last = new Date(bars[bars.length - 1].t);
+  const fmt = d => `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  ctx.fillStyle = "#6e7681";
+  ctx.fillText(fmt(first), pad.l, h - 6);
+  ctx.fillText(fmt(last), w - pad.r - 80, h - 6);
+  if (selectedTradeIndex >= 0) {
+    const t = (rep.trades || [])[selectedTradeIndex];
+    if (t && t.entry != null) {
+      ctx.font = "11px Segoe UI, Microsoft YaHei UI, sans-serif";
+      ctx.fillStyle = "#c9d1d9";
+      const parts = [
+        t.decision,
+        t.direction || "",
+        `E ${num(t.entry)}`,
+        t.stop != null ? `SL ${num(t.stop)}` : "",
+        t.tp != null ? `TP ${num(t.tp)}` : "",
+        t.fill_t ? `成交 ${t.fill_t}` : "",
+        t.exit_t ? `平 ${t.exit_t}` : "",
+        OUTCOME[t.outcome] || t.outcome,
+      ].filter(Boolean);
+      ctx.fillText(parts.join(" · "), pad.l, pad.t + 10);
+    }
+  }
+}
+
+function drawEquity(rep) {
+  const canvas = document.getElementById("equity");
+  const { ctx, w, h } = resize(canvas);
+  ctx.clearRect(0, 0, w, h);
+  const pts = rep.equity || [];
+  if (!pts.length) {
+    ctx.fillStyle = "#8b949e";
+    ctx.font = "12px Segoe UI, Microsoft YaHei UI, sans-serif";
+    ctx.fillText("还没有已平仓的交易", 12, 24);
+    return;
+  }
+  const pad = { l: 48, r: 12, t: 10, b: 18 };
+  let lo = 0, hi = 0;
+  for (const p of pts) { lo = Math.min(lo, p.r); hi = Math.max(hi, p.r); }
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const yAt = v => pad.t + (hi - v) / (hi - lo) * (h - pad.t - pad.b);
+  const xAt = i => pad.l + (w - pad.l - pad.r) * (pts.length === 1 ? 0.5 : i / (pts.length - 1));
+  ctx.strokeStyle = "#30363d";
+  ctx.beginPath(); ctx.moveTo(pad.l, yAt(0)); ctx.lineTo(w - pad.r, yAt(0)); ctx.stroke();
+  ctx.beginPath();
+  ctx.strokeStyle = "#2dd4bf";
+  ctx.lineWidth = 1.6;
+  pts.forEach((p, i) => { const x = xAt(i), y = yAt(p.r); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.stroke();
+  ctx.fillStyle = "#2dd4bf";
+  pts.forEach((p, i) => { ctx.beginPath(); ctx.arc(xAt(i), yAt(p.r), 3, 0, Math.PI * 2); ctx.fill(); });
+  ctx.fillStyle = "#6e7681";
+  ctx.font = "11px Cascadia Mono, Consolas, monospace";
+  ctx.fillText(hi.toFixed(2), 4, yAt(hi) + 4);
+  ctx.fillText(lo.toFixed(2), 4, yAt(lo) + 4);
+}
+
+async function refresh() {
+  const res = await fetch("/api/report", { cache: "no-store" });
+  const data = await res.json();
+  if (data.status === "running") {
+    setBusy(true, data.message || "正在计算…");
+    return;
+  }
+  setBusy(false, "");
+  if (data.status === "error") {
+    document.getElementById("status").textContent = data.error || "失败";
+    document.getElementById("status").className = "status err";
+  }
+  if (data.report) render(data.report);
+  if (polling && data.status !== "running") {
+    clearInterval(polling);
+    polling = null;
+  }
+}
+
+function watch() {
+  if (polling) clearInterval(polling);
+  polling = setInterval(() => { refresh().catch(() => {}); }, 1000);
+  refresh().catch(err => {
+    document.getElementById("status").textContent = String(err);
+    document.getElementById("status").className = "status err";
+  });
+}
+
+async function post(url, body) {
+  setBusy(true, "已提交…");
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : "{}",
+  });
+  if (res.status === 409) {
+    const data = await res.json();
+    setBusy(true, data.error || "已有任务在跑");
+  }
+  watch();
+}
+
+document.getElementById("btn-replay").onclick = () => post("/api/replay");
+document.getElementById("btn-compare").onclick = () => {
+  const steps = Math.max(1, Math.min(12, Number(document.getElementById("steps-compare").value) || 8));
+  if (!confirm(`对照会调用模型大约 ${steps * 2} 次，不把上一轮结论带入下一步。`)) return;
+  post("/api/walk", { layer: "compare", steps });
+};
+document.getElementById("btn-sample").onclick = () => {
+  const steps = Math.max(1, Math.min(40, Number(document.getElementById("steps-sample").value) || 40));
+  if (!confirm(`抽样会调用模型大约 ${steps * 2} 次。最近 28 天不会被抽到。`)) return;
+  post("/api/walk", { layer: "sample", steps });
+};
+document.getElementById("rows").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-idx]");
+  if (!tr) return;
+  selectTrade(Number(tr.dataset.idx));
+});
+document.getElementById("rows").addEventListener("dblclick", e => {
+  const tr = e.target.closest("tr[data-idx]");
+  if (!tr) return;
+  openTradeModal(Number(tr.dataset.idx));
+});
+const priceCanvas = document.getElementById("price");
+priceCanvas.addEventListener("click", e => {
+  const { x, y } = canvasXY(priceCanvas, e);
+  const idx = hitTestTrade(x, y);
+  if (idx >= 0) openTradeModal(idx);
+});
+priceCanvas.addEventListener("mousemove", e => {
+  const { x, y } = canvasXY(priceCanvas, e);
+  priceCanvas.style.cursor = hitTestTrade(x, y) >= 0 ? "pointer" : "default";
+});
+document.getElementById("trade-focus").addEventListener("click", () => {
+  if (selectedTradeIndex >= 0) openTradeModal(selectedTradeIndex);
+});
+document.getElementById("modal-tf").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-tf]");
+  if (!btn || btn.dataset.tf === modalChartTf) return;
+  modalChartTf = btn.dataset.tf;
+  setModalTfButtons();
+  paintTradeModalCharts();
+});
+document.getElementById("modal-close").onclick = closeTradeModal;
+document.getElementById("modal-dim").onclick = closeTradeModal;
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeTradeModal();
+});
+document.getElementById("opt-only-sel").addEventListener("change", () => { if (report) drawPrice(report); });
+document.getElementById("opt-all-plans").addEventListener("change", () => { if (report) drawPrice(report); });
+document.getElementById("opt-tight").addEventListener("change", () => { if (report) drawPrice(report); });
+window.addEventListener("resize", () => {
+  if (report) { drawPrice(report); drawEquity(report); }
+  if (modalTradeIndex >= 0 && !document.getElementById("trade-modal").hidden) paintTradeModalCharts();
+});
+
+async function refreshReportList() {
+  const sel = document.getElementById("report-pick");
+  let ok = false;
+  try {
+    const res = await fetch("/api/reports", { cache: "no-store" });
+    ok = res.ok;
+    const data = await res.json();
+    const items = data.reports || [];
+    if (items.length) {
+      sel.innerHTML = items.map(it =>
+        `<option value="${it.file}">${it.file} · ${it.title || it.layer || ""}</option>`
+      ).join("");
+      const prefer = items.find(it => it.file.startsWith("report-day-")) || items[0];
+      if (prefer) sel.value = prefer.file;
+      return;
+    }
+  } catch {
+    ok = false;
+  }
+  const fallback = [
+    "report-day-20261014.json",
+    "report-compare-v41flash.json",
+    "report-compare-rerun.json",
+    "report.json",
+  ];
+  sel.innerHTML = fallback.map(f => `<option value="${f}">${f}</option>`).join("");
+  if (!ok) {
+    const st = document.getElementById("status");
+    if (st && st.textContent && !st.textContent.includes("正在")) {
+      st.textContent = "报告列表 API 不可用，已用备选列表；请重启 desk 后 Ctrl+F5 刷新";
+    }
+  }
+}
+
+document.getElementById("btn-load-report").onclick = async () => {
+  const file = document.getElementById("report-pick").value;
+  if (!file) return;
+  setBusy(true, "载入中…");
+  const res = await fetch("/api/load", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ file }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.ok) {
+    setBusy(false, data.error || "载入失败");
+    document.getElementById("status").className = "status err";
+    return;
+  }
+  setBusy(false, data.report?.title || "已载入");
+  render(data.report);
+};
+
+refreshReportList().catch(() => {});
+watch();
+</script>
+</body>
+</html>

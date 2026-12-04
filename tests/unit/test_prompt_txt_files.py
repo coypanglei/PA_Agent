@@ -13,13 +13,23 @@ from pa_agent.ai.prompt_assembler import (
 )
 
 
-def test_stage1_txt_files() -> None:
+def test_diagnosis_card_drops_framework_txt() -> None:
+    files = stage1_prompt_txt_files(use_diagnosis_card=True)
+    assert "市场诊断框架.txt" not in files
+    assert "文件16-K线信号识别.txt" not in files
+    assert "二元决策.txt" in files
     files = stage1_prompt_txt_files()
     assert files == [*COMMON_SYSTEM_STAGE1_TXT_FILES, *STAGE1_TASK_PROMPT_TXT_FILES]
     # Stage 1 now uses the full binary tree (same as Stage 2) for prefix caching
     assert "二元决策.txt" in files
     assert "二元决策_闸门.txt" not in files
     assert "文件13-窄通道与宽通道策略.txt" not in files
+
+
+def test_branch_table_omits_full_binary_file_from_listing() -> None:
+    files = stage1_prompt_txt_files(use_diagnosis_card=True, use_branch_table=True)
+    assert "二元决策.txt" not in files
+    assert "提示词大纲_人设与思维方式.txt" in files
 
 
 def test_stage2_routed_only_bullish() -> None:

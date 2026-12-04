@@ -16,6 +16,7 @@ from pa_agent.mt5_bridge.execution_audit import (
 )
 from pa_agent.mt5_bridge.executor import cancel_pa_pending_orders, execute_decision
 from pa_agent.mt5_bridge.prompt_snapshot import normalize_pa_pending_action
+from pa_agent.util.atomic_io import atomic_write_text
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +114,10 @@ def write_inbox_json(
     *,
     symbol: str = "",
     timeframe: str = "",
+    lane_id: str | None = None,
+    lane_label: str | None = None,
+    parent_record_id: str | None = None,
+    magic_number: int | None = None,
 ) -> Path | None:
     """Drop decision JSON for ``watch-inbox`` / ``serve`` (low coupling)."""
     if not is_tradable_decision(decision):
@@ -121,15 +126,22 @@ def write_inbox_json(
     dec = dict(decision)
     dec.setdefault("decision_id", record_id)
     written_at = datetime.now(timezone.utc).isoformat()
-    payload = {
+    payload: dict[str, Any] = {
         "record_id": record_id,
         "symbol": symbol,
         "timeframe": timeframe,
         "written_at": written_at,
         "decision": dec,
     }
+    if lane_id:
+        payload["lane_id"] = lane_id
+        payload["lane_label"] = lane_label or lane_id
+    if parent_record_id:
+        payload["parent_record_id"] = parent_record_id
+    if magic_number is not None:
+        payload["magic_number"] = int(magic_number)
     path = MT5_SIGNALS_INBOX_DIR / f"{record_id}.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write_text(path, json.dumps(payload, ensure_ascii=False, indent=2))
     register_inbox_written(
         record_id,
         symbol=symbol,
@@ -162,9 +174,81 @@ def try_process_inbox_immediately(settings: Any, inbox_path: Path) -> None:
             sess = Mt5Session(terminal_path=getattr(cfg, "terminal_path", ""))
             try:
                 sess.connect()
+                # serve may have processed (and archived) the file while we waited for the lock
+                if not inbox_path.is_file():
+                    logger.info("MT5 inbox immediate: %s already handled by serve", inbox_path.name)
+                    return
                 msg = process_inbox_file(inbox_path, settings=cfg, session=sess)
                 logger.info("MT5 inbox immediate: %s", msg)
             finally:
                 sess.disconnect()
     except Exception as exc:  # noqa: BLE001
         logger.warning("MT5 inbox immediate failed (serve may retry): %s", exc)
+
+
+def shadow_magic_number(settings: Any, lane_id: str) -> int:
+    from pa_agent.mt5_bridge.magic_registry import shadow_magic_number as _shadow_magic
+
+    return _shadow_magic(settings, lane_id)
+
+
+def execute_shadow_inboxes(
+    settings: Any,
+    *,
+    base_record_id: str,
+    symbol: str,
+    timeframe: str,
+    shadow_scenarios: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Write + optionally execute shadow lane decisions (separate record_id / magic)."""
+    general = getattr(settings, "general", None)
+    if not getattr(general, "shadow_scenarios_enabled", False):
+        return []
+    from pa_agent.mt5_bridge.live_lanes import resolve_mt5_live_lanes
+
+    live_lanes = resolve_mt5_live_lanes(settings)
+    cfg = getattr(settings, "mt5_execution", None)
+    if cfg is None or not getattr(cfg, "enabled", False):
+        return []
+
+    outcomes: list[dict[str, Any]] = []
+    for lane in shadow_scenarios:
+        if not isinstance(lane, dict) or lane.get("error"):
+            continue
+        s2 = lane.get("stage2_decision")
+        if not isinstance(s2, dict):
+            continue
+        dec = s2.get("decision")
+        if not isinstance(dec, dict) or not is_tradable_decision(dec):
+            continue
+        lane_id = str(lane.get("id") or "shadow")
+        if lane_id not in live_lanes:
+            continue
+        rid = f"{base_record_id}__shadow_{lane_id}"
+        dec_exec = dict(dec)
+        dec_exec["decision_id"] = rid
+        dec_exec["pa_lane"] = lane_id
+        dec_exec["pa_lane_label"] = str(lane.get("label") or lane_id)
+        magic = shadow_magic_number(settings, lane_id)
+        inbox_path = write_inbox_json(
+            rid,
+            dec_exec,
+            symbol=symbol,
+            timeframe=timeframe,
+            lane_id=lane_id,
+            lane_label=dec_exec["pa_lane_label"],
+            parent_record_id=base_record_id,
+            magic_number=magic,
+        )
+        row: dict[str, Any] = {
+            "lane_id": lane_id,
+            "record_id": rid,
+            "magic_number": magic,
+            "inbox_path": str(inbox_path) if inbox_path else None,
+        }
+        if inbox_path is not None and getattr(cfg, "execute_inbox_immediately", True):
+            try_process_inbox_immediately(settings, inbox_path)
+            row["executed"] = True
+        outcomes.append(row)
+        logger.info("shadow MT5 inbox %s magic=%s", rid, magic)
+    return outcomes

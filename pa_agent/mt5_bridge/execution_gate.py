@@ -6,12 +6,15 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from pa_agent.mt5_bridge.rates_util import atr_from_closed, last_closed, median_range_closed
 from pa_agent.util.trade_metrics import (
     _parse_win_rate,
     compute_risk_reward,
     is_long_direction,
     min_risk_reward_ratio,
+    min_stop_risk_required,
     passes_trader_equation,
+    stop_risk_too_tight_message,
 )
 
 logger = logging.getLogger(__name__)
@@ -28,6 +31,7 @@ class GateContext:
     k1_close: float
     atr: float
     tick: float
+    median_range: float = 0.0
 
 
 @dataclass
@@ -68,19 +72,12 @@ def _gate(
 
 
 def _atr_from_rates(rates: Any, period: int) -> float | None:
-    if rates is None or len(rates) < period + 2:
-        return None
-    trs: list[float] = []
-    for i in range(1, len(rates)):
-        h = float(rates[i]["high"])
-        l = float(rates[i]["low"])
-        prev_c = float(rates[i - 1]["close"])
-        trs.append(max(h - l, abs(h - prev_c), abs(l - prev_c)))
-    if len(trs) < period:
-        return None
-    window = trs[-period:]
-    return sum(window) / len(window)
+    """ATR over closed bars of a raw MT5 array (ascending, last bar = forming)."""
+    return atr_from_closed(rates, period)
 
+
+def _median_range_from_rates(rates: Any, *, lookback: int = 14) -> float:
+    return median_range_closed(rates, lookback=lookback)
 
 def _tick_size(symbol_info: Any) -> float:
     t = float(getattr(symbol_info, "trade_tick_size", 0) or 0)
@@ -102,11 +99,12 @@ def _read_gate_context_once(symbol: str, *, atr_period: int) -> tuple[GateContex
         return None, f"tick/symbol missing {mt5.last_error()}"
     need = atr_period + 5
     rates = mt5.copy_rates_from_pos(sym, mt5.TIMEFRAME_M15, 0, need)
-    if rates is None or len(rates) < 3:
+    k1 = last_closed(rates)
+    if rates is None or len(rates) < 3 or k1 is None:
         n = 0 if rates is None else len(rates)
         return None, f"15m rates missing n={n} {mt5.last_error()}"
-    k1 = rates[1]
     atr = _atr_from_rates(rates, atr_period) or 0.0
+    med_rng = _median_range_from_rates(rates)
     return (
         GateContext(
             bid=float(tick.bid),
@@ -116,6 +114,7 @@ def _read_gate_context_once(symbol: str, *, atr_period: int) -> tuple[GateContex
             k1_close=float(k1["close"]),
             atr=atr,
             tick=_tick_size(info),
+            median_range=med_rng,
         ),
         "",
     )
@@ -164,6 +163,47 @@ def evaluate_execution_gate(
         return _gate(False, "gate: invalid entry/sl/tp", dec, "gate_invalid_prices", ctx)
 
     t = ctx.tick
+    strict_meta = dec.get("_strict_entry") if isinstance(dec.get("_strict_entry"), dict) else {}
+    if strict_meta.get("applied") and strict_meta.get("blocked_planned_limit"):
+        return _gate(
+            False,
+            "gate: " + str(strict_meta.get("reason") or "strict_entry planned limit blocked"),
+            dec,
+            "gate_strict_planned_limit",
+            ctx,
+        )
+    floor = dec.get("_strict_stop_floor") if isinstance(dec.get("_strict_stop_floor"), dict) else None
+    risk_for_stop = risk_settings
+    if floor is not None:
+        from types import SimpleNamespace
+
+        risk_for_stop = SimpleNamespace(
+            min_rr=getattr(risk_settings, "min_rr", 1.2) if risk_settings is not None else 1.2,
+            max_tp1_rr=getattr(risk_settings, "max_tp1_rr", None) if risk_settings is not None else None,
+            effective_max_tp1_rr=(
+                getattr(risk_settings, "effective_max_tp1_rr", getattr(risk_settings, "min_rr", 1.2))
+                if risk_settings is not None
+                else 1.2
+            ),
+            min_stop_risk_atr=float(floor.get("atr_mult") or 0.0),
+            min_stop_median_range_ratio=float(floor.get("med_ratio") or 0.0),
+        )
+    rr_pre = compute_risk_reward(entry, tp, sl, dec.get("order_direction"))
+    if getattr(mt5_settings, "gate_check_min_stop_risk", True) and rr_pre is not None:
+        min_risk = min_stop_risk_required(
+            risk_settings=risk_for_stop,
+            atr=ctx.atr,
+            median_range=ctx.median_range if ctx.median_range > 0 else None,
+        )
+        msg = stop_risk_too_tight_message(
+            float(rr_pre["risk"]),
+            min_risk,
+            atr=ctx.atr,
+            median_range=ctx.median_range if ctx.median_range > 0 else None,
+        )
+        if msg:
+            return _gate(False, f"gate: {msg}", dec, "gate_stop_too_tight", ctx)
+
     crossed_action: GateCrossedAction = str(
         getattr(mt5_settings, "gate_crossed_limit_action", "skip") or "skip"
     )  # type: ignore[assignment]

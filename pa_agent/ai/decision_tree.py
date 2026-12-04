@@ -228,6 +228,29 @@ def load_decision_tree(path: Path | None = None) -> dict[str, Any]:
     }
 
 
+def render_binary_decision_branch_table(path: Path | None = None) -> str:
+    """One line per node for the model. The full txt stays on disk for parsing."""
+    tree = load_decision_tree(path)
+    lines = [
+            "## 二元决策分支表（question 必须与本表逐字一致）",
+            "完整《二元决策.txt》仍在磁盘上，程序用它填充已计算节点。不要输出 1.1、2.3、2.4、9.1，不要输出 14.1。",
+            "answer 只能是 是 / 否 / 中性 / 等待 / 不适用；方向和形态写在 branch。",
+            "阶段一 wait 只允许：1.2 无法识别周期，或 1.3 极端混乱。2.5 答否或中性时 gate_result 仍是 proceed。",
+            "硬禁令：不逆势下单；不追高潮、禁止 SCS；不做仓位管理；成交量只是可选参考。",
+            "",
+        ]
+    for sec in tree["sections"]:
+        lines.append(f"### {sec['id']}. {sec['title']}")
+        for node in sec["nodes"]:
+            info = tree["node_index"][node["id"]]
+            question = str(node["question"]).replace("|", "/")
+            no = str(info.get("branch_no") or "等待或切换路径")
+            yes = str(info.get("branch_yes") or "继续")
+            lines.append(f"- {node['id']} {question}｜否：{no}｜是：{yes}")
+        lines.append("")
+    return "\n".join(lines).strip()
+
+
 def normalize_bar_range(item: dict[str, Any], *, default_max_seq: int | None = None) -> str:
     """Return display token like ``K50-K1`` or ``K1`` from a trace item.
 

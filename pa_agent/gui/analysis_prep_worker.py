@@ -48,11 +48,7 @@ class AnalysisPrepWorker(QThread):
     def run(self) -> None:
         try:
             from pa_agent.data.snapshot import build_display_frame
-            from pa_agent.records.analysis_history import (
-                compute_incremental_bar_delta,
-                find_latest_successful_record,
-                format_bar_ts,
-            )
+            from pa_agent.records.analysis_history import resolve_incremental_analysis
 
             frame = build_display_frame(
                 self._bars_raw,
@@ -70,35 +66,15 @@ class AnalysisPrepWorker(QThread):
             incremental_detail: str | None = None
 
             if self._force_incremental or self._incremental_threshold > 0:
-                previous = find_latest_successful_record(
-                    symbol=self._symbol,
-                    timeframe=self._timeframe,
+                previous, incremental_new_bar_count, incremental_detail = (
+                    resolve_incremental_analysis(
+                        frame,
+                        symbol=self._symbol,
+                        timeframe=self._timeframe,
+                        incremental_threshold=self._incremental_threshold,
+                        force_incremental=self._force_incremental,
+                    )
                 )
-                if previous is not None:
-                    delta = compute_incremental_bar_delta(frame, previous)
-                    if delta is not None:
-                        new_count = delta.new_count
-                        if self._force_incremental or new_count <= self._incremental_threshold:
-                            incremental_new_bar_count = new_count
-                            anchor_label = format_bar_ts(delta.anchor_ts_open)
-                            if new_count == 0:
-                                incremental_detail = (
-                                    f"锚定K线 {anchor_label}，无新增已收盘K线"
-                                )
-                            elif new_count == 1:
-                                incremental_detail = (
-                                    f"锚定K线 {anchor_label}，新增1根 "
-                                    f"{format_bar_ts(delta.new_bar_ts_opens[0])}"
-                                )
-                            else:
-                                newest = format_bar_ts(delta.new_bar_ts_opens[0])
-                                oldest_new = format_bar_ts(delta.new_bar_ts_opens[-1])
-                                incremental_detail = (
-                                    f"锚定K线 {anchor_label}，新增{new_count}根"
-                                    f"（{oldest_new} → {newest}）"
-                                )
-                        elif not self._force_incremental:
-                            previous = None
 
             self.ready.emit(
                 AnalysisPrepResult(

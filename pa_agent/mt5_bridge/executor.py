@@ -17,6 +17,7 @@ from pa_agent.mt5_bridge.plans_store import (
     LEG_COMMENT_B,
     LEG_COMMENT_SINGLE,
     OpenTradePlan,
+    prune_stale_plans,
     save_plan,
 )
 from pa_agent.mt5_bridge.session import Mt5Session
@@ -141,7 +142,7 @@ def _order_request(
 ) -> dict[str, Any]:
     import MetaTrader5 as mt5  # type: ignore[import]
 
-    return {
+    req = {
         "action": action,
         "symbol": plan.symbol,
         "volume": volume,
@@ -155,6 +156,32 @@ def _order_request(
         "type_time": mt5.ORDER_TIME_GTC,
         "type_filling": _resolve_filling(sym_info),
     }
+    expiry = _pending_expiration(settings, sym_info, plan.symbol, action)
+    if expiry is not None:
+        req["type_time"] = mt5.ORDER_TIME_SPECIFIED
+        req["expiration"] = expiry
+    return req
+
+
+_SYMBOL_EXPIRATION_SPECIFIED = 4  # SYMBOL_EXPIRATION_SPECIFIED flag in symbol_info.expiration_mode
+
+
+def _pending_expiration(settings: Any, sym_info: Any, symbol: str, action: int) -> int | None:
+    """Server-scale epoch when a resting order should expire (None = keep GTC)."""
+    import MetaTrader5 as mt5  # type: ignore[import]
+
+    bars = int(getattr(settings, "pending_expire_bars", 0) or 0)
+    if bars <= 0 or action != mt5.TRADE_ACTION_PENDING:
+        return None
+    mode = int(getattr(sym_info, "expiration_mode", 0) or 0)
+    if mode and not (mode & _SYMBOL_EXPIRATION_SPECIFIED):
+        logger.warning("%s does not allow ORDER_TIME_SPECIFIED; pending stays GTC", symbol)
+        return None
+    tick = mt5.symbol_info_tick(symbol)
+    server_now = int(getattr(tick, "time", 0) or 0)
+    if server_now <= 0:
+        return None
+    return server_now + bars * 15 * 60
 
 
 def _resolve_price_action(
@@ -342,8 +369,20 @@ def _execute_tp1_trail(
         magic=magic,
         ticket_a=ticket_a,
         ticket_b=ticket_b,
+        lane_id=plan.lane_id,
+        lane_label=plan.lane_label,
     )
     if not dry:
+        stale = prune_stale_plans(
+            symbol=plan.symbol, magic=magic, keep_plan_id=plan_id
+        )
+        if stale:
+            logger.info(
+                "Removed stale plans for %s magic=%s: %s",
+                plan.symbol,
+                magic,
+                stale,
+            )
         save_plan(trade_plan)
 
     combined = (
@@ -397,8 +436,20 @@ def _execute_single_tp1_trail(
         ticket_b=None,
         plan_mode="single_tp1_trail",
         initial_volume=total_volume,
+        lane_id=plan.lane_id,
+        lane_label=plan.lane_label,
     )
     if not dry:
+        stale = prune_stale_plans(
+            symbol=plan.symbol, magic=magic, keep_plan_id=plan_id
+        )
+        if stale:
+            logger.info(
+                "Removed stale plans for %s magic=%s: %s",
+                plan.symbol,
+                magic,
+                stale,
+            )
         save_plan(trade_plan)
 
     summary = (
@@ -406,6 +457,72 @@ def _execute_single_tp1_trail(
         f"SL={sl} TP1_partial={plan.take_profit} trail_remainder | {msg}"
     )
     return ExecutionResult(True, dry, summary, volume=total_volume, order_ticket=ticket)
+
+
+def _risk_overshoot_message(
+    settings: Any,
+    *,
+    sym_info: Any,
+    entry: float,
+    stop: float,
+    volume: float,
+    equity: float,
+    risk_pct: float,
+) -> str | None:
+    """Message when min-lot rounding makes real risk exceed target x ``max_risk_overshoot_ratio``."""
+    ratio = float(getattr(settings, "max_risk_overshoot_ratio", 0) or 0)
+    if ratio <= 0 or equity <= 0 or risk_pct <= 0:
+        return None
+    from pa_agent.mt5_bridge.risk_guard import money_per_price_unit_per_lot
+
+    per_unit = money_per_price_unit_per_lot(sym_info)
+    if per_unit is None:
+        return None
+    actual_pct = abs(float(entry) - float(stop)) * float(volume) * per_unit / equity * 100.0
+    if actual_pct > risk_pct * ratio + 1e-9:
+        return (
+            f"risk_guard: min lot {volume} risks {actual_pct:.2f}% of equity vs target "
+            f"{risk_pct:g}% (x{ratio:g} cap) - stop too wide for account size, skipped"
+        )
+    return None
+
+
+def _account_risk_check(
+    settings: Any,
+    *,
+    plan: ExecutionPlan,
+    sym_info: Any,
+    magic: int,
+    equity: float,
+    volume: float,
+) -> Any | None:
+    """Cross-lane guard (total open risk / daily loss). None when it cannot run."""
+    try:
+        from pa_agent.mt5_bridge.risk_guard import check_account_risk
+
+        magics = [magic]
+        try:
+            from pa_agent.config.paths import SETTINGS_JSON_PATH
+            from pa_agent.config.settings import load_settings
+            from pa_agent.mt5_bridge.magic_registry import all_pa_magic_numbers
+
+            magics = sorted({*all_pa_magic_numbers(load_settings(SETTINGS_JSON_PATH)), magic})
+        except Exception:  # noqa: BLE001
+            pass
+        return check_account_risk(
+            settings=settings,
+            magics=magics,
+            this_magic=magic,
+            symbol=plan.symbol,
+            symbol_info=sym_info,
+            equity=equity,
+            new_volume=volume,
+            entry=plan.entry,
+            stop=plan.stop,
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("account risk check skipped: %s", exc)
+        return None
 
 
 def execute_plan(
@@ -477,6 +594,46 @@ def execute_plan(
             if sized is None or sized <= 0:
                 return ExecutionResult(False, bool(settings.dry_run), "lot size calculation failed")
             volume = sized
+            over = _risk_overshoot_message(
+                settings,
+                sym_info=sym_info,
+                entry=plan.entry,
+                stop=plan.stop,
+                volume=volume,
+                equity=equity,
+                risk_pct=risk_pct,
+            )
+            if over:
+                logger.warning("%s", over)
+                return ExecutionResult(
+                    False,
+                    bool(settings.dry_run),
+                    over,
+                    audit={"risk_guard": {"reason_code": "risk_min_lot_overshoot", "message": over}},
+                )
+
+        guard = _account_risk_check(
+            settings,
+            plan=plan,
+            sym_info=sym_info,
+            magic=magic,
+            equity=equity,
+            volume=volume,
+        )
+        if guard is not None and not guard.allowed:
+            logger.warning("%s", guard.message)
+            return ExecutionResult(
+                False,
+                bool(settings.dry_run),
+                guard.message,
+                audit={
+                    "risk_guard": {
+                        "reason_code": guard.reason_code,
+                        "message": guard.message,
+                        **guard.details,
+                    }
+                },
+            )
 
         tick = mt5.symbol_info_tick(plan.symbol)
         if tick is None:
@@ -510,8 +667,19 @@ def pa_has_active_bridge_work(settings: Any, session: Mt5Session | None = None) 
         sess.connect()
     try:
         symbol = str(getattr(settings, "symbol", "XAUUSD") or "XAUUSD")
-        magic = int(getattr(settings, "magic_number", 20260410))
-        return len(_pending_orders_for(symbol, magic)) > 0
+        magics: list[int] = [int(getattr(settings, "magic_number", 20260410))]
+        try:
+            from pa_agent.config.paths import SETTINGS_JSON_PATH
+            from pa_agent.config.settings import load_settings
+            from pa_agent.mt5_bridge.magic_registry import all_pa_magic_numbers
+
+            magics = all_pa_magic_numbers(load_settings(SETTINGS_JSON_PATH))
+        except Exception:  # noqa: BLE001
+            pass
+        for magic in magics:
+            if _pending_orders_for(symbol, magic):
+                return True
+        return False
     finally:
         if own_session:
             sess.disconnect()
@@ -647,5 +815,8 @@ def _execute_decision_connected(
             audit=audit,
         )
     result = execute_plan(plan, settings=settings, session=session)
+    extra = result.audit or {}
     result.audit = audit
+    if extra:
+        audit.update(extra)
     return result

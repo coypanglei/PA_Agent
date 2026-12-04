@@ -102,12 +102,17 @@ def cmd_serve(args: argparse.Namespace) -> int:
     inbox = Path(args.inbox or MT5_SIGNALS_INBOX_DIR)
     inbox.mkdir(parents=True, exist_ok=True)
     seen: set[str] = set()
-    print(
-        f"PA MT5 serve: inbox={inbox} inbox_poll={args.inbox_interval}s "
-        f"positions_poll={args.positions_interval}s dry_run={cfg.dry_run}"
+    pos_min_s = float(args.positions_interval or 0.0)
+    pos_mode = (
+        "every inbox tick (same MT5 session)"
+        if pos_min_s <= 0
+        else f"min every {pos_min_s}s (same MT5 session)"
     )
-    pos_every = max(1, int(round(args.positions_interval / max(args.inbox_interval, 0.1))))
-    tick = 0
+    print(
+        f"PA MT5 serve: inbox={inbox} tick={args.inbox_interval}s "
+        f"open_plans={pos_mode} dry_run={cfg.dry_run}"
+    )
+    last_positions_mono = 0.0
     while True:
         try:
             with mt5_ipc_lock(timeout_s=60.0):
@@ -118,14 +123,28 @@ def cmd_serve(args: argparse.Namespace) -> int:
                         settings=cfg, inbox_dir=inbox, seen=seen, session=sess
                     ):
                         print(f"[inbox] {line}")
-                    if tick % pos_every == 0:
+                    now = time.monotonic()
+                    run_positions = pos_min_s <= 0 or (now - last_positions_mono) >= pos_min_s
+                    if run_positions:
+                        plans = __import__(
+                            "pa_agent.mt5_bridge.plans_store", fromlist=["list_plans"]
+                        ).list_plans()
+                        if plans:
+                            by_magic: dict[int, int] = {}
+                            for pl in plans:
+                                by_magic[int(pl.magic)] = by_magic.get(int(pl.magic), 0) + 1
+                            print(
+                                f"[trail] open_plans by magic: "
+                                + ", ".join(f"M{m}={n}" for m, n in sorted(by_magic.items())),
+                                flush=True,
+                            )
                         for line in process_open_plans(cfg, dry_run=cfg.dry_run):
                             print(f"[trail] {line}")
+                        last_positions_mono = now
                 finally:
                     sess.disconnect()
         except Mt5IpcLockTimeout as exc:
             print(f"[serve] MT5 lock busy, retry next tick: {exc}", flush=True)
-        tick += 1
         time.sleep(args.inbox_interval)
 
 

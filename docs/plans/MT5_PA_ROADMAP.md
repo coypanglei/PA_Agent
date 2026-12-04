@@ -16,7 +16,7 @@
 | # | 项 | 状态 | 说明 |
 |---|-----|------|------|
 | 5 | 收盘后提交 + 缓冲 | 待做 | 「等待最新 K 线收盘后再提交」+ 持续跟踪 |
-| 6 | 增量分析降延迟 | 已有 | incremental Stage1；可测第二根起耗时 |
+| 6 | 增量分析降延迟 | 部分 | `stage1_mode=delta` + `market_store` + `pa_replay` 测 token |
 | 7 | 分析完成才写 inbox | 已有 | Stage2 保存后 hook |
 | 7b | PA 启动自动 serve | ✅ | `auto_start_serve_with_pa`；日志 `logs/mt5_serve.log`；关 PA 停 serve |
 
