@@ -7,7 +7,7 @@
 ## 当前状态（2026-12-04）
 
 - 回测框架、四个 setup、实盘 MT5 适配器、LLM 否决层、对账工具全部可用；`pytest tests/engine -q` 24 项通过。
-- 新引擎模拟盘实盘从 2026-12-04 16:58 起改跑 `v003`（= v002 + TP1 平 20% + 关 trend_pullback；验证段未显著，用前向数据继续验证），magic 20270001–20270004，每单 1%，计划任务 `PA_Engine_Live_Watchdog` 每 10 分钟以 `-Params v003 -Watchdog` 保活。对账：`eng_reconcile.py --params v003 --since 2026-12-04`。
+- 新引擎模拟盘实盘从 2026-12-04 17:33 起改跑 `v004`（= v003 + TP1 后止损从锁住 50% 开始跟随抬升；训练段 M15 无法判断，M1 覆盖 10 周较好，用前向数据继续验证），magic 20270001–20270004，每单 1%，计划任务 `PA_Engine_Live_Watchdog` 每 10 分钟以 `-Params v004 -Watchdog` 保活。对账：`eng_reconcile.py --params v004 --since 2026-12-04`。
 - 旧系统（`pa_agent`，magic 2026041x）已于 2026-12-04 停止：进程已停，计划任务 PA_Agent_HourlyHealth_v2 / PA_Agent_Quiet_Start / PA_Agent_Quiet_Stop 已禁用，账户上无旧挂单和持仓。
 - PushPlus 告警已接入（规则见 PLAN.md §7.1，发送记录 `logs/engine/notify.jsonl`）。
 - v001 基线为小幅负期望；v002（止损下限 1.2 ATR、北京 09-15 点开仓、不逆 always-in）train 显著更好、validate 同向但不显著（见实验记录）。
@@ -101,6 +101,7 @@
 | 2026-12-04 | 回测风控以 R 计（1R = risk_pct），实盘手数另算 | 回测结果与账户规模无关；最小手数问题只在实盘处理 |
 | 2026-12-04 | 新增 `exits.pre_be`（off / progress / r / atr / price）+ `pre_be_trigger` + `pre_be_lock_r`，默认 off；回测与实盘共用 `rules.pre_be_sl` | 训练段所有档位都不优于不保本，v002 保持 off；保留参数便于以后在其他入场组合上复测。回测里触发后的新止损从下一根子 K 线才生效（同根先碰止损按止损算） |
 | 2026-12-04 | 模拟盘切到 v003（看门狗任务同步改为 -Params v003） | 用户决定。验证段不显著且 R 口径方向相反，不能当作已验证；金额口径在当前账户规模下与 v002 相同（TP1 实际只能平最小手），实际差别主要是关掉 trend_pullback。等账户到每单 ≥0.05 手再复测分批比例 |
+| 2026-12-04 | 模拟盘切到 v004（看门狗改为 -Params v004） | 用户决定。v004 = v003 + TP1 后止损从锁住 50% 开始跟随抬升；训练段 M15 无法判断，M1 覆盖 10 周较好，不算已验证，用前向数据继续检验 |
 | 2026-12-04 | 新增 `exits.pre_trail_gap` / `post_trail_gap` / `trail_min_step`（按入场→TP1 距离的比例，逐 tick 跟随抬升），默认 0 = 关；回测与实盘共用 `rules.ratchet_sl`；实盘改单前按 stops level 收紧，抬升不足 5% TP1 距离不改单，只在首次 TP1 前保护时推送 | 用户要求“赚一点就掉头”的保护；TP1 前版本在 M15 和 M1 上都变差，不启用；TP1 后版本作为 v004 候选 |
 | 2026-12-04 | 新增 `reentry`（enabled / after_trail / offset_r / max_count / valid_bars），默认关闭；引擎在下一根收盘时按限价重挂（原成交价改善 offset_r×R、止损仍为结构止损、TP 按新入场重算），要求结构止损自出局后未被触及、在开仓时段内、风控未拦截、同 zone 无持仓；实盘平仓的 Trade.meta 带上信号 meta 以识别重挂次数 | 用户要求“被洗掉后情况没变就低一点再挂回来”。train 所有组合不优于不重挂，重挂单本身平均 -0.1R，保持关闭。实盘重挂队列在内存里，引擎重启会丢弃待重挂（只影响下一根 K 线） |
 | 2026-12-04 | 新增 `setups.min_stop_action`（widen / skip），默认 widen | 测试“结构止损太近就不做”；train 不显著，v002/v003 保持 widen |
