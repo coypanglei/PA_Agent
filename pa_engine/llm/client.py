@@ -111,19 +111,28 @@ def _slice_json(text: str) -> str:
 def openai_completion_from_env() -> tuple[Completion, str]:
     """PA_ENGINE_LLM_BASE_URL / PA_ENGINE_LLM_API_KEY / PA_ENGINE_LLM_MODEL.
 
-    Streaming is on by default (``PA_ENGINE_LLM_STREAM=0`` for one-shot sync).
-    Thinking is disabled. For DeepSeek V4.1 the JSON often arrives in
-    ``reasoning_content``; we stop the stream as soon as a balanced object appears.
+    Streaming on by default (``PA_ENGINE_LLM_STREAM=0`` for one-shot). No ``max_tokens``
+    unless ``PA_ENGINE_LLM_MAX_TOKENS`` is set. Thinking disable is requested, but the
+    Jet Hub deepseek-v4.1-flash channel still streams a ``reasoning_content`` preamble
+    before the JSON in ``content``; we stop as soon as content has a full JSON object.
     """
     from openai import OpenAI
 
     model = os.environ.get("PA_ENGINE_LLM_MODEL", "buddy/deepseek-v4.1-flash")
     client = OpenAI(base_url=os.environ.get("PA_ENGINE_LLM_BASE_URL"), api_key=os.environ.get("PA_ENGINE_LLM_API_KEY"),
-                    timeout=float(os.environ.get("PA_ENGINE_LLM_TIMEOUT", "90")))
+                    timeout=float(os.environ.get("PA_ENGINE_LLM_TIMEOUT", "180")))
     use_stream = os.environ.get("PA_ENGINE_LLM_STREAM", "1") != "0"
+    max_tokens_env = os.environ.get("PA_ENGINE_LLM_MAX_TOKENS")  # unset = no cap
 
-    def _one_shot(messages: list, *, max_tokens: int, extra: dict) -> str:
-        kw: dict = {"model": model, "temperature": 0, "max_tokens": max_tokens, "messages": messages, "extra_body": extra}
+    def _one_shot(messages: list, *, extra: dict) -> str:
+        kw: dict = {
+            "model": model,
+            "temperature": 0,
+            "messages": messages,
+            "extra_body": extra,
+        }
+        if max_tokens_env:
+            kw["max_tokens"] = int(max_tokens_env)
         if use_stream:
             content_parts: list[str] = []
             reason_parts: list[str] = []
@@ -136,7 +145,6 @@ def openai_completion_from_env() -> tuple[Completion, str]:
                 if piece:
                     content_parts.append(piece)
                     joined = "".join(content_parts)
-                    # Stop as soon as the answer JSON is in content (ignore long reasoning).
                     if _json_complete(joined):
                         return _slice_json(joined)
                 rpiece = getattr(delta, "reasoning_content", None) or ""
@@ -156,15 +164,10 @@ def openai_completion_from_env() -> tuple[Completion, str]:
         return _slice_json(alt) if "{" in alt else text
 
     def complete(system: str, user: str) -> str:
-        # V4.1 still emits a long reasoning_content then a short content JSON; budget must
-        # cover both or the JSON is truncated away (sync or stream).
-        max_tokens = int(os.environ.get("PA_ENGINE_LLM_MAX_TOKENS", "4096"))
-        messages = [
-            {"role": "system", "content": system},
-            {"role": "user", "content": user},
-        ]
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        # Requested, but buddy/deepseek-v4.1-flash still emits reasoning_content.
         extra = {"thinking": {"type": "disabled"}, "enable_thinking": False}
-        return _one_shot(messages, max_tokens=max_tokens, extra=extra)
+        return _one_shot(messages, extra=extra)
 
     return complete, model
 
