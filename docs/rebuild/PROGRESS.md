@@ -1,0 +1,76 @@
+# 重建进度（配合 PLAN.md 使用）
+
+状态：`todo` / `doing` / `done` / `blocked`。接手时从上往下找第一个依赖都已 `done` 的 `todo`。
+完成一项时填「产出」和「验证命令」，并把实际偏离规格的地方写进「决策日志」。
+实际目录以 PLAN.md §3.2 为准（比最初规划更扁平：regime 并入 features，setups 合并为 library.py）。
+
+## 当前状态（2026-12-04）
+
+- 回测框架、四个 setup、实盘 MT5 适配器、LLM 否决层、对账工具全部可用；`pytest tests/engine -q` 24 项通过。
+- 新引擎 `v001` 已在模拟盘实盘运行（magic 20270001–20270004，每单 1%），计划任务 `PA_Engine_Live_Watchdog` 每 10 分钟保活。
+- 旧系统（`pa_agent`，magic 2026041x）已于 2026-12-04 停止：进程已停，计划任务 PA_Agent_HourlyHealth_v2 / PA_Agent_Quiet_Start / PA_Agent_Quiet_Stop 已禁用，账户上无旧挂单和持仓。
+- PushPlus 告警已接入（规则见 PLAN.md §7.1，发送记录 `logs/engine/notify.jsonl`）。
+- v001 基线为小幅负期望（见实验记录），**下一步是在 train 上做实验、在 validate 上确认**，不是继续堆框架。
+
+## 任务表
+
+| ID | 阶段 | 任务 | 依赖 | 状态 | 产出 | 验证命令 |
+|---|---|---|---|---|---|---|
+| T00 | P0 | PLAN.md / PROGRESS.md | - | done | docs/rebuild/ | - |
+| T01 | P0 | `pa_engine/` 骨架、`tests/engine/`、pyproject 加 `pa_engine*`、gitignore 运行数据 | T00 | done | pa_engine/ | `pytest tests/engine -q` |
+| T02 | P0 | core/types.py、core/ids.py | T01 | done | | 同上 |
+| T03 | P0 | config.py + params/v001.json（extra=forbid、sha、点路径覆盖） | T01 | done | | test_engine_misc.py |
+| T10 | P1 | data/mt5_history.py + server_time.py（UTC 换算，tick 校验） | T02 | done | data/history/*.parquet | test_server_offset_rule |
+| T11 | P1 | data/store.py | T10 | done | | |
+| T12 | P1 | data/quality.py + tools/eng_fetch_history.py + splits.json | T11 | done | data_quality.json | `python tools/eng_fetch_history.py` |
+| T20 | P2 | features：atr ema 信号棒 摆动点（确认滞后） | T11 | done | features/compute.py | test_features.py |
+| T21 | P2 | features：H/L 计数、区间/铁丝网、尖峰、always_in、前日高低 | T20 | done | 同上 | test_no_lookahead_every_feature |
+| T22 | P2 | 批量特征与增量一致性 | T21 | done | 前缀重算 == 全量（无未来函数测试即此项） | 同上 |
+| T30 | P3 | regime（在 compute.py 内） | T22 | done | | |
+| T31 | P3 | zones/build.py（稳定 id、born_idx） | T22 | done | | test_zones_no_lookahead |
+| T40 | P4 | setups/base.py + trend_pullback | T30,T31 | done | setups/library.py | |
+| T41 | P4 | range_fade、failed_breakout、breakout_retest | T40 | done | | |
+| T42 | P4 | exec/sim_broker.py（点差、滑点、跳空、最坏顺序、M1） | T02 | done | | test_sim_broker.py |
+| T43 | P4 | exec/rules.py（保本、追踪） | T42 | done | | |
+| T44 | P4 | risk/guard.py + risk/sizing.py | T42 | done | | test_guard_limits, test_split_lots |
+| T45 | P4 | engine/core.py | T41,T43,T44 | done | | test_backtest_runs_end_to_end |
+| T50 | P5 | backtest/runner.py + tools/eng_backtest.py | T45,T12 | done | 2.4 年 M15 约 11 s | |
+| T51 | P5 | report.py + registry.py | T50 | done | | |
+| T52 | P5 | compare.py + tools/eng_compare.py | T51 | done | | test_compare_verdicts |
+| T53 | P5 | tools/eng_sweep.py（单参数扫描 + --ablation） | T51 | done | | |
+| T54 | P5 | v001 基线 train + validate | T52 | done | 见实验记录 | |
+| T60 | P6 | llm/veto.py（缓存、off/cached/live、OpenAI 兼容，环境变量取密钥） | T45 | done | | test_llm_veto.py |
+| T61 | P6 | llm context（每小时背景判断） | T60 | todo | | |
+| T62 | P6 | 在 validate 段以 live 填缓存，跑 off / veto 对比 | T60,T54 | todo | 需要设置 PA_ENGINE_LLM_* 环境变量并把 params.llm.veto 设为 live | |
+| T70 | P7 | exec/mt5_broker.py | T45 | done | 模拟盘实测：挂单两条腿+到期+撤单；市价两条腿+成交识别+平仓结算 R | |
+| T71 | P7 | engine/state_store.py | T45 | done | | |
+| T72 | P7 | live/runner.py + tools/eng_live.py + start/stop 脚本 + 看门狗任务 | T70,T71 | done | 模拟盘运行中 | logs/engine/health.json |
+| T73 | P7 | tools/eng_reconcile.py | T72 | done | | `python tools/eng_reconcile.py --since <日期>` |
+| T74 | P7 | 实盘跑满 1 周后对账零差异 | T73 | todo | | |
+| T75 | P7 | 引擎总敞口检查纳入旧系统持仓（或停旧系统） | T72 | done | 旧系统已停、任务禁用 | `Get-ScheduledTask PA_Agent_*` 均 Disabled |
+| T76 | P7 | PushPlus 告警（health 异常、对账不一致） | T72 | done | pa_engine/notify/、tools/eng_notify.py、看门狗 -Watchdog | `python tools/eng_notify.py --test`；对账不一致告警留到 T74 |
+| T77 | P5 | 把终端 maxbars 调大并重新拉 M1，扩大 M1 覆盖（目前只有最近约 3.5 个月） | T12 | todo | 需要在 MT5 选项里改「图表最大柱数」 | |
+| T80 | P8 | 切换：停旧 lanes、归档 pa_agent 交易链路 | T74 | todo | | |
+| E01 | 实验 | regime 校准：range 占 53% 的 K 线、承接 80% 交易，trend 仅约 9% | T54 | todo | 改 regime 阈值 → v002，看 by_regime 与 regime_share | |
+| E02 | 实验 | trend_pullback 只有 30 笔/2.4 年：放宽 H2 条件或 EMA 触碰 | T54 | todo | | |
+| E03 | 实验 | 时段：当前只在北京 07:00–20:30 开仓（不含纽约盘） | T54 | todo | ablation 里有全天变体 | |
+
+## 实验记录
+
+| 日期 | params 版本 | 时段 | 交易数 | 期望 R | R/周 | 对比结论 | 采纳 | 说明 |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-04 | v001 | train 2024-03..2026-07 | 4071 | -0.024 | -0.80 | 基线 | - | 33 笔/周；range_fade 2326 笔约打平，breakout_retest/trend_pullback 为负；M1 覆盖 0% |
+| 2026-12-04 | v001 | validate 2026-07..2026-11 | 607 | -0.055 | -1.90 | 基线 | - | |
+
+## 决策日志
+
+| 日期 | 决策 | 理由 |
+|---|---|---|
+| 2026-12-04 | 新包 `pa_engine/`，不 import `pa_agent` | 不背历史包袱；旧系统并行运行到 P8 |
+| 2026-12-04 | LLM 不输出任何价格/订单参数，只输出枚举，默认 off | 职责边界清晰；LLM 价值单独可测 |
+| 2026-12-04 | 新系统初始每单 1%、总敞口 3%、日亏 4% | 新策略未经验证，先降档 |
+| 2026-12-04 | TP1 用两张券商单实现（腿 1 TP=1R，腿 2 TP=3R） | 进程掉线时 TP1 仍在券商侧执行，不依赖本机轮询 |
+| 2026-12-04 | 信号过期按时间而非 K 线下标 | 实盘每根 K 线重取窗口，下标会漂移 |
+| 2026-12-04 | 跳过 paper 模式，直接在模拟盘真实下单（保留 `--dry`） | 用户确认是模拟盘；真实成交才能检验对账 |
+| 2026-12-04 | M15 密集历史从 2024-03 起；切分 train 2024-03..2026-07 / validate 2026-07..2026-11 / holdout 2026-11..now | 券商只保留约 2.75 年完整 M15 |
+| 2026-12-04 | 回测风控以 R 计（1R = risk_pct），实盘手数另算 | 回测结果与账户规模无关；最小手数问题只在实盘处理 |

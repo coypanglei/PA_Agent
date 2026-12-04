@@ -127,6 +127,9 @@ docs/changelog/
 # 日志应完整保存在本地，但不提交到源码仓库
 *.log
 
+# 回测页面生成的结果
+/backtests/
+
 # ── OS ───────────────────────────────────────────────────────────────────────
 Thumbs.db
 Desktop.ini
@@ -134,3 +137,10 @@ Desktop.ini
 config/ark_rotation_state.json
 config/README.md
 research/pa_validation/README.md
+
+# pa_engine runtime data
+data/history/
+data/*.sqlite
+reports/backtest/
+
+data/engine_state.json

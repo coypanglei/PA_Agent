@@ -1,0 +1,159 @@
+"""Broker-agnostic engine: one ``on_bar_close`` call per closed bar.
+
+The backtest runner and the live runner both drive this class; only the
+Broker implementation differs (SimBroker vs Mt5Broker).
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from typing import Callable, Protocol
+
+from pa_engine.config import Params
+from pa_engine.core.types import BarFrame, Position, Signal, Trade
+from pa_engine.exec.rules import breakeven_sl, trailing_sl
+from pa_engine.features.compute import Features
+from pa_engine.risk.guard import DayBook, block_reason
+from pa_engine.setups.base import Ctx
+from pa_engine.setups.library import scan
+
+logger = logging.getLogger(__name__)
+
+SignalFilter = Callable[[Signal, Ctx, int], str | None]  # returns veto reason or None
+
+
+class Broker(Protocol):
+    def pending(self) -> list[Signal]: ...
+    def positions(self) -> list[Position]: ...
+    def place(self, sig: Signal) -> bool: ...
+    def cancel(self, sig_id: str, reason: str) -> None: ...
+    def modify_sl(self, pos_id: str, sl: float) -> None: ...
+    def close_position(self, pos_id: str, reason: str) -> None: ...
+
+
+def _hhmm_to_min(s: str) -> int:
+    h, m = s.split(":")
+    return int(h) * 60 + int(m)
+
+
+@dataclass
+class EventLog:
+    events: list[dict] = field(default_factory=list)
+    keep: bool = True
+    sink: Callable[[dict], None] | None = None
+
+    def add(self, kind: str, **kw) -> None:
+        row = {"kind": kind, **kw}
+        if self.keep:
+            self.events.append(row)
+        if self.sink is not None:
+            self.sink(row)
+
+
+class Engine:
+    def __init__(self, params: Params, broker: Broker, *, filters: list[SignalFilter] | None = None, log: EventLog | None = None):
+        self.p = params
+        self.broker = broker
+        self.filters = filters or []
+        self.book = DayBook()
+        self.log = log or EventLog()
+        sp = params.session
+        self._tz_ms = int(sp.tz_offset_hours * 3_600_000)
+        self._start = _hhmm_to_min(sp.entry_start)
+        self._end = _hhmm_to_min(sp.entry_end)
+        self._flat = _hhmm_to_min(sp.flat_at) if sp.flat_at else None
+
+    # ---- time helpers -------------------------------------------------
+    def _local_min(self, ts_ms: int) -> int:
+        return int(((ts_ms + self._tz_ms) // 60_000) % 1440)
+
+    def local_day(self, ts_ms: int) -> int:
+        return int((ts_ms + self._tz_ms) // 86_400_000)
+
+    def _in_entry_window(self, close_ts: int) -> bool:
+        m = self._local_min(close_ts)
+        if self._start <= self._end:
+            return self._start <= m < self._end
+        return m >= self._start or m < self._end
+
+    def _crossed_flat(self, open_ts: int, close_ts: int) -> bool:
+        if self._flat is None:
+            return False
+        a = (open_ts + self._tz_ms) // 60_000
+        b = (close_ts + self._tz_ms) // 60_000
+        day_flat = (b // 1440) * 1440 + self._flat
+        return a < day_flat <= b
+
+    # ---- callbacks from brokers --------------------------------------
+    def on_tp1(self, pos: Position) -> float | None:
+        return breakeven_sl(pos, self.p.exits)
+
+    def on_trade_closed(self, trade: Trade) -> None:
+        self.book.roll(self.local_day(trade.exit_ts))
+        self.book.record(trade.r)
+        self.log.add("trade", id=trade.trade_id, setup=trade.setup, r=round(trade.r, 3), reason=trade.exit_reason)
+
+    # ---- main step -----------------------------------------------------
+    def open_risk_r(self) -> float:
+        risk = float(len(self.broker.pending()))
+        for pos in self.broker.positions():
+            if pos.side * (pos.sl - pos.fill_price) < 0:
+                risk += pos.open_frac * abs(pos.fill_price - pos.sl) / max(pos.init_risk, 1e-12)
+        return risk
+
+    def on_bar_close(self, bars: BarFrame, f: Features, i: int) -> list[Signal]:
+        open_ts = int(bars.ts[i])
+        close_ts = open_ts + bars.tf_ms
+        close = float(bars.close[i])
+        self.book.roll(self.local_day(close_ts))
+
+        if self._crossed_flat(open_ts, close_ts):
+            for sig in list(self.broker.pending()):
+                self.broker.cancel(sig.id, "session_flat")
+            for pos in list(self.broker.positions()):
+                self.broker.close_position(pos.id, "session_flat")
+
+        for sig in list(self.broker.pending()):
+            if close_ts >= sig.expires_ts:
+                self.broker.cancel(sig.id, "expired")
+            elif sig.side * (close - sig.stop) <= 0:
+                self.broker.cancel(sig.id, "invalidated")
+
+        ex = self.p.exits
+        for pos in list(self.broker.positions()):
+            if ex.max_bars_in_trade and (close_ts - pos.fill_ts) // bars.tf_ms - 1 >= ex.max_bars_in_trade:
+                self.broker.close_position(pos.id, "time_stop")
+                continue
+            new_sl = trailing_sl(pos, f, i, close, ex)
+            if new_sl is not None:
+                self.broker.modify_sl(pos.id, new_sl)
+
+        if not self._in_entry_window(close_ts):
+            return []
+        if self._flat is not None and self._local_min(close_ts) >= self._flat:
+            return []
+
+        ctx = Ctx(bars=bars, f=f, p=self.p)
+        placed: list[Signal] = []
+        for sig in scan(ctx, i):
+            veto = next((r for r in (flt(sig, ctx, i) for flt in self.filters) if r), None)
+            if veto:
+                self.log.add("veto", id=sig.id, setup=sig.setup, reason=veto)
+                continue
+            for old in list(self.broker.pending()):
+                if old.setup == sig.setup and old.side == sig.side:
+                    self.broker.cancel(old.id, "replaced")
+            if any(
+                p.signal.setup == sig.setup and p.side == sig.side and p.signal.zone_id == sig.zone_id
+                for p in self.broker.positions()
+            ):
+                continue
+            n_open = len(self.broker.pending()) + len(self.broker.positions())
+            reason = block_reason(self.p.risk, self.book, open_risk_r=self.open_risk_r(), open_count=n_open)
+            if reason:
+                self.log.add("blocked", id=sig.id, setup=sig.setup, reason=reason)
+                continue
+            if self.broker.place(sig):
+                placed.append(sig)
+                self.log.add("placed", id=sig.id, setup=sig.setup, side=sig.side, entry=sig.entry, stop=sig.stop)
+        return placed

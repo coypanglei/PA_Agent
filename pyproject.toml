@@ -28,6 +28,7 @@ dependencies = [
     "curl_cffi>=0.13",
     "tushare>=1.4",
     "httpx[socks]>=0.27",
+    "psycopg[binary]>=3.1",
 ]
 
 [project.optional-dependencies]
@@ -48,7 +49,7 @@ dev = [
 pa-agent = "pa_agent.main:main"
 
 [tool.setuptools.packages.find]
-include = ["pa_agent*"]
+include = ["pa_agent*", "pa_engine*"]
 
 [tool.black]
 line-length = 100
