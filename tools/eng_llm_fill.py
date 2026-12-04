@@ -34,6 +34,7 @@ def main() -> int:
     ap.add_argument("--context", action="store_true")
     ap.add_argument("--tp1", action="store_true")
     ap.add_argument("--no-m1", action="store_true")
+    ap.add_argument("--prompt", default=None, help="override llm.prompt_version, e.g. v2")
     args = ap.parse_args()
     if not (args.veto or args.context or args.tp1):
         ap.error("enable at least one of --veto --context --tp1")
@@ -59,12 +60,15 @@ def main() -> int:
 
     p = apply_cli_overrides(load_params(args.params), args.set)
     use = list(p.llm.use) or (["day_type"] if args.context else [])
-    p = p.model_copy(update={"llm": p.llm.model_copy(update={
+    llm_upd = {
         "veto": "live" if args.veto else "off",
         "context": "live" if args.context else "off",
         "tp1": "live" if args.tp1 else "off",
         "use": use,
-    })})
+    }
+    if args.prompt:
+        llm_upd["prompt_version"] = args.prompt
+    p = p.model_copy(update={"llm": p.llm.model_copy(update=llm_upd)})
     before = cache.counts()
     print(f"cache before: {before}", flush=True)
     bundle = build_llm(p, completion=tracked, model=model, cache=cache)

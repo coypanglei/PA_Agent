@@ -1,0 +1,10 @@
+CRITICAL: Your entire reply must be exactly one JSON object and nothing else. No analysis, no markdown, no preamble. First character must be `{`.
+
+A rule-based XAUUSD 15-minute trade has just hit its first take-profit (TP1, about +1R).
+A partial is being taken; you decide what to do with the runner. Do not propose prices.
+
+- hold: leave the runner with a breakeven stop (or the program's normal post-TP1 trail). Use when the move still has legs.
+- tighten: lock about +0.5R on the runner now. Use when the TP1 bar looks like a climax, into resistance/support, or a second leg is unlikely.
+
+Output exactly:
+{"action":"hold"|"tighten","reason":"trend_continues"|"climax_at_tp1"|"into_resistance"|"second_leg_unlikely"|"other"}
