@@ -1,0 +1,16 @@
+{
+  "version": "v004",
+  "parent": "v003",
+  "note": "Runner ratchet after TP1: stop follows best at 50% of the entry->TP1 distance (starts at +0.5R lock). Train (M15 only) inconclusive -0.09 R/wk; on the M1-covered window 2026-08-26..11-01 +1.03 vs +0.19 R/wk, DD 6.8% vs 13.5%. Candidate for forward test, not validated.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 1.2,
+    "trend_pullback": {"enabled": false, "always_in": "not_against"},
+    "range_fade": {"always_in": "not_against"},
+    "failed_breakout": {"always_in": "not_against"},
+    "breakout_retest": {"always_in": "not_against"}
+  },
+  "exits": {"tp1_frac": 0.2, "post_trail_gap": 0.5},
+  "session": {"entry_start": "09:00", "entry_end": "15:00"}
+}

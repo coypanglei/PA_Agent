@@ -21,7 +21,7 @@ from pa_engine.core.types import Leg, Position, Signal, Trade
 from pa_engine.data.server_time import utc_ms_to_server_ms
 from pa_engine.data.store import SymbolSpec
 from pa_engine.engine.state_store import EngineState, LiveTrade
-from pa_engine.exec.rules import pre_be_sl
+from pa_engine.exec.rules import ratchet_sl
 from pa_engine.risk.sizing import size_lots
 
 if TYPE_CHECKING:
@@ -217,6 +217,12 @@ class Mt5Broker:
         if p is None:
             return
         side = 1 if p.type == self.mt5.POSITION_TYPE_BUY else -1
+        info, t = self.mt5.symbol_info(self.symbol), self.mt5.symbol_info_tick(self.symbol)
+        if info is not None and t is not None:
+            px = float(t.bid if side == 1 else t.ask)
+            gap = (int(info.trade_stops_level) + 1) * float(info.point)
+            if side * (px - sl) < gap:
+                sl = round(round((px - side * gap) / tick) * tick, 8)
         if p.sl and side * (sl - float(p.sl)) <= 0:
             return
         self._send({"action": self.mt5.TRADE_ACTION_SLTP, "position": int(p.ticket), "symbol": self.symbol,
@@ -274,19 +280,26 @@ class Mt5Broker:
                 changed = True
             if not lt.tp1_done and sig.side * (px - sig.tp1) >= 0:
                 changed |= self._take_tp1(engine, sig_id, lt, p)
-            elif self.p.exits.pre_be != "off" and not lt.tp1_done and not lt.protected:
+            elif self._ratchet_on(lt):
                 pos = next((x for x in self.positions() if x.id == sig_id), None)
-                new_sl = pre_be_sl(pos, self.p.exits) if pos else None
+                new_sl = ratchet_sl(pos, self.p.exits) if pos else None
                 if new_sl is not None:
-                    lt.protected = True
+                    first = not lt.tp1_done and not lt.protected
+                    lt.protected = lt.protected or not lt.tp1_done
                     changed = True
                     self.modify_sl(sig_id, new_sl)
-                    self.on_event({"kind": "pre_be", "id": sig_id, "new_sl": new_sl, "setup": sig.setup, "side": sig.side})
+                    if first:
+                        self.on_event({"kind": "pre_be", "id": sig_id, "new_sl": new_sl, "setup": sig.setup,
+                                       "side": sig.side})
         self._check_protection()
         if changed:
             self.state.book = {"day": engine.book.day, "realized_r": engine.book.realized_r,
                                "consecutive_losses": engine.book.consecutive_losses}
             self.state.save()
+
+    def _ratchet_on(self, lt: LiveTrade) -> bool:
+        ex = self.p.exits
+        return ex.post_trail_gap > 0 if lt.tp1_done else ex.pre_be != "off"
 
     def _filled_and_gone(self, lt: LiveTrade) -> bool:
         """A pending that filled and closed between two polls: recover the fill from deal history."""

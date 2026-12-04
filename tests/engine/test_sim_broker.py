@@ -95,6 +95,29 @@ def test_pre_tp1_breakeven_after_half_way():
     assert b.trades[0].exit_reason == "sl" and np.isclose(b.trades[0].r, -1.0)
 
 
+def test_pre_tp1_ratchet_follows_best():
+    # Armed at 20% of entry->TP1 (0.4); bar 2 best 102.2 -> stop 102.2 - 0.2*2 = 101.8; bar 3 reverses.
+    rows = [(100, 100.5, 99.5, 100), (100, 101.5, 100, 101.2), (101.2, 102.2, 101.1, 102), (102, 102.1, 98, 98.5)]
+    _, _, b = _setup(rows, **{"exits.pre_be": "progress", "exits.pre_be_trigger": 0.2, "exits.pre_trail_gap": 0.2})
+    b.place(_long())
+    for i in range(1, 4):
+        b.process_bar(i)
+    t = b.trades[0]
+    assert t.exit_reason == "pre_be" and np.isclose(t.exit_price, 101.8) and np.isclose(t.r, 0.4)
+
+
+def test_post_tp1_ratchet_starts_at_half_and_rises():
+    # TP1 103 on bar 2 (stop -> BE 101); bar 3 best 104.5 -> stop 104.5 - 0.5*2 = 103.5; bar 4 reverses.
+    rows = [(100, 100.5, 99.5, 100), (100, 101.5, 100, 101.2), (101.2, 103.5, 101, 103),
+            (103, 104.5, 103, 104.4), (104.4, 104.5, 102, 102.5)]
+    _, _, b = _setup(rows, **{"exits.post_trail_gap": 0.5, "exits.trail": "none"})
+    b.place(_long())
+    for i in range(1, 5):
+        b.process_bar(i)
+    t = b.trades[0]
+    assert t.exit_reason == "tp1+trail" and np.isclose(t.r, 0.5 * 1 + 0.5 * 2.5 / 2)
+
+
 def test_pre_tp1_trigger_bar_reversal_is_worst_case():
     # Trigger and reversal inside the same bar: protection only counts from the next bar -> full stop.
     rows = [(100, 100.5, 99.5, 100), (100, 101.5, 100, 101.2), (101.2, 102.5, 98, 98.5)]

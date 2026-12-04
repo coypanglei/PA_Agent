@@ -114,6 +114,11 @@ class ExitParams(_M):
     pre_be: Literal["off", "progress", "r", "atr", "price"] = "off"
     pre_be_trigger: float = 0.8
     pre_be_lock_r: float = 0.0
+    # Ratchet stops that follow ``best`` tick by tick, as fractions of the entry->TP1 distance (0 = off).
+    # Before TP1 the ratchet runs only once pre_be has armed; after TP1 it runs on the runner.
+    pre_trail_gap: float = 0.0
+    post_trail_gap: float = 0.0
+    trail_min_step: float = 0.05  # smallest ratchet move worth a broker modify, same units
     trail: Literal["none", "swing", "atr"] = "swing"
     trail_atr_mult: float = 2.0
     trail_buffer_atr: float = 0.1

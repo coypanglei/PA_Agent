@@ -41,6 +41,31 @@ def pre_be_sl(pos: Position, ex: ExitParams) -> float | None:
     return sl if pos.side * (sl - pos.sl) > 0 else None
 
 
+def ratchet_sl(pos: Position, ex: ExitParams) -> float | None:
+    """Tick-level stop: pre-TP1 lock + ratchet once armed, runner ratchet after TP1. None when nothing to move.
+
+    Moves smaller than ``trail_min_step`` are skipped, except the first pre-TP1 lock.
+    """
+    unit = abs(pos.signal.tp1 - pos.fill_price)
+    if pos.tp1_done:
+        if ex.post_trail_gap <= 0:
+            return None
+        cand = pos.best - pos.side * ex.post_trail_gap * unit
+    elif not pos.protected:
+        first = pre_be_sl(pos, ex)
+        if first is None or ex.pre_trail_gap <= 0:
+            return first
+        cand = pos.best - pos.side * ex.pre_trail_gap * unit
+        return cand if pos.side * (cand - first) > 0 else first
+    else:
+        if ex.pre_trail_gap <= 0:
+            return None
+        cand = pos.best - pos.side * ex.pre_trail_gap * unit
+    if pos.side * (cand - pos.sl) < ex.trail_min_step * unit - 1e-12:
+        return None
+    return cand
+
+
 def trailing_sl(pos: Position, f: Features, i: int, close: float, ex: ExitParams) -> float | None:
     """Tighter stop for the runner at the close of bar i, or None. Only after TP1."""
     if ex.trail == "none" or not pos.tp1_done:

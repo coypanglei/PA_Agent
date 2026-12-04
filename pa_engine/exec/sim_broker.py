@@ -16,7 +16,7 @@ import numpy as np
 from pa_engine.config import Params
 from pa_engine.core.ids import stable_id
 from pa_engine.core.types import BarFrame, Leg, Position, Signal, Trade
-from pa_engine.exec.rules import pre_be_sl
+from pa_engine.exec.rules import ratchet_sl
 from pa_engine.features.compute import Features
 
 if TYPE_CHECKING:
@@ -176,9 +176,9 @@ class SimBroker:
             pos.worst = adv
         if fresh:
             return
-        new_sl = pre_be_sl(pos, self.p.exits)
+        new_sl = ratchet_sl(pos, self.p.exits)
         if new_sl is not None:
-            pos.protected = True
+            pos.protected = pos.protected or not pos.tp1_done
             self.modify_sl(pos.id, new_sl)
         for k, leg in enumerate(pos.legs):
             if leg.closed:
