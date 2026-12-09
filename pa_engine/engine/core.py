@@ -95,10 +95,46 @@ class Engine:
             return self.tp1_hook(pos)
         return breakeven_sl(pos, self.p.exits)
 
+    # ---- risk units (risk_basis="money") --------------------------------
+    def _units(self, meta: dict | None) -> float:
+        if self.p.risk.risk_basis != "money":
+            return 1.0
+        return float((meta or {}).get("risk_units", 1.0))
+
+    def _quote(self, sig: Signal) -> str | None:
+        """Size the order now and store its risk in R units on ``sig.meta``; returns a reject reason or None."""
+        if self.p.risk.risk_basis != "money":
+            return None
+        quote = getattr(self.broker, "quote", None)
+        if quote is None:
+            return None
+        units, why = quote(sig)
+        if why:
+            return why
+        sig.meta["risk_units"] = round(float(units), 4)
+        return None
+
+    def _admit(self, sig: Signal) -> bool:
+        """Sizing reject + account guard for one candidate order; logs and returns False when blocked."""
+        why = self._quote(sig)
+        if why:
+            self.log.add("blocked", id=sig.id, setup=sig.setup, reason=why.split(" ")[0], detail=why)
+            return False
+        n_open = len(self.broker.pending()) + len(self.broker.positions())
+        reason = block_reason(self.p.risk, self.book, open_risk_r=self.open_risk_r(), open_count=n_open,
+                              new_risk_r=self._units(sig.meta))
+        if reason:
+            self.log.add("blocked", id=sig.id, setup=sig.setup, reason=reason)
+            return False
+        return True
+
     def on_trade_closed(self, trade: Trade) -> None:
         self.book.roll(self.local_day(trade.exit_ts))
-        self.book.record(trade.r)
+        self.book.record(trade.r * self._units(trade.meta))
         self.log.add("trade", id=trade.trade_id, setup=trade.setup, r=round(trade.r, 3), reason=trade.exit_reason)
+        for flt in self.filters:
+            if hasattr(flt, "observe"):
+                flt.observe(trade.setup, trade.r, trade.exit_ts)
         rp = self.p.reentry
         washed = trade.exit_reason == "pre_be" or (rp.after_trail and trade.exit_reason in ("tp1+be", "tp1+trail"))
         if rp.enabled and washed and int((trade.meta or {}).get("reentry_n", 0)) < rp.max_count:
@@ -147,10 +183,7 @@ class Engine:
                    for p in self.broker.positions()):
                 self.log.add("reentry_skip", parent=t.signal_id, reason="same_zone_open")
                 continue
-            n_open = len(self.broker.pending()) + len(self.broker.positions())
-            reason = block_reason(self.p.risk, self.book, open_risk_r=self.open_risk_r(), open_count=n_open)
-            if reason:
-                self.log.add("blocked", id=sig.id, setup=sig.setup, reason=reason)
+            if not self._admit(sig):
                 continue
             if self.broker.place(sig):
                 placed.append(sig)
@@ -160,11 +193,12 @@ class Engine:
 
     # ---- main step -----------------------------------------------------
     def open_risk_r(self) -> float:
-        risk = float(len(self.broker.pending()))
+        risk = sum(self._units(sig.meta) for sig in self.broker.pending())
         for pos in self.broker.positions():
             if pos.side * (pos.sl - pos.fill_price) < 0:
-                risk += pos.open_frac * abs(pos.fill_price - pos.sl) / max(pos.init_risk, 1e-12)
-        return risk
+                risk += (self._units(pos.signal.meta) * pos.open_frac * abs(pos.fill_price - pos.sl)
+                         / max(pos.init_risk, 1e-12))
+        return float(risk)
 
     def on_bar_close(self, bars: BarFrame, f: Features, i: int) -> list[Signal]:
         open_ts = int(bars.ts[i])
@@ -214,7 +248,14 @@ class Engine:
 
         placed = self._place_reentries(bars, i, close_ts) if self._reentries else []
         ctx = Ctx(bars=bars, f=f, p=self.p)
+        seen: set[tuple] = set()
         for sig in scan(ctx, i):
+            # Two zones can emit the same side/setup/entry in one bar; place it once.
+            dedupe = (sig.setup, sig.side, round(float(sig.entry), 5), round(float(sig.stop), 5))
+            if dedupe in seen:
+                self.log.add("skipped", id=sig.id, reason="duplicate_signal")
+                continue
+            seen.add(dedupe)
             veto = next((r for r in (flt(sig, ctx, i) for flt in self.filters) if r), None)
             if veto:
                 self.log.add("veto", id=sig.id, setup=sig.setup, reason=veto)
@@ -227,10 +268,7 @@ class Engine:
                 for p in self.broker.positions()
             ):
                 continue
-            n_open = len(self.broker.pending()) + len(self.broker.positions())
-            reason = block_reason(self.p.risk, self.book, open_risk_r=self.open_risk_r(), open_count=n_open)
-            if reason:
-                self.log.add("blocked", id=sig.id, setup=sig.setup, reason=reason)
+            if not self._admit(sig):
                 continue
             if self.broker.place(sig):
                 placed.append(sig)

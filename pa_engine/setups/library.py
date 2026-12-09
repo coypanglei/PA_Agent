@@ -161,7 +161,42 @@ def breakout_retest(ctx: Ctx, i: int) -> list[Signal]:
     return out[:2]
 
 
+def squeeze_breakout(ctx: Ctx, i: int) -> list[Signal]:
+    """Volatility contraction: tight L-bar box, enter on stop beyond its edge."""
+    sp = ctx.p.setups.squeeze_breakout
+    f, b = ctx.f, ctx.bars
+    atr = float(f.atr[i])
+    tick = b.tick
+    L = sp.box_bars
+    if i - L < 0 or not atr > 0:
+        return []
+    hi = float(b.high[i - L + 1 : i + 1].max())
+    lo = float(b.low[i - L + 1 : i + 1].min())
+    width = hi - lo
+    if width <= 0 or width > sp.box_max_atr * atr:
+        return []
+    out: list[Signal] = []
+    if 1 in sp.sides:
+        s = make_signal(ctx, setup="squeeze_breakout", side=1, i=i, entry=hi + tick,
+                        stop=lo - sp.sl_buffer_atr * atr, extra={"box_width_atr": round(width / atr, 3),
+                        "target_box_mult": sp.target_box_mult})
+        if s:
+            s.tp1 = s.entry + sp.target_box_mult * width
+            s.tp_remote = s.entry + sp.target_box_mult * width
+            out.append(s)
+    if -1 in sp.sides:
+        s = make_signal(ctx, setup="squeeze_breakout", side=-1, i=i, entry=lo - tick,
+                        stop=hi + sp.sl_buffer_atr * atr, extra={"box_width_atr": round(width / atr, 3),
+                        "target_box_mult": sp.target_box_mult})
+        if s:
+            s.tp1 = s.entry - sp.target_box_mult * width
+            s.tp_remote = s.entry - sp.target_box_mult * width
+            out.append(s)
+    return out[:2]
+
+
 SETUPS: dict[str, Callable[[Ctx, int], list[Signal]]] = {
+    "squeeze_breakout": squeeze_breakout,
     "trend_pullback": trend_pullback,
     "range_fade": range_fade,
     "failed_breakout": failed_breakout,

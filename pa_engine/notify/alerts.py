@@ -78,6 +78,12 @@ def errors_alert(n: int, last_error: str | None) -> Message:
     return Message("P0", f"引擎连续报错 {n} 次", [last_error or "-", "已断开 MT5 重连；持续报错请检查终端和网络"], key="errors")
 
 
+def data_gap_alert(tf: str) -> Message:
+    return Message("P1", f"本地 {tf} K 线有补不回的缺口",
+                   ["MT5 已不保留停机期间的 K 线，回测在这段会缺数据", "可用 tools/eng_import_m1_csv.py 导入外部数据补齐"],
+                   key=f"gap_{tf}", cooldown_s=86_400)
+
+
 def recovered_alert(n: int) -> Message:
     return Message("P1", "引擎已恢复", [f"此前连续报错 {n} 次"], key="recovered", cooldown_s=600)
 
@@ -115,8 +121,11 @@ def daily_digest(rows: Iterable[dict], *, day_label: str, equity: float | None) 
         lines.append(f"  {setup}: {len(vals)} 笔 {sum(vals):+.2f}R")
     if cancels:
         lines.append("撤单: " + "  ".join(f"{k} {v}" for k, v in cancels.most_common()))
-    extra = [f"{name} {c[k]}" for k, name in (("blocked", "风控拦截"), ("veto", "LLM 否决"), ("send_fail", "下单失败"))
-             if c[k]]
+    # ``veto`` is every SignalFilter rejection (htf / vol / vr / dw / LLM…), not LLM alone.
+    veto_reasons: Counter = Counter(str(e.get("reason") or "?") for e in rows if e.get("kind") == "veto")
+    extra = [f"{name} {c[k]}" for k, name in (("blocked", "风控拦截"), ("send_fail", "下单失败")) if c[k]]
+    if veto_reasons:
+        extra.append("信号否决 " + " ".join(f"{r}×{n}" for r, n in veto_reasons.most_common()))
     if extra:
         lines.append("  ".join(extra))
     if equity is not None:

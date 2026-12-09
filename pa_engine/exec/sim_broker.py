@@ -16,8 +16,10 @@ import numpy as np
 from pa_engine.config import Params
 from pa_engine.core.ids import stable_id
 from pa_engine.core.types import BarFrame, Leg, Position, Signal, Trade
-from pa_engine.exec.rules import ratchet_sl
+from pa_engine.data.store import SymbolSpec
+from pa_engine.exec.rules import build_legs, ratchet_sl
 from pa_engine.features.compute import Features
+from pa_engine.risk.sizing import size_lots
 
 if TYPE_CHECKING:
     from pa_engine.engine.core import Engine
@@ -33,11 +35,20 @@ class _Sub:
 
 
 class SimBroker:
-    def __init__(self, params: Params, bars: BarFrame, f: Features, m1: BarFrame | None = None):
+    """``spec`` + ``equity`` turn on live-style sizing: ``quote`` sizes each order on the
+    realised equity (compounding unless ``compound=False``), and the TP1 leg uses the
+    lots that can actually be split off instead of the nominal ``tp1_frac``."""
+
+    def __init__(self, params: Params, bars: BarFrame, f: Features, m1: BarFrame | None = None, *,
+                 spec: SymbolSpec | None = None, equity: float | None = None, compound: bool = True):
         self.p = params
         self.bars = bars
         self.f = f
         self.m1 = m1
+        self.spec = spec
+        self.start_equity = equity
+        self.equity = equity
+        self.compound = compound
         self.engine: "Engine | None" = None
         self._pending: dict[str, Signal] = {}
         self._positions: dict[str, Position] = {}
@@ -53,6 +64,19 @@ class SimBroker:
 
     def positions(self) -> list[Position]:
         return list(self._positions.values())
+
+    def quote(self, sig: Signal) -> tuple[float, str | None]:
+        """(risk in R units, reject reason) for ``sig`` at the current equity; stores lots on ``sig.meta``."""
+        if self.spec is None or self.equity is None:
+            return 1.0, None
+        rp = self.p.risk
+        base = self.equity if self.compound else self.start_equity
+        lots, partial, why = size_lots(self.spec, equity=base, risk_pct=rp.risk_pct, stop_distance=sig.risk,
+                                       tp1_frac=self.p.exits.tp1_frac, max_overshoot=rp.max_risk_overshoot_ratio)
+        if why:
+            return 0.0, why
+        sig.meta["lots"], sig.meta["partial_lots"] = lots, partial
+        return lots * sig.risk * self.spec.money_per_price_per_lot / base * 100.0 / rp.risk_pct, None
 
     def place(self, sig: Signal) -> bool:
         self._pending[sig.id] = sig
@@ -78,7 +102,7 @@ class SimBroker:
 
     # ---- simulation ------------------------------------------------------
     def _spread(self, s: float) -> float:
-        return s if s > 0 else self.p.costs.default_spread
+        return (s if s > 0 else self.p.costs.default_spread) + self.p.costs.spread_add
 
     def _subs(self, i: int) -> list[_Sub]:
         b = self.bars
@@ -133,9 +157,15 @@ class SimBroker:
                 continue
             del self._pending[sig.id]
             ex = self.p.exits
-            legs = [Leg(frac=1.0, tp=sig.tp_remote)]
-            if 0 < ex.tp1_frac < 1:
-                legs = [Leg(frac=ex.tp1_frac, tp=sig.tp1), Leg(frac=1 - ex.tp1_frac, tp=sig.tp_remote)]
+            # Stage targets must match the signal's own tp1/tp_remote (built off sig.entry),
+            # so a fill with slippage does not shift the ladder.
+            legs = build_legs(sig.entry, sig.side, abs(sig.entry - sig.stop), sig.tp_remote, ex)
+            lots = float(sig.meta.get("lots") or 0.0)
+            if lots > 0 and len(legs) == 2:
+                # Live closes partial_lots at TP1 (0 when the order is too small to split)
+                # and still moves the stop there, so keep the TP1 leg at the real fraction.
+                legs[0].frac = float(sig.meta.get("partial_lots") or 0.0) / lots
+                legs[1].frac = 1.0 - legs[0].frac
             pos = Position(
                 id=stable_id("pos", sig.id),
                 signal=sig,
@@ -207,6 +237,9 @@ class SimBroker:
         exit_avg = sum(leg.frac * leg.exit_price for leg in pos.legs) / sum(leg.frac for leg in pos.legs)
         last = pos.legs[-1].exit_reason or "?"
         sig = pos.signal
+        lots = float(sig.meta.get("lots") or 0.0)
+        if self.equity is not None and self.spec is not None and lots > 0:
+            self.equity += pnl * lots * self.spec.money_per_price_per_lot
         trade = Trade(
             trade_id=pos.id,
             signal_id=sig.id,

@@ -9,6 +9,7 @@ import pandas as pd
 
 from pa_engine.config import Params
 from pa_engine.core.types import BarFrame
+from pa_engine.data.store import SymbolSpec
 from pa_engine.engine.core import Engine, EventLog, SignalFilter
 from pa_engine.exec.sim_broker import SimBroker
 from pa_engine.features.compute import REGIMES, Features, compute_features
@@ -65,12 +66,14 @@ def trades_frame(trades) -> pd.DataFrame:
                 "tp1_frac": legs[0]["frac"] if split else 0.0,
                 "tp1_exit": legs[0]["exit"] if split else None,
                 "runner_exit": legs[-1]["exit"] if legs else t.exit_price,
+                "sim_lots": meta.get("lots"),
+                "sim_partial_lots": meta.get("partial_lots"),
                 **{f"f_{k}": v for k, v in feats.items() if k != "regime"},
             }
         )
     cols = ["trade_id", "signal_id", "setup", "side", "signal_ts", "entry_ts", "exit_ts", "entry", "init_sl",
             "exit_price", "r", "mae_r", "mfe_r", "bars_held", "exit_reason", "regime", "zone_id",
-            "tp1", "tp_remote", "tp1_frac", "tp1_exit", "runner_exit"]
+            "tp1", "tp_remote", "tp1_frac", "tp1_exit", "runner_exit", "sim_lots", "sim_partial_lots"]
     return pd.DataFrame(rows) if rows else pd.DataFrame(columns=cols)
 
 
@@ -85,11 +88,17 @@ def run_backtest(
     filters: list[SignalFilter] | None = None,
     tp1_hook=None,
     keep_events: bool = False,
+    spec: SymbolSpec | None = None,
+    equity: float | None = None,
+    compound: bool = True,
 ) -> BacktestResult:
-    """``bars`` should include history before ``start_ms`` for indicator warm-up."""
+    """``bars`` should include history before ``start_ms`` for indicator warm-up.
+
+    ``spec`` + ``equity`` size every order at placement (needed for risk_basis="money").
+    """
     t0 = time.perf_counter()
     f = features or compute_features(bars, params.features, params.regime)
-    broker = SimBroker(params, bars, f, m1)
+    broker = SimBroker(params, bars, f, m1, spec=spec, equity=equity, compound=compound)
     log = EventLog(keep=True)
     engine = Engine(params, broker, filters=filters, tp1_hook=tp1_hook, log=log)
     broker.engine = engine

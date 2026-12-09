@@ -19,7 +19,7 @@ from pa_engine.backtest.money import MoneyConfig, simulate_money
 from pa_engine.backtest.runner import run_backtest
 from pa_engine.config import Params
 from pa_engine.core.types import BarFrame
-from pa_engine.data.store import SymbolSpec, load_frame
+from pa_engine.data.store import SymbolSpec, load_frame, try_load_frame
 
 
 @dataclass
@@ -50,6 +50,11 @@ def load_live(events: Path, version: str, start_ms: int, end_ms: int | None = No
                 log.bars.append(int(e["bar_ts"]))
             elif e.get("src") == "engine" and kind in ("placed", "blocked"):
                 log.signals[e["id"]] = e
+            elif kind == "place_skip" and e.get("id"):
+                # The broker refused at sizing (min-lot overshoot, no account) and the engine
+                # logged nothing: to the account that is a block, so compare it as one.
+                why = str(e.get("why") or "")
+                log.signals[e["id"]] = {**e, "kind": "blocked", "reason": why.split(" ")[0], "detail": why}
             elif kind == "closed" and e.get("trade"):
                 log.trades[e["id"]] = e["trade"]
             elif kind == "order_send" and not e.get("ok"):
@@ -57,10 +62,25 @@ def load_live(events: Path, version: str, start_ms: int, end_ms: int | None = No
     return log
 
 
-def reconcile(p: Params, live: LiveLog, spec: SymbolSpec, money: MoneyConfig, bars: BarFrame | None = None) -> dict:
-    bars = bars if bars is not None else load_frame(p.symbol, p.timeframe)
+def reconcile(p: Params, live: LiveLog, spec: SymbolSpec, money: MoneyConfig, bars: BarFrame | None = None,
+              m1: BarFrame | None = None, *, use_m1: bool = True) -> dict:
+    """Replay the live window with the same filters, M1 fills and sizing as ``api.backtest``.
+
+    M1 is loaded from the store only together with the bars; callers passing ``bars`` pass ``m1`` too.
+    """
+    from pa_engine.llm.bundle import build_llm
+
+    if bars is None:
+        bars = load_frame(p.symbol, p.timeframe)
+        if m1 is None and use_m1:
+            m1 = try_load_frame(p.symbol, "M1")
     first, end = min(live.bars), max(live.bars) + bars.tf_ms
-    res = run_backtest(p, bars, start_ms=first, end_ms=end, keep_events=True)
+    bundle = build_llm(p)
+    sizing = {}
+    if p.risk.risk_basis == "money":
+        sizing = {"spec": spec, "equity": money.start_equity, "compound": money.compound}
+    res = run_backtest(p, bars, start_ms=first, end_ms=end, m1=m1, filters=bundle.filters,
+                       tp1_hook=bundle.tp1_hook, keep_events=True, **sizing)
     bt_sig = {e["id"]: e for e in res.events if e["kind"] in ("placed", "blocked")}
     bt_trades = simulate_money(res.trades, spec, money) if len(res.trades) else res.trades
     bt_by_id = {r.signal_id: r for r in bt_trades.itertuples(index=False)} if len(bt_trades) else {}

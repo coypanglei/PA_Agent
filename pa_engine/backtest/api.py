@@ -24,8 +24,10 @@ class DataSet:
     _features: dict[str, Features] = field(default_factory=dict)
 
     @classmethod
-    def load(cls, symbol: str = "XAUUSD", *, use_m1: bool = True) -> "DataSet":
-        bars = load_frame(symbol, "M15")
+    def load(cls, symbol: str = "XAUUSD", *, use_m1: bool = True, timeframe: str = "M15") -> "DataSet":
+        # Bars are rebuilt from dense M1 via tools/eng_rebuild_m15_from_m1.py;
+        # the broker-provided higher timeframes are sparse before 2024-03.
+        bars = load_frame(symbol, timeframe)
         m1 = try_load_frame(symbol, "M1") if use_m1 else None
         return cls(symbol=symbol, bars=bars, m1=m1)
 
@@ -84,13 +86,17 @@ def backtest(ds: DataSet, p: Params, period: str, *, save: bool = True, filters=
 
         bundle = build_llm(p)
         filters, tp1_hook = bundle.filters, bundle.tp1_hook
+    money = money or money_config(p)
+    sizing = {}
+    if p.risk.risk_basis == "money":
+        sizing = {"spec": symbol_spec(p.symbol), "equity": money.start_equity, "compound": money.compound}
     res = run_backtest(p, ds.bars, start_ms=a, end_ms=b, m1=ds.m1, features=ds.features(p),
-                       filters=filters, tp1_hook=tp1_hook)
+                       filters=filters, tp1_hook=tp1_hook, **sizing)
     if not save:
         return res, None, None
     run_id = new_run_id(p, period)
     summary = save_report(res, run_dir(run_id))
-    summary["money"] = save_money_report(res, summary, run_dir(run_id), money or money_config(p), bars=ds.bars)
+    summary["money"] = save_money_report(res, summary, run_dir(run_id), money, bars=ds.bars)
     summary["runs_on_this_period_before"] = runs_on_period(period)
     register(run_id, p, period, summary,
              llm_mode=f"context={p.llm.context},veto={p.llm.veto},tp1={p.llm.tp1}")

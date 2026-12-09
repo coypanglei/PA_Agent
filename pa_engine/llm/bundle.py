@@ -35,10 +35,46 @@ def build_llm(params: Params, *, completion: Completion | None = None, model: st
     if veto is not None:
         filters.append(veto)
     tp1 = make_tp1_decide(params.llm.tp1, params.llm.prompt_version, params.exits, **kw)
+    from pa_engine.setups.downtrend_wide import build_downtrend_wide
+    dw = build_downtrend_wide(params)
+    if dw is not None:
+        filters.append(dw)
+    from pa_engine.setups.regime_registry import build_filter
+    big = build_filter(params)
+    if big is not None:
+        filters.append(big)
+    from pa_engine.setups.htf_filter import build_htf_filter
+    # The downtrend module already implements the weekly gate (block shorts, widen
+    # long stops below the threshold), so adding the plain gate would double-gate.
+    htf = None if dw is not None else build_htf_filter(params)
+    if htf is not None:
+        filters.append(htf)
+    from pa_engine.setups.vol_state import build_vol_filter
+    volf = build_vol_filter(params)
+    if volf is not None:
+        filters.append(volf)
+    from pa_engine.setups.vr_state import build_vr_filter
+    vrf = build_vr_filter(params)
+    if vrf is not None:
+        filters.append(vrf)
+    from pa_engine.setups.session_state import build_session_filter
+    sessf = build_session_filter(params)
+    if sessf is not None:
+        filters.append(sessf)
+    from pa_engine.setups.bos_state import build_bos_filter
+    bosf = build_bos_filter(params)
+    if bosf is not None:
+        filters.append(bosf)
+    from pa_engine.setups.kelly_gate import build_kelly_gate
+    kg = build_kelly_gate(params)
+    if kg is not None:
+        filters.append(kg)
     stats = {}
     for name, obj in (("context", ctx), ("veto", veto), ("tp1", tp1)):
         if obj is not None and hasattr(obj, "stats"):
             stats[name] = obj.stats
+    if big is not None:
+        stats["big_cycle"] = big.per_setup
     return LlmBundle(filters=filters, tp1_hook=tp1, cache=cache, stats=stats)
 
 

@@ -32,14 +32,29 @@ logger = logging.getLogger(__name__)
 SETUP_CODE = {"trend_pullback": 1, "range_fade": 2, "failed_breakout": 3, "breakout_retest": 4}
 
 
-def _comment(sig_id: str) -> str:
-    return f"pe:{sig_id}"
+MAX_COMMENT = 31  # MT5 truncates order comments beyond this
+
+
+def _comment(sig_id: str, tag: str = "") -> str:
+    """``pe:<tag>:<signal_id>`` when a tag is set, else ``pe:<signal_id>``.
+
+    The tag lets two engines on one account be told apart in the MT5 terminal,
+    and keeps ``_parse_comment`` usable for both formats.
+    """
+    prefix = f"pe:{tag}:" if tag else "pe:"
+    keep = MAX_COMMENT - len(prefix)
+    return prefix + sig_id[: max(keep, 1)]
 
 
 def _parse_comment(comment: str) -> str | None:
+    """Return the signal id from ``pe:<id>`` or ``pe:<tag>:<id>`` (None for pe:close:*).
+
+    Ambiguity: with a tag the id may have been truncated, so callers that need an
+    exact match fall back to the stored ticket. Returns the *last* segment.
+    """
     parts = (comment or "").split(":")
     if len(parts) >= 2 and parts[0] == "pe" and parts[1] != "close":
-        return parts[1]
+        return parts[-1]
     return None
 
 
@@ -56,6 +71,7 @@ class Mt5Broker:
         state: EngineState,
         *,
         magic_base: int = 20270000,
+        tag: str = "",
         dry: bool = False,
         deviation: int = 30,
         on_event: Callable[[dict], None] | None = None,
@@ -68,6 +84,7 @@ class Mt5Broker:
         self.spec = spec
         self.state = state
         self.magic_base = magic_base
+        self.tag = tag
         self.dry = dry
         self.deviation = deviation
         self.on_event = on_event or (lambda e: None)
@@ -86,13 +103,31 @@ class Mt5Broker:
         self._orders = [o for o in (mt5.orders_get(symbol=self.symbol) or ()) if self._ours(o.magic)]
         self._positions = [p for p in (mt5.positions_get(symbol=self.symbol) or ()) if self._ours(p.magic)]
 
+    def _prefix(self) -> str:
+        return f"pe:{self.tag}:" if self.tag else "pe:"
+
+    def _own_comment(self, comment: str) -> bool:
+        """True when the broker comment was written by this instance."""
+        return (comment or "").startswith(self._prefix())
+
     def _order_of(self, sig_id: str) -> Any | None:
-        return next((o for o in self._orders if _parse_comment(o.comment) == sig_id), None)
+        # Ticket first (authoritative), comment second; comments truncate at 31 chars.
+        lt = self.state.trades.get(sig_id)
+        want = _comment(sig_id, self.tag)
+        for o in self._orders:
+            if lt is not None and lt.order and int(o.ticket) == int(lt.order):
+                return o
+            if (o.comment or "") == want:
+                return o
+        return None
 
     def _position_of(self, sig_id: str) -> Any | None:
         lt = self.state.trades.get(sig_id)
+        want = _comment(sig_id, self.tag)
         for p in self._positions:
-            if (lt is not None and lt.position == int(p.ticket)) or _parse_comment(p.comment) == sig_id:
+            if lt is not None and lt.position and int(p.ticket) == int(lt.position):
+                return p
+            if (p.comment or "") == want or self._own_comment(p.comment) and _parse_comment(p.comment) == sig_id:
                 return p
         return None
 
@@ -135,8 +170,18 @@ class Mt5Broker:
 
     # ---- Broker protocol ----------------------------------------------------
     def pending(self) -> list[Signal]:
-        return [lt.sig for sig_id, lt in self.state.trades.items()
-                if lt.fill_price is None and self._order_of(sig_id) is not None]
+        """Unfilled signals still live at the broker OR just sent this bar.
+
+        Reading state (not only the ``_orders`` snapshot) keeps the concurrency
+        guard honest within the bar that placed the order.
+        """
+        out = []
+        for sig_id, lt in self.state.trades.items():
+            if lt.fill_price is not None:
+                continue
+            if self._order_of(sig_id) is not None or lt.order:
+                out.append(lt.sig)
+        return out
 
     def positions(self) -> list[Position]:
         out = []
@@ -160,6 +205,20 @@ class Mt5Broker:
             ))
         return out
 
+    def quote(self, sig: Signal) -> tuple[float, str | None]:
+        """(risk in R units, reject reason) at the current equity; stores the lots on ``sig.meta`` for ``place``."""
+        acct = self.mt5.account_info()
+        equity = float(acct.equity) if acct is not None else 0.0
+        if equity <= 0:
+            return 0.0, "no_account"
+        rp = self.p.risk
+        lots, partial, why = size_lots(self.spec, equity=equity, risk_pct=rp.risk_pct, stop_distance=sig.risk,
+                                       tp1_frac=self.p.exits.tp1_frac, max_overshoot=rp.max_risk_overshoot_ratio)
+        if why:
+            return 0.0, why
+        sig.meta["lots"], sig.meta["partial_lots"] = lots, partial
+        return lots * sig.risk * self.spec.money_per_price_per_lot / equity * 100.0 / rp.risk_pct, None
+
     def place(self, sig: Signal) -> bool:
         mt5 = self.mt5
         acct = mt5.account_info()
@@ -167,9 +226,12 @@ class Mt5Broker:
         if acct is None or tick is None:
             self.on_event({"kind": "place_skip", "id": sig.id, "why": "no account/tick"})
             return False
-        lots, partial, why = size_lots(self.spec, equity=float(acct.equity), risk_pct=self.p.risk.risk_pct,
-                                       stop_distance=sig.risk, tp1_frac=self.p.exits.tp1_frac,
-                                       max_overshoot=self.p.risk.max_risk_overshoot_ratio)
+        if sig.meta.get("lots"):
+            lots, partial, why = float(sig.meta["lots"]), float(sig.meta.get("partial_lots") or 0.0), None
+        else:
+            lots, partial, why = size_lots(self.spec, equity=float(acct.equity), risk_pct=self.p.risk.risk_pct,
+                                           stop_distance=sig.risk, tp1_frac=self.p.exits.tp1_frac,
+                                           max_overshoot=self.p.risk.max_risk_overshoot_ratio)
         if why:
             self.on_event({"kind": "place_skip", "id": sig.id, "why": why})
             return False
@@ -180,7 +242,7 @@ class Mt5Broker:
         req = {
             "symbol": self.symbol, "volume": float(lots), "sl": float(sig.stop), "tp": float(sig.tp_remote),
             "deviation": self.deviation, "magic": self.magic_base + SETUP_CODE.get(sig.setup, 99),
-            "comment": _comment(sig.id), "type_filling": self._filling(),
+            "comment": _comment(sig.id, self.tag), "type_filling": self._filling(),
         }
         if market:
             req.update(action=mt5.TRADE_ACTION_DEAL, type=mt5.ORDER_TYPE_BUY if sig.side == 1 else mt5.ORDER_TYPE_SELL,
@@ -199,6 +261,14 @@ class Mt5Broker:
         self.state.trades[sig.id] = LiveTrade(signal=asdict(sig), lots=float(lots), partial_lots=float(partial),
                                               order=int(getattr(res, "order", 0) or 0), init_sl=sig.stop)
         self.state.save()
+        # Refresh the broker snapshot immediately: ``pending()`` reads ``self._orders``,
+        # so without this the just-placed order is invisible for the rest of the bar.
+        # That let a second same-setup/same-side signal be placed in the same bar
+        # (no `replaced` cancel) and kept `max_concurrent` from counting it.
+        try:
+            self.refresh()
+        except Exception:  # noqa: BLE001 - snapshot refresh must not fail a placement
+            logger.warning("refresh after place failed", exc_info=True)
         return True
 
     def cancel(self, sig_id: str, reason: str) -> None:

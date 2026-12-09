@@ -61,8 +61,13 @@ def simulate_money(trades: pd.DataFrame, spec: SymbolSpec, cfg: MoneyConfig) -> 
         out["equity_before"].append(round(equity, 2))
         base = equity if cfg.compound else cfg.start_equity
         stop_dist = abs(float(row.entry) - float(row.init_sl))
-        total, partial, why = size_lots(spec, equity=base, risk_pct=cfg.risk_pct, stop_distance=stop_dist,
-                                        tp1_frac=cfg.tp1_frac, max_overshoot=cfg.max_overshoot)
+        sim_lots = getattr(row, "sim_lots", None)
+        if sim_lots is not None and pd.notna(sim_lots) and float(sim_lots) > 0:
+            # Sized at placement by the backtest (risk_basis="money"); rejects never reach here.
+            total, partial, why = float(sim_lots), float(row.sim_partial_lots or 0.0), None
+        else:
+            total, partial, why = size_lots(spec, equity=base, risk_pct=cfg.risk_pct, stop_distance=stop_dist,
+                                            tp1_frac=cfg.tp1_frac, max_overshoot=cfg.max_overshoot)
         if why:
             skip(why)
             continue
@@ -74,10 +79,10 @@ def simulate_money(trades: pd.DataFrame, spec: SymbolSpec, cfg: MoneyConfig) -> 
         side = int(row.side)
         runner_exit = float(row.runner_exit) if pd.notna(row.runner_exit) else float(row.exit_price)
         tp1_exit = float(row.tp1_exit) if pd.notna(row.tp1_exit) else runner_exit
-        if partial > 0:
-            pnl = (partial * (tp1_exit - row.entry) + (total - partial) * (runner_exit - row.entry)) * side * mpp
-        else:
-            pnl = total * (float(row.exit_price) - row.entry) * side * mpp
+        # Value from the trade's own R: the trade already weights every leg (tp1/tp2/tp3/runner)
+        # by its real fraction, so this stays exact when the exit ladder has more than two stages.
+        # total still comes from size_lots, so min-lot rounding and overshoot rejects are unchanged.
+        pnl = float(row.r) * total * stop_dist * mpp
         pnl -= total * cfg.commission_per_lot
         used += margin
         notional_open += notional
@@ -95,6 +100,19 @@ def simulate_money(trades: pd.DataFrame, spec: SymbolSpec, cfg: MoneyConfig) -> 
     return m
 
 
+def max_open_risk_pct(taken: pd.DataFrame) -> float | None:
+    """Largest sum of initial risk (% of equity at entry) held at the same time, stops moved to BE included."""
+    if taken.empty:
+        return None
+    ev = sorted([(int(r.entry_ts), 1, float(r.risk_pct_actual)) for r in taken.itertuples(index=False)]
+                + [(int(r.exit_ts), 0, -float(r.risk_pct_actual)) for r in taken.itertuples(index=False)])
+    cur = peak = 0.0
+    for _, _, d in ev:
+        cur += d
+        peak = max(peak, cur)
+    return round(peak, 3)
+
+
 def money_metrics(m: pd.DataFrame, cfg: MoneyConfig, weeks: float) -> dict:
     taken = m[m["skipped"] == ""]
     pnl = taken.sort_values("exit_ts")["pnl"].to_numpy(float)
@@ -108,6 +126,7 @@ def money_metrics(m: pd.DataFrame, cfg: MoneyConfig, weeks: float) -> dict:
         streak = streak + 1 if x < 0 else 0
         best = max(best, streak)
     has = len(taken) > 0
+    risk_pct = taken["risk_pct_actual"].to_numpy(float) if has else np.zeros(0)
     return {
         "start_equity": round(cfg.start_equity, 2),
         "end_equity": round(float(eq[-1]), 2),
@@ -116,8 +135,8 @@ def money_metrics(m: pd.DataFrame, cfg: MoneyConfig, weeks: float) -> dict:
         "max_dd_money": round(float(dd.max()), 2) if len(dd) else 0.0,
         "max_dd_pct": round(float(dd[i] / peak[i] * 100), 2) if len(dd) and peak[i] > 0 else 0.0,
         "trades": int(len(taken)),
-        "skipped": int((m["skipped"] != "").sum()),
-        "skipped_margin": int(m["skipped"].str.startswith("no_free_margin").sum()),
+        "skipped": int((m["skipped"].astype(str) != "").sum()),
+        "skipped_margin": int(m["skipped"].astype(str).str.startswith("no_free_margin").sum()),
         "win_rate": round(float((pnl > 0).mean()), 4) if len(pnl) else None,
         "avg_win": round(float(wins.mean()), 2) if len(wins) else None,
         "avg_loss": round(float(losses.mean()), 2) if len(losses) else None,
@@ -130,6 +149,10 @@ def money_metrics(m: pd.DataFrame, cfg: MoneyConfig, weeks: float) -> dict:
         "avg_risk_money": round(float(taken["risk_money"].mean()), 2) if has else None,
         "avg_risk_pct": round(float(taken["risk_pct_actual"].mean()), 3) if has else None,
         "split_share": round(float((taken["partial_lots"] > 0).mean()), 3) if has else None,
+        "risk_pct_p99": round(float(np.percentile(risk_pct, 99)), 3) if has else None,
+        "risk_pct_max": round(float(risk_pct.max()), 3) if has else None,
+        "risk_over_1_5x": int((risk_pct > 1.5 * cfg.risk_pct + 1e-9).sum()),
+        "max_open_risk_pct": max_open_risk_pct(taken),
         "profit_per_week": round(float(pnl.sum()) / weeks, 2) if weeks > 0 else None,
         "leverage": cfg.leverage,
         "avg_notional": round(float(taken["notional"].mean()), 2) if has else None,

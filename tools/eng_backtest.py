@@ -31,7 +31,7 @@ def main() -> int:
     p = apply_cli_overrides(load_params(args.params), args.set)
     if args.period == "holdout":
         print("WARNING: holdout run is recorded in config/engine/splits.json; only run it for a final candidate.")
-    ds = DataSet.load(p.symbol, use_m1=not args.no_m1)
+    ds = DataSet.load(p.symbol, use_m1=not args.no_m1, timeframe=p.timeframe)
     _, summary, run_id = backtest(ds, p, args.period,
                                   money=money_config(p, equity=args.equity, commission_per_lot=args.commission,
                                                      leverage=args.leverage))
@@ -41,6 +41,9 @@ def main() -> int:
     print(f"money: {m['start_equity']} -> {m['end_equity']} ({m['return_pct']:+.2f}%), maxDD {m['max_dd_money']} "
           f"({m['max_dd_pct']}%), payoff {m['payoff_ratio']}, pf {m['profit_factor']}, avg lots {m['avg_lots']}, "
           f"skipped {m['skipped']}")
+    print(f"actual risk/trade: p99 {m['risk_pct_p99']}% max {m['risk_pct_max']}% (>1.5x target: {m['risk_over_1_5x']}), "
+          f"max open initial risk {m['max_open_risk_pct']}%, TP1 split share {m['split_share']}, "
+          f"blocked {json.dumps(summary['funnel']['blocked'], ensure_ascii=False)}")
     print(f"leverage 1:{m['leverage']:.0f}: avg notional {m['avg_notional']}, avg margin {m['avg_margin']}, "
           f"max margin used {m['max_margin_used']} ({m['max_margin_pct']}%), min margin level {m['min_margin_level']}%, "
           f"effective leverage avg {m['avg_eff_leverage']}x max {m['max_eff_leverage']}x, skipped for margin {m['skipped_margin']}")

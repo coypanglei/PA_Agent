@@ -24,12 +24,26 @@ def main() -> int:
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--poll", type=float, default=2.0)
+    ap.add_argument("--tag", default=None,
+                    help="instance tag: isolates magic base, state file and logs (default: params version)")
+    ap.add_argument("--magic-offset", type=int, default=None,
+                    help="offset added to magic_base; default derives from --tag")
     args = ap.parse_args()
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     handlers = [RotatingFileHandler(LOG_DIR / "live.log", maxBytes=5_000_000, backupCount=5, encoding="utf-8"),
                 logging.StreamHandler()]
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", handlers=handlers)
-    runner = LiveRunner(load_params(args.params), LiveConfig(poll_s=args.poll, dry=args.dry))
+    p = load_params(args.params)
+    tag = args.tag if args.tag is not None else p.version
+    if args.magic_offset is not None:
+        offset = args.magic_offset
+    else:
+        # Stable per-tag offset inside the 100-wide magic window.
+        # NB: builtin hash() is salted per process (PYTHONHASHSEED), so use crc32.
+        import zlib
+        offset = (zlib.crc32(tag.encode("utf-8")) % 90) if tag else 0
+    runner = LiveRunner(p, LiveConfig(poll_s=args.poll, dry=args.dry, tag=tag, magic_offset=offset))
+    logging.info("instance tag=%s magic_base=%d", tag, 20270000 + offset)
     runner.run(once=args.once)
     return 0
 

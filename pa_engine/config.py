@@ -35,6 +35,7 @@ class FeatureParams(_M):
     spike_atr: float = 2.5
     range_lookback: int = 20
     overlap_lookback: int = 10
+    vol_rank_window: int = 480  # trailing bars for ATR-percentile (5 days of M15)
     hl_reset_bars: int = 30
 
 
@@ -91,11 +92,21 @@ class BreakoutRetestParams(SetupCommon):
     retest_atr: float = 0.2
 
 
+class SqueezeBreakoutParams(SetupCommon):
+    enabled: bool = False
+    regimes: list[str] = Field(default_factory=list)
+    box_bars: int = 4
+    box_max_atr: float = 0.65
+    target_box_mult: float = 1.5
+    sl_buffer_atr: float = 0.05
+
+
 class SetupParams(_M):
     entry_valid_bars: int = 2
     min_stop_atr: float = 0.5
     min_stop_action: Literal["widen", "skip"] = "widen"  # structural stop closer than the floor
     max_stop_atr: float = 3.0
+    squeeze_breakout: SqueezeBreakoutParams = Field(default_factory=SqueezeBreakoutParams)
     trend_pullback: TrendPullbackParams = Field(default_factory=TrendPullbackParams)
     range_fade: RangeFadeParams = Field(default_factory=RangeFadeParams)
     failed_breakout: FailedBreakoutParams = Field(default_factory=FailedBreakoutParams)
@@ -106,6 +117,12 @@ class ExitParams(_M):
     tp1_r: float = 1.0
     tp1_frac: float = 0.5
     tp_remote_r: float = 3.0
+    # Staged ladder (v035): optional extra partials at tp2_r / tp3_r. The remaining
+    # runner keeps tp_remote_r as its target. 0 disables that stage.
+    tp2_r: float = 0.0
+    tp2_frac: float = 0.0
+    tp3_r: float = 0.0
+    tp3_frac: float = 0.0
     be_after_tp1: bool = True
     be_offset_r: float = 0.0
     # Pre-TP1 protection: once the favourable excursion reaches the trigger, stop -> entry + pre_be_lock_r * R.
@@ -119,6 +136,13 @@ class ExitParams(_M):
     pre_trail_gap: float = 0.0
     post_trail_gap: float = 0.0
     trail_min_step: float = 0.05  # smallest ratchet move worth a broker modify, same units
+    # Ratchet tiers keyed on how far the trade has run (in R), not on partial fills:
+    # once best >= trail_tier2_r the runner trails with post_trail_gap_tp2, and at
+    # trail_tier3_r it switches to post_trail_gap_tp3. None = keep post_trail_gap.
+    trail_tier2_r: float = 2.0
+    trail_tier3_r: float = 3.0
+    post_trail_gap_tp2: float | None = None
+    post_trail_gap_tp3: float | None = None
     trail: Literal["none", "swing", "atr"] = "swing"
     trail_atr_mult: float = 2.0
     trail_buffer_atr: float = 0.1
@@ -142,6 +166,8 @@ class SessionParams(_M):
     # No new entries (or re-entries) on these USD event Beijing calendar days.
     # Values: "nfp" | "fomc" | "cpi". Dates in config/engine/usd_event_days.json.
     skip_events: list[str] = Field(default_factory=list)
+    # Skip bars whose local hour is historically quieter than this fraction of average range.
+    min_session_mult: float | None = None
 
 
 class RiskParams(_M):
@@ -151,11 +177,17 @@ class RiskParams(_M):
     max_consecutive_losses: int = 4
     max_risk_overshoot_ratio: float = 1.5
     max_concurrent: int = 3
+    # "r": every order counts as 1R in the daily/total caps, whatever its lots.
+    # "money": an order counts its sized risk / (equity x risk_pct), so a min-lot
+    # overshoot uses up more of the caps, and the backtest sizes and rejects at
+    # placement like live instead of only in the money view afterwards.
+    risk_basis: Literal["r", "money"] = "r"
 
 
 class CostParams(_M):
     default_spread: float = 0.20
     slippage_atr: float = 0.02
+    spread_add: float = 0.0  # stress test: added to every bar's spread (price units)
 
 
 class LlmParams(_M):
@@ -165,6 +197,69 @@ class LlmParams(_M):
     prompt_version: str = "v2"
     # Fields from context JSON that actually filter trades, e.g. ["day_type"] or ["day_type","bias"].
     use: list[str] = Field(default_factory=list)
+
+
+class VolStateParams(_M):
+    """Volatility-state gate: trade only when ATR percentile is above a floor."""
+    enabled: bool = False
+    min_vol_rank: float = 0.33
+    setups: list[str] = Field(default_factory=list)
+
+
+class KellyGateParams(_M):
+    """Veto signals while trailing realised Kelly <= min_kelly."""
+    enabled: bool = False
+    window: int = 80
+    min_kelly: float = 0.03
+    min_samples: int = 40
+
+
+class BosStateParams(_M):
+    """Break-of-structure freshness gate."""
+    enabled: bool = False
+    max_bars_since: int = 5
+
+
+class VrStateParams(_M):
+    """Variance-ratio gate: require trend memory (VR >= floor)."""
+    enabled: bool = False
+    k: int = 8
+    window: int = 200
+    min_vr: float = 0.84
+
+
+class BigCycleParams(_M):
+    """Causal time-decay per-setup expectancy gate (v006)."""
+    enabled: bool = False
+    lookback_days: float = 30.0
+    min_samples: int = 30
+    min_expectancy_r: float = 0.0
+    htf_enabled: bool = False
+    htf_slope_min: float = 0.0095
+    htf_range_max: float | None = None
+    htf_setups: list[str] = Field(default_factory=lambda: ["range_fade"])
+    # Symmetric mode: gate on |slope| >= htf_slope_min instead of slope >= htf_slope_min.
+    htf_symmetric: bool = False
+    # Block shorts while the weekly slope is negative (fade-short in a down week loses).
+    htf_block_short_in_down: bool = False
+    # Daily trend strength: require |close - EMA(span)| / EMA >= this fraction.
+    daily_strength_min: float | None = None
+    daily_ema_span: int = 20
+    # Per-side slope thresholds (v032). When set, override htf_slope_min for that side:
+    # longs need the stronger trend, shorts the weaker one. Backtest 2021-2026 @4000U:
+    # long 0.02 / short 0.0095 -> exp +0.192R, +195.8%, DD 9.8% (vs symmetric +204.0%/11.2%).
+    htf_slope_min_long: float | None = None
+    htf_slope_min_short: float | None = None
+    # Downtrend module (v033): while the weekly slope is negative, trade only longs
+    # and widen their stop to dw_stop_atr. Backtest 2021-2026: exp +0.098R on 202
+    # trades, but 2024/2025 have zero samples, so it ships disabled.
+    downtrend_wide_long: bool = False
+    dw_stop_atr: float = 8.0
+    # Only arm the downtrend module when the weekly slope is at or below this value.
+    # Between dw_slope_max and the side threshold the module stands aside (no trade),
+    # which keeps the 0~0.0095 "death zone" out of both branches. None = arm at the
+    # side threshold (previous behaviour).
+    dw_slope_max: float | None = None
 
 
 class Params(_M):
@@ -183,6 +278,11 @@ class Params(_M):
     risk: RiskParams = Field(default_factory=RiskParams)
     costs: CostParams = Field(default_factory=CostParams)
     llm: LlmParams = Field(default_factory=LlmParams)
+    big_cycle: BigCycleParams = Field(default_factory=BigCycleParams)
+    vol_state: VolStateParams = Field(default_factory=VolStateParams)
+    vr_state: VrStateParams = Field(default_factory=VrStateParams)
+    bos_state: BosStateParams = Field(default_factory=BosStateParams)
+    kelly_gate: KellyGateParams = Field(default_factory=KellyGateParams)
 
     def sha(self) -> str:
         """Hash of the fully-resolved parameters (defaults included), minus labels."""

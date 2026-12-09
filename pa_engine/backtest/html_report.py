@@ -167,6 +167,18 @@ def trade_rows(m: pd.DataFrame, tz_hours: float) -> pd.DataFrame:
     # Sort by exit time so 平仓后净值 is sequential: row_i ≈ row_{i-1} + 盈亏$
     # (entry-time order breaks this when positions overlap).
     t = m.sort_values(["exit_ts", "signal_id"]).reset_index(drop=True)
+    # Numeric columns can come back as object dtype when the frame was concatenated
+    # across symbols/timeframes; coerce so .round() works.
+    for col in t.columns:
+        if col in ("signal_ts", "exit_ts", "entry_ts", "trade_id", "signal_id", "setup", "side",
+                   "exit_reason", "regime", "zone_id"):
+            continue
+        t[col] = pd.to_numeric(t[col], errors="ignore") if t[col].dtype != object else t[col]
+    for col in ("entry", "init_sl", "tp1", "tp_remote", "lots", "partial_lots", "risk_money",
+                "risk_pct_actual", "notional", "margin", "pnl", "equity_after", "r", "mae_r",
+                "mfe_r", "bars_held", "tp1_frac", "tp1_exit", "runner_exit", "equity_before"):
+        if col in t.columns:
+            t[col] = pd.to_numeric(t[col], errors="coerce")
     return pd.DataFrame({
         "#": np.arange(1, len(t) + 1),
         "信号时间": [fmt_ts(x, tz_hours) for x in t["signal_ts"]],
@@ -236,6 +248,9 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
             ("平均风险金额", f"{_num(mt['avg_risk_money'])}（{_num(mt['avg_risk_pct'], 2)}%）", ""),
             ("能拆 TP1 的比例", f"{(mt['split_share'] or 0) * 100:.0f}%", ""),
             ("最大连亏", str(mt["max_consecutive_losses"]), ""),
+            ("单笔实际风险 p99 / 最高", f"{_num(mt.get('risk_pct_p99'), 2)}% / {_num(mt.get('risk_pct_max'), 2)}%",
+             "neg" if (mt.get("risk_pct_max") or 0) > 1.5 * cfg.risk_pct else ""),
+            ("最高同时在场初始风险（含已保本）", f"{_num(mt.get('max_open_risk_pct'), 2)}%", ""),
         ]),
         cards([
             ("账户杠杆", f"1:{mt['leverage']:.0f}", ""),
