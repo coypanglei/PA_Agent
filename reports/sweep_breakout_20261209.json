@@ -1,0 +1,102 @@
+{
+  "base": "v038",
+  "equity": 4000.0,
+  "periods": [
+    "train",
+    "validate"
+  ],
+  "rows": [
+    {
+      "variant": "breakout_retest_both_stop",
+      "train": {
+        "n": 39,
+        "exp": -0.1536,
+        "d_r_wk": -0.013,
+        "ci": [
+          -0.0315,
+          0.0
+        ],
+        "verdict": "inconclusive"
+      },
+      "validate": {
+        "n": 531,
+        "exp": 0.1381,
+        "d_r_wk": -0.0658,
+        "ci": [
+          -0.1713,
+          0.0455
+        ],
+        "verdict": "inconclusive"
+      }
+    },
+    {
+      "variant": "breakout_retest_long_stop",
+      "train": {
+        "n": 39,
+        "exp": -0.1536,
+        "d_r_wk": -0.013,
+        "ci": [
+          -0.0315,
+          0.0
+        ],
+        "verdict": "inconclusive"
+      },
+      "validate": {
+        "n": 509,
+        "exp": 0.1375,
+        "d_r_wk": -0.0976,
+        "ci": [
+          -0.1645,
+          -0.0326
+        ],
+        "verdict": "worse"
+      }
+    },
+    {
+      "variant": "breakout_retest_long_market",
+      "train": {
+        "n": 40,
+        "exp": -0.1748,
+        "d_r_wk": -0.0194,
+        "ci": [
+          -0.0511,
+          0.0
+        ],
+        "verdict": "inconclusive"
+      },
+      "validate": {
+        "n": 513,
+        "exp": 0.1272,
+        "d_r_wk": -0.1429,
+        "ci": [
+          -0.2344,
+          -0.0603
+        ],
+        "verdict": "worse"
+      }
+    },
+    {
+      "variant": "breakout_retest_long_market_dw",
+      "train": {
+        "n": 40,
+        "exp": -0.1748,
+        "d_r_wk": -0.0194,
+        "ci": [
+          -0.0511,
+          0.0
+        ],
+        "verdict": "inconclusive"
+      },
+      "validate": {
+        "n": 510,
+        "exp": 0.1378,
+        "d_r_wk": -0.0952,
+        "ci": [
+          -0.161,
+          -0.0314
+        ],
+        "verdict": "worse"
+      }
+    }
+  ]
+}

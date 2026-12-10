@@ -1,0 +1,55 @@
+{
+  "version": "v020",
+  "parent": "v015",
+  "note": "v015 logic on M5 bars (weekly+vol+VR gates). M5 built from M1, 418k bars from 2021-01.",
+  "symbol": "XAUUSD",
+  "timeframe": "M5",
+  "setups": {
+    "min_stop_atr": 2,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "enabled": false,
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.2,
+    "post_trail_gap": 0.8
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "15:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vol_state": {
+    "enabled": true,
+    "min_vol_rank": 0.33,
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vr_state": {
+    "enabled": true,
+    "k": 8,
+    "window": 200,
+    "min_vr": 0.84
+  }
+}

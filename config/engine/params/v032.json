@@ -1,0 +1,66 @@
+{
+  "version": "v032",
+  "parent": "v031",
+  "note": "v031 + asymmetric weekly-slope gate: longs need slope >= 0.02, shorts >= 0.0095. Backtest 2021-2026 @4000U: exp +0.192R, +195.8%, DD 9.8% (vs v031 symmetric +204.0%/11.2%).",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "enabled": false,
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.5,
+    "post_trail_gap": 0.8,
+    "pre_be": "price",
+    "pre_be_trigger": 4,
+    "pre_be_lock_r": -0.3
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "15:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ],
+    "htf_slope_min_long": 0.02,
+    "htf_slope_min_short": 0.0095
+  },
+  "vol_state": {
+    "enabled": true,
+    "min_vol_rank": 0.25,
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vr_state": {
+    "enabled": true,
+    "k": 8,
+    "window": 200,
+    "min_vr": 0.84
+  },
+  "reentry": {
+    "enabled": true,
+    "offset_r": 0.1,
+    "max_count": 1,
+    "valid_bars": 2
+  }
+}

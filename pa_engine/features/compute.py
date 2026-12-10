@@ -67,6 +67,7 @@ class Features:
     prev_day_low: np.ndarray
     day_start: np.ndarray  # index of the first bar of the current broker day
     regime: np.ndarray  # int codes into REGIMES
+    vol_rank: np.ndarray  # ATR/close percentile vs trailing window (0..1)
     pivots: Pivots
 
     def regime_name(self, i: int) -> str:
@@ -250,6 +251,12 @@ def compute_features(
     is_range = ((np.nan_to_num(range_height_atr, nan=99) <= rp.range_height_atr) & (ema_crosses >= rp.range_min_crosses)) | (
         overlap >= rp.range_overlap
     )
+    atr_rel = pd.Series(atr / np.where(c > 0, c, np.nan))
+    vol_rank = np.nan_to_num(
+        atr_rel.rolling(fp.vol_rank_window, min_periods=max(60, fp.vol_rank_window // 4)).rank(pct=True).to_numpy(),
+        nan=0.5,
+    )
+
     regime = np.full(size, R_TRANSITION, np.int8)
     regime[is_range] = R_RANGE
     regime[trend_up] = R_TREND_UP
@@ -293,6 +300,7 @@ def compute_features(
         prev_day_low=pdl,
         day_start=day_start,
         regime=regime,
+        vol_rank=vol_rank,
         pivots=piv,
     )
 
@@ -312,4 +320,5 @@ def snapshot(f: Features, i: int) -> dict:
         "l_count": int(f.l_count[i]),
         "body_ratio": round(float(f.body_ratio[i]), 3),
         "close_pos": round(float(f.close_pos[i]), 3),
+        "vol_rank": round(float(f.vol_rank[i]), 3),
     }

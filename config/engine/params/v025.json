@@ -1,0 +1,58 @@
+{
+  "version": "v025",
+  "parent": "v015",
+  "note": "v015 + pre-TP1 protection at 50% progress -> breakeven. Payoff 1.06->2.04, ret +83%, dd 13.0%. High payoff, lower total.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "enabled": false,
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.2,
+    "post_trail_gap": 0.8,
+    "pre_be": "progress",
+    "pre_be_trigger": 0.5,
+    "pre_be_lock_r": 0
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "15:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vol_state": {
+    "enabled": true,
+    "min_vol_rank": 0.33,
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vr_state": {
+    "enabled": true,
+    "k": 8,
+    "window": 200,
+    "min_vr": 0.84
+  }
+}

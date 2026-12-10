@@ -1,0 +1,44 @@
+{
+  "version": "v013",
+  "parent": "v011a",
+  "note": "Pure volatility-contraction strategy: only squeeze_breakout (tight 4-bar box <=0.65 ATR, stop entry beyond edge, target 1.5x box). No fade/no direction. Tested on 2021+.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 0.5,
+    "min_stop_action": "widen",
+    "max_stop_atr": 3,
+    "squeeze_breakout": {
+      "enabled": true,
+      "box_bars": 4,
+      "box_max_atr": 0.65,
+      "target_box_mult": 1.5,
+      "sl_buffer_atr": 0.05
+    },
+    "trend_pullback": {
+      "enabled": false
+    },
+    "range_fade": {
+      "enabled": false
+    },
+    "failed_breakout": {
+      "enabled": false
+    },
+    "breakout_retest": {
+      "enabled": false
+    }
+  },
+  "exits": {
+    "tp1_frac": 1,
+    "post_trail_gap": 0.5
+  },
+  "session": {
+    "entry_start": "00:00",
+    "entry_end": "23:59"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": false,
+    "htf_setups": []
+  }
+}

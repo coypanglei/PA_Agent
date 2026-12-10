@@ -48,12 +48,18 @@ def resolve_token() -> str:
 
 def pushplus_send(token: str, title: str, content: str, timeout: float = 10.0) -> bool:
     body = json.dumps({"token": token, "title": title, "content": content, "template": "html"}).encode("utf-8")
-    req = urllib.request.Request(PUSH_URL, data=body, headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            res = json.loads(resp.read().decode("utf-8"))
-    except Exception as exc:  # noqa: BLE001 - network errors must never reach the trading loop
-        logger.warning("pushplus send failed: %s", exc)
+    # pushplus.plus intermittently resets TLS handshakes from this host
+    # (ssl UNEXPECTED_EOF). Fall back to plain HTTP, which the same endpoint serves.
+    res = None
+    for url in (PUSH_URL, PUSH_URL.replace("https://", "http://")):
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+            break
+        except Exception as exc:  # noqa: BLE001 - network errors must never reach the trading loop
+            logger.warning("pushplus send failed via %s: %s", url.split("://")[0], exc)
+    if res is None:
         return False
     if res.get("code") != 200:
         logger.warning("pushplus rejected: %s", res.get("msg"))

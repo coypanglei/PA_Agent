@@ -114,6 +114,20 @@ class Engine:
         sig.meta["risk_units"] = round(float(units), 4)
         return None
 
+    def _stop_cap_ok(self, sig: Signal, f: Features, i: int) -> bool:
+        """Enforce max_stop_atr on the stop that will actually be placed.
+
+        make_signal() checks the cap before filters run; a filter that widens the
+        stop must raise the cap for its own signal via meta["max_stop_atr"], or the
+        order is rejected here.
+        """
+        atr = float(f.atr[i])
+        if not atr > 0:
+            return False
+        cap = sig.meta.get("max_stop_atr")
+        cap = float(cap) if cap is not None else float(self.p.setups.max_stop_atr)
+        return abs(float(sig.entry) - float(sig.stop)) <= cap * atr + 1e-9
+
     def _admit(self, sig: Signal) -> bool:
         """Sizing reject + account guard for one candidate order; logs and returns False when blocked."""
         why = self._quote(sig)
@@ -162,7 +176,7 @@ class Engine:
         meta = dict(t.meta or {})
         n = int(meta.get("reentry_n", 0)) + 1
         root = meta.get("reentry_of") or t.signal_id
-        keep = {k: meta[k] for k in ("features", "regime") if k in meta}
+        keep = {k: meta[k] for k in ("features", "regime", "max_stop_atr", "dw_stop_atr") if k in meta}
         sig = Signal(
             id=stable_id("re", t.signal_id, n), setup=t.setup, side=side, entry_type="limit", entry=entry,
             stop=t.init_sl, tp1=entry + side * ex.tp1_r * risk, tp_remote=entry + side * ex.tp_remote_r * risk,
@@ -171,7 +185,7 @@ class Engine:
         )
         return sig, ""
 
-    def _place_reentries(self, bars: BarFrame, i: int, close_ts: int) -> list[Signal]:
+    def _place_reentries(self, bars: BarFrame, f: Features, i: int, close_ts: int) -> list[Signal]:
         queue, self._reentries = self._reentries, []
         placed: list[Signal] = []
         for t in queue:
@@ -182,6 +196,9 @@ class Engine:
             if any(p.signal.setup == sig.setup and p.side == sig.side and p.signal.zone_id == sig.zone_id
                    for p in self.broker.positions()):
                 self.log.add("reentry_skip", parent=t.signal_id, reason="same_zone_open")
+                continue
+            if not self._stop_cap_ok(sig, f, i):
+                self.log.add("veto", id=sig.id, setup=sig.setup, reason="stop_too_wide")
                 continue
             if not self._admit(sig):
                 continue
@@ -246,7 +263,7 @@ class Engine:
                     self.log.add("event_blackout", day=day, events=list(self.p.session.skip_events))
                 return []
 
-        placed = self._place_reentries(bars, i, close_ts) if self._reentries else []
+        placed = self._place_reentries(bars, f, i, close_ts) if self._reentries else []
         ctx = Ctx(bars=bars, f=f, p=self.p)
         seen: set[tuple] = set()
         for sig in scan(ctx, i):
@@ -259,6 +276,12 @@ class Engine:
             veto = next((r for r in (flt(sig, ctx, i) for flt in self.filters) if r), None)
             if veto:
                 self.log.add("veto", id=sig.id, setup=sig.setup, reason=veto)
+                continue
+            # Filters may widen the stop after make_signal() already validated it
+            # (downtrend_wide sets dw_stop_atr). Re-check the cap here so the limit
+            # is enforced on the stop that is actually placed, not the initial one.
+            if not self._stop_cap_ok(sig, f, i):
+                self.log.add("veto", id=sig.id, setup=sig.setup, reason="stop_too_wide")
                 continue
             for old in list(self.broker.pending()):
                 if old.setup == sig.setup and old.side == sig.side:

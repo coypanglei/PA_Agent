@@ -71,7 +71,7 @@ def save_money_report(res: BacktestResult, summary: dict, out_dir: Path, cfg: Mo
             price_ms, price_close = bars.ts[mask], bars.close[mask]
     (out_dir / "report.html").write_text(
         render_backtest(summary, m, metrics, month, cfg=cfg, tz_hours=p.session.tz_offset_hours, params_note=p.note,
-                        price_ms=price_ms, price_close=price_close, price_symbol=p.symbol),
+                        price_ms=price_ms, price_close=price_close, price_symbol=p.symbol, bars=bars),
         encoding="utf-8")
     (out_dir / "money.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     return metrics

@@ -8,6 +8,55 @@ from pa_engine.core.types import Position
 from pa_engine.features.compute import Features
 
 
+def tp_stages(ex: ExitParams) -> list[tuple[float, float]]:
+    """Partial-exit ladder as [(frac, r_multiple), ...]; the runner keeps the rest.
+
+    tp1 is always the first stage; tp2/tp3 are optional. Fractions are rescaled
+    when they would leave nothing for the runner.
+    """
+    out: list[tuple[float, float]] = []
+    if 0 < ex.tp1_frac < 1 and ex.tp1_r > 0:
+        out.append((float(ex.tp1_frac), float(ex.tp1_r)))
+    for frac, r in ((ex.tp2_frac, ex.tp2_r), (ex.tp3_frac, ex.tp3_r)):
+        if r > 0 and 0 < frac < 1:
+            out.append((float(frac), float(r)))
+    total = sum(f for f, _ in out)
+    if total >= 1:
+        scale = 0.999 / total
+        out = [(f * scale, r) for f, r in out]
+    return out
+
+
+def build_legs(entry: float, side: int, risk: float, tp_remote: float, ex: ExitParams) -> list:
+    """Legs for one position: staged partials first, then the runner to tp_remote."""
+    from pa_engine.core.types import Leg
+
+    stages = tp_stages(ex)
+    legs = [Leg(frac=f, tp=entry + side * r * risk) for f, r in stages]
+    rest = 1.0 - sum(f for f, _ in stages)
+    legs.append(Leg(frac=max(rest, 0.001), tp=tp_remote))
+    return legs
+
+
+def stages_done(pos: Position) -> int:
+    """How many ladder partials have filled (the runner is not counted)."""
+    return sum(1 for leg in pos.legs[:-1] if leg.closed)
+
+
+def _tier_gap(ex: ExitParams, pos: Position) -> float:
+    """Trail width for the runner based on how far the trade has run, in R.
+
+    Tiers are keyed on pos.best (most favourable price seen) so they fire when price
+    reaches trail_tier2_r / trail_tier3_r, independent of how many legs have filled.
+    """
+    risk = max(pos.init_risk, 1e-12)
+    run_r = pos.side * (pos.best - pos.fill_price) / risk
+    if ex.post_trail_gap_tp3 is not None and ex.trail_tier3_r > 0 and run_r >= ex.trail_tier3_r:
+        return float(ex.post_trail_gap_tp3)
+    if ex.post_trail_gap_tp2 is not None and ex.trail_tier2_r > 0 and run_r >= ex.trail_tier2_r:
+        return float(ex.post_trail_gap_tp2)
+    return float(ex.post_trail_gap)
+
 def breakeven_sl(pos: Position, ex: ExitParams) -> float | None:
     if not ex.be_after_tp1:
         return None
@@ -48,9 +97,10 @@ def ratchet_sl(pos: Position, ex: ExitParams) -> float | None:
     """
     unit = abs(pos.signal.tp1 - pos.fill_price)
     if pos.tp1_done:
-        if ex.post_trail_gap <= 0:
+        gap = _tier_gap(ex, pos)
+        if gap <= 0:
             return None
-        cand = pos.best - pos.side * ex.post_trail_gap * unit
+        cand = pos.best - pos.side * gap * unit
     elif not pos.protected:
         first = pre_be_sl(pos, ex)
         if first is None or ex.pre_trail_gap <= 0:

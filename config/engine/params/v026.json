@@ -1,0 +1,64 @@
+{
+  "version": "v026",
+  "parent": "v015",
+  "note": "v015 + pre_be at +4.0 price -> -0.2R lock, plus re-entry after washout. Full: ret +138.1% dd 12.8%, payoff 1.80, n=626.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "enabled": false,
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.2,
+    "post_trail_gap": 0.8,
+    "pre_be": "price",
+    "pre_be_trigger": 4,
+    "pre_be_lock_r": -0.2
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "15:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vol_state": {
+    "enabled": true,
+    "min_vol_rank": 0.33,
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vr_state": {
+    "enabled": true,
+    "k": 8,
+    "window": 200,
+    "min_vr": 0.84
+  },
+  "reentry": {
+    "enabled": true,
+    "offset_r": 0.2,
+    "max_count": 1,
+    "valid_bars": 2
+  }
+}

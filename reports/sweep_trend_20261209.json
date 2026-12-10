@@ -1,0 +1,102 @@
+{
+  "base": "v038",
+  "equity": 4000.0,
+  "periods": [
+    "train",
+    "validate"
+  ],
+  "rows": [
+    {
+      "variant": "trend_pullback_both_stop",
+      "train": {
+        "n": 39,
+        "exp": -0.0764,
+        "d_r_wk": 0.0062,
+        "ci": [
+          -0.0019,
+          0.0209
+        ],
+        "verdict": "inconclusive"
+      },
+      "validate": {
+        "n": 490,
+        "exp": 0.1658,
+        "d_r_wk": 0.0094,
+        "ci": [
+          -0.0197,
+          0.0431
+        ],
+        "verdict": "inconclusive"
+      }
+    },
+    {
+      "variant": "trend_pullback_long_stop",
+      "train": {
+        "n": 38,
+        "exp": -0.1068,
+        "d_r_wk": -0.0007,
+        "ci": [
+          -0.0028,
+          0.0007
+        ],
+        "verdict": "inconclusive"
+      },
+      "validate": {
+        "n": 489,
+        "exp": 0.1646,
+        "d_r_wk": 0.0024,
+        "ci": [
+          -0.0234,
+          0.0261
+        ],
+        "verdict": "inconclusive"
+      }
+    },
+    {
+      "variant": "trend_pullback_long_market",
+      "train": {
+        "n": 39,
+        "exp": -0.0816,
+        "d_r_wk": 0.0049,
+        "ci": [
+          -0.002,
+          0.0174
+        ],
+        "verdict": "inconclusive"
+      },
+      "validate": {
+        "n": 489,
+        "exp": 0.1646,
+        "d_r_wk": 0.0024,
+        "ci": [
+          -0.0234,
+          0.0261
+        ],
+        "verdict": "inconclusive"
+      }
+    },
+    {
+      "variant": "trend_pullback_long_market_dw",
+      "train": {
+        "n": 39,
+        "exp": -0.0816,
+        "d_r_wk": 0.0049,
+        "ci": [
+          -0.002,
+          0.0174
+        ],
+        "verdict": "inconclusive"
+      },
+      "validate": {
+        "n": 489,
+        "exp": 0.1646,
+        "d_r_wk": 0.0024,
+        "ci": [
+          -0.0234,
+          0.0261
+        ],
+        "verdict": "inconclusive"
+      }
+    }
+  ]
+}

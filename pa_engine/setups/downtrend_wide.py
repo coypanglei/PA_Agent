@@ -32,6 +32,7 @@ class DowntrendWideLongFilter:
         self.slope_min_long = c.htf_slope_min_long
         self.slope_min_short = c.htf_slope_min_short
         self.slope_max = c.dw_slope_max
+        self.slope_min = c.dw_slope_min
 
     def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
         if sig.setup not in self.setups:
@@ -55,6 +56,10 @@ class DowntrendWideLongFilter:
         # is skipped entirely rather than traded with a wide stop.
         if self.slope_max is not None and sl > float(self.slope_max):
             return "dw_shallow_downtrend"
+        # Too steep: a crash leg has no reliable bounce to fade, so stand aside
+        # instead of buying into it with a wide stop.
+        if self.slope_min is not None and sl < float(self.slope_min):
+            return "dw_too_deep_downtrend"
         if sig.side != 1:
             return "dw_long_only"
         atr = float(ctx.f.atr[i])
@@ -70,6 +75,9 @@ class DowntrendWideLongFilter:
         sig.tp1 = sig.entry + self.tp1_r * risk
         sig.tp_remote = sig.entry + self.tp_remote_r * risk
         sig.meta["dw_stop_atr"] = self.stop_atr
+        # Declare the wider cap so the engine's max_stop_atr re-check accepts it
+        # instead of silently rejecting (or, before the fix, ignoring) the widening.
+        sig.meta["max_stop_atr"] = self.stop_atr
         return None
 
 

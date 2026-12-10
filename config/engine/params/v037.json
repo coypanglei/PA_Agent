@@ -1,0 +1,80 @@
+{
+  "version": "v037",
+  "parent": "v036",
+  "note": "v036 + risk.max_risk_overshoot_ratio 2.0 (was 1.5). Cuts 4000U min-lot rejections 3.5% -> 1.6%; exp/totR unchanged.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "enabled": false,
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.5,
+    "post_trail_gap": 0.8,
+    "pre_be": "price",
+    "pre_be_trigger": 4,
+    "pre_be_lock_r": -0.3,
+    "post_trail_gap_tp2": 0.7,
+    "post_trail_gap_tp3": 0.5,
+    "trail_tier2_r": 2,
+    "trail_tier3_r": 3
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "15:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ],
+    "htf_slope_min_long": 0.02,
+    "htf_slope_min_short": 0.0095,
+    "downtrend_wide_long": true,
+    "dw_stop_atr": 6
+  },
+  "vol_state": {
+    "enabled": true,
+    "min_vol_rank": 0.25,
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vr_state": {
+    "enabled": true,
+    "k": 8,
+    "window": 200,
+    "min_vr": 0.84
+  },
+  "reentry": {
+    "enabled": true,
+    "offset_r": 0.1,
+    "max_count": 1,
+    "valid_bars": 2
+  },
+  "risk": {
+    "risk_pct": 1,
+    "max_total_risk_pct": 3,
+    "max_daily_loss_pct": 4,
+    "max_consecutive_losses": 4,
+    "max_risk_overshoot_ratio": 2,
+    "max_concurrent": 3
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "base": "v038",
+  "equity": 4000.0,
+  "periods": [
+    "train",
+    "validate"
+  ],
+  "rows": [
+    {
+      "variant": "rf_limit",
+      "train": {
+        "n": 40,
+        "exp": -0.1677,
+        "d_r_wk": -0.0176,
+        "ci": [
+          -0.056,
+          0.0107
+        ],
+        "verdict": "inconclusive"
+      },
+      "validate": {
+        "n": 523,
+        "exp": 0.1023,
+        "d_r_wk": -0.2546,
+        "ci": [
+          -0.4556,
+          -0.0628
+        ],
+        "verdict": "worse"
+      }
+    },
+    {
+      "variant": "rf_market",
+      "train": {
+        "n": 41,
+        "exp": -0.1781,
+        "d_r_wk": -0.0214,
+        "ci": [
+          -0.056,
+          0.002
+        ],
+        "verdict": "inconclusive"
+      },
+      "validate": {
+        "n": 521,
+        "exp": 0.1497,
+        "d_r_wk": -0.0215,
+        "ci": [
+          -0.2009,
+          0.1304
+        ],
+        "verdict": "inconclusive"
+      }
+    }
+  ]
+}

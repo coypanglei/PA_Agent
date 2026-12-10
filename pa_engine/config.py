@@ -260,6 +260,11 @@ class BigCycleParams(_M):
     # which keeps the 0~0.0095 "death zone" out of both branches. None = arm at the
     # side threshold (previous behaviour).
     dw_slope_max: float | None = None
+    # Refuse to arm the downtrend module when the weekly slope is *deeper* than this
+    # (a crash leg, not a drift). Backtest 2021-2026: slopes below -0.035 were 18
+    # trades at -0.23R each; blocking them lifts total R 158.3 -> 162.4 with no
+    # other change. None = no floor (previous behaviour).
+    dw_slope_min: float | None = None
 
 
 class Params(_M):

@@ -6,6 +6,7 @@
   "timeframe": "M15",
   "setups": {
     "min_stop_atr": 2,
+    "max_stop_atr": 3,
     "trend_pullback": {
       "enabled": false,
       "always_in": "not_against"

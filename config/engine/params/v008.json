@@ -1,0 +1,41 @@
+{
+  "version": "v008",
+  "parent": "v007",
+  "note": "v007 + HTF gate on failed_breakout + min_stop_atr 2.0. v007 fixed range_fade (+16R full) but failed_breakout bled -167R. Stop sweep: 1.2->2.5 ATR improves exp -0.061->-0.014R.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.2,
+    "post_trail_gap": 0.5
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "15:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_range_max": null,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  }
+}

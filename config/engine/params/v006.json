@@ -1,0 +1,37 @@
+{
+  "version": "v006",
+  "parent": "v004",
+  "note": "v004 + causal time-decay per-setup realised-R gate: mute a setup while its closed-trade mean R over the last 30 days <= 0 (min 30 samples). Old trades slide out so muted setups recover.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 1.2,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.2,
+    "post_trail_gap": 0.5
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "15:00"
+  },
+  "big_cycle": {
+    "enabled": true,
+    "lookback_days": 30,
+    "min_samples": 30,
+    "min_expectancy_r": 0
+  }
+}

@@ -1,16 +1,38 @@
 {
-  "created": "2026-12-04T07:01:50+00:00",
+  "created": "2026-12-06T01:39:54.078Z",
+  "protocol": "LOCKED 2026-12-06: train=2021-01..2023-12, validate=2024-01..2025-12, holdout=2026-01..2026-11-25. Do not tune on validate/holdout.",
   "train": [
-    1709251200000,
-    1782864000000
+    1609459200000,
+    1704067200000
   ],
   "validate": [
-    1782864000000,
-    1793491200000
+    1704067200000,
+    1767225600000
   ],
   "holdout": [
-    1793491200000,
-    1796366700001
+    1767225600000,
+    1795564800000
   ],
-  "holdout_runs": []
+  "holdout_runs": [
+    {
+      "run_id": "20261206-094032_v011a_holdout",
+      "params_version": "v011a"
+    },
+    {
+      "run_id": "20261209-175916_v038_dwmin_null_holdout",
+      "params_version": "v038_dwmin_null"
+    },
+    {
+      "run_id": "20261209-175936_v038_dwmin_-0.035_holdout",
+      "params_version": "v038_dwmin_-0.035"
+    },
+    {
+      "run_id": "20261209-211548_v038_vr_on_holdout",
+      "params_version": "v038_vr_on"
+    },
+    {
+      "run_id": "20261209-211551_v038_vr_off_holdout",
+      "params_version": "v038_vr_off"
+    }
+  ]
 }

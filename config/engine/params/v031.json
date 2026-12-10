@@ -1,0 +1,64 @@
+{
+  "version": "v031",
+  "parent": "v030",
+  "note": "v030 with tp1_frac 0.5 (4000U account: 0.02-lot orders can only split at 50%, so make the nominal fraction match reality). Backtest 4000U: +207.4%, dd 11.2%, split fidelity 100%.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "enabled": false,
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.5,
+    "post_trail_gap": 0.8,
+    "pre_be": "price",
+    "pre_be_trigger": 4,
+    "pre_be_lock_r": -0.3
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "15:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vol_state": {
+    "enabled": true,
+    "min_vol_rank": 0.25,
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vr_state": {
+    "enabled": true,
+    "k": 8,
+    "window": 200,
+    "min_vr": 0.84
+  },
+  "reentry": {
+    "enabled": true,
+    "offset_r": 0.1,
+    "max_count": 1,
+    "valid_bars": 2
+  }
+}

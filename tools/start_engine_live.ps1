@@ -2,15 +2,18 @@
 # -Watchdog (scheduled task): honours logs/engine/STOPPED, restarts a hung process
 # (health.json older than -StaleSec) and pushes a P0 alert whenever it had to (re)start.
 # Also ensures MT5 terminal64 is running (starts it if closed) before launching the engine.
-param([string]$Params = "v001", [switch]$Dry, [switch]$Watchdog, [int]$StaleSec = 300)
+param([string]$Params = "v001", [string]$Tag = "", [switch]$Dry, [switch]$Watchdog, [int]$StaleSec = 300)
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
+if (-not $Tag) { $Tag = $Params }
 $logDir = Join-Path $Root "logs\engine"
+$instDir = Join-Path $logDir $Tag
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+New-Item -ItemType Directory -Force -Path $instDir | Out-Null
 $stopFlag = Join-Path $logDir "STOPPED"
-$health = Join-Path $logDir "health.json"
+$health = Join-Path $instDir "health.json"
 $Mt5ExeDefault = "C:\Program Files\TMGM MT5 Terminal\terminal64.exe"
 
 function Import-DotEnv([string]$Path) {
@@ -69,7 +72,7 @@ if ($Watchdog) {
 $mt5Note = Ensure-Mt5
 
 $running = Get-CimInstance Win32_Process -Filter "Name='python.exe'" |
-    Where-Object { $_.CommandLine -match "eng_live\.py" }
+    Where-Object { $_.CommandLine -match "eng_live\.py" -and $_.CommandLine -match ("--tag\s+" + [regex]::Escape($Tag)) }
 $reason = $null
 $tail = ""
 if ($running) {
@@ -93,16 +96,16 @@ if ($running) {
     }
 }
 if (-not $running -and $Watchdog -and -not $reason) {
-    $err = Join-Path $logDir "stderr.log"
+    $err = Join-Path $instDir "stderr.log"
     if (Test-Path $err) { $tail = (Get-Content $err -Tail 1 -ErrorAction SilentlyContinue) -join "" }
     $reason = "引擎进程不在，已自动重启"
 }
 
-$args = @("tools/eng_live.py", "--params", $Params)
+$args = @("tools/eng_live.py", "--params", $Params, "--tag", $Tag)
 if ($Dry) { $args += "--dry" }
 $p = Start-Process -FilePath "python" -ArgumentList $args -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
-    -RedirectStandardOutput (Join-Path $logDir "stdout.log") -RedirectStandardError (Join-Path $logDir "stderr.log")
-Write-Host "Started pa_engine PID $($p.Id) params=$Params dry=$Dry model=$($env:PA_ENGINE_LLM_MODEL)"
+    -RedirectStandardOutput (Join-Path $instDir "stdout.log") -RedirectStandardError (Join-Path $instDir "stderr.log")
+Write-Host "Started pa_engine PID $($p.Id) params=$Params tag=$Tag dry=$Dry model=$($env:PA_ENGINE_LLM_MODEL)"
 if ($mt5Note) { Write-Host $mt5Note }
 if ($reason -or $mt5Note) {
     $lines = @()

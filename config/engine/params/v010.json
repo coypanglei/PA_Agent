@@ -1,0 +1,41 @@
+{
+  "version": "v010",
+  "parent": "v008",
+  "note": "v008 with post_trail_gap 0.5->0.8 (payoff sweep: full expectancy 0.0054->0.0198R, total 11.5->42.2R; 2024 +36.6R, 2025 +35.9R). Stop 2.0 ATR + weekly gate unchanged. Keeps tp_remote_r 3.0.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.2,
+    "post_trail_gap": 0.8
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "15:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_range_max": null,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  }
+}

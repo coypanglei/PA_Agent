@@ -1,0 +1,44 @@
+{
+  "version": "v012b",
+  "parent": "v011a",
+  "note": "v011a with swing trail buffer 1.0 ATR (full +69.5R)",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "always_in": "not_against",
+      "enabled": false
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.2,
+    "post_trail_gap": 0.8,
+    "trail": "swing",
+    "trail_buffer_atr": 1
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "15:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_range_max": null,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  }
+}
