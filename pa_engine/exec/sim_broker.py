@@ -223,7 +223,11 @@ class SimBroker:
             pos.worst = adv
         if fresh:
             return
-        new_sl = ratchet_sl(pos, self.p.exits)
+        if int(getattr(self.p.exits, "trail_gap_atr_scale", 0) or 0) > 0:
+            from pa_engine.exec.rules import ratchet_sl_scaled
+            new_sl = ratchet_sl_scaled(pos, self.p.exits, self.f, i)
+        else:
+            new_sl = ratchet_sl(pos, self.p.exits)
         if new_sl is not None:
             pos.protected = pos.protected or not pos.tp1_done
             self.modify_sl(pos.id, new_sl)

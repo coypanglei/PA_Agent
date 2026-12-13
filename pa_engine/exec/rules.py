@@ -57,6 +57,32 @@ def _tier_gap(ex: ExitParams, pos: Position) -> float:
         return float(ex.post_trail_gap_tp2)
     return float(ex.post_trail_gap)
 
+
+def _atr_scale(f: Features, i: int, window: int, lo: float, hi: float) -> float:
+    """ATR / rolling-median(ATR), clipped. 1.0 when anything is missing."""
+    if window <= 0:
+        return 1.0
+    atr = np.asarray(f.atr, float)
+    if not np.isfinite(atr[i]) or atr[i] <= 0:
+        return 1.0
+    lo_i = max(0, i - window)
+    base = np.nanmedian(atr[lo_i:i]) if i > lo_i else np.nan
+    if not np.isfinite(base) or base <= 0:
+        return 1.0
+    return float(min(max(atr[i] / base, lo), hi))
+
+
+def tier_gap_scaled(ex: ExitParams, pos: Position, f: Features, i: int) -> float:
+    """Tier gap with the ATR scale applied (PA/ATR magnitude study)."""
+    gap = _tier_gap(ex, pos)
+    window = int(getattr(ex, "trail_gap_atr_scale", 0) or 0)
+    if window <= 0:
+        return gap
+    m = _atr_scale(f, i, window,
+                   float(getattr(ex, "trail_gap_scale_lo", 0.7)),
+                   float(getattr(ex, "trail_gap_scale_hi", 1.5)))
+    return gap * m
+
 def breakeven_sl(pos: Position, ex: ExitParams) -> float | None:
     if not ex.be_after_tp1:
         return None
@@ -181,3 +207,16 @@ def pre_be_struct_sl2(pos: Position, f: Features, i: int, close: float, ex: Exit
     if pos.side * (sl - pos.sl) <= 0:
         return None
     return sl
+
+def ratchet_sl_scaled(pos: Position, ex: ExitParams, f: Features, i: int) -> float | None:
+    """ratchet_sl with the ATR-scaled tier gap applied to the runner leg."""
+    unit = abs(pos.signal.tp1 - pos.fill_price)
+    if not pos.tp1_done:
+        return ratchet_sl(pos, ex)
+    gap = tier_gap_scaled(ex, pos, f, i)
+    if gap <= 0:
+        return None
+    cand = pos.best - pos.side * gap * unit
+    if pos.side * (cand - pos.sl) < ex.trail_min_step * unit - 1e-12:
+        return None
+    return cand

@@ -12,7 +12,7 @@ from typing import Callable, Protocol
 from pa_engine.config import Params
 from pa_engine.core.ids import stable_id
 from pa_engine.core.types import BarFrame, Position, Signal, Trade
-from pa_engine.exec.rules import breakeven_sl, pre_be_struct_sl2, struct_tighten_sl, trailing_sl
+from pa_engine.exec.rules import breakeven_sl, pre_be_struct_sl2, ratchet_sl_scaled, struct_tighten_sl, trailing_sl
 from pa_engine.features.compute import Features
 from pa_engine.risk.guard import DayBook, block_reason
 from pa_engine.setups.base import Ctx

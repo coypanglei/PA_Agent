@@ -146,6 +146,14 @@ class ExitParams(_M):
     trail: Literal["none", "swing", "atr"] = "swing"
     trail_atr_mult: float = 2.0
     trail_buffer_atr: float = 0.1
+    # Scale the runner trail gap by how unusual the current ATR is.
+    # Liquidity Hunters: ATR ranks the next 8h range with IC 0.66 (replicated here),
+    # and 30% of trades exit on the trail, so the trail width -- not the remote
+    # target -- is where anticipated magnitude should carry through.
+    # 0 disables; 200 = rolling-median window.
+    trail_gap_atr_scale: int = 0
+    trail_gap_scale_lo: float = 0.7
+    trail_gap_scale_hi: float = 1.5
     max_bars_in_trade: int = 0
     # PA p51 §8: once the trade runs struct_arm_r, move the stop outside the last
     # opposite swing (plus struct_buffer_atr * ATR). 0 disables the rule.
