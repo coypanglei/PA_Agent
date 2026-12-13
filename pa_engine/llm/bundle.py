@@ -57,6 +57,22 @@ def build_llm(params: Params, *, completion: Completion | None = None, model: st
     vrf = build_vr_filter(params)
     if vrf is not None:
         filters.append(vrf)
+    from pa_engine.setups.pa_tradability import build_pa_tradability
+    pag = build_pa_tradability(params)
+    if pag is not None:
+        filters.append(pag)
+    from pa_engine.setups.pa_range_gate import build_pa_range_gate
+    prg = build_pa_range_gate(params)
+    if prg is not None:
+        filters.append(prg)
+    from pa_engine.setups.pa_atr_floor import build_atr_floor
+    af = build_atr_floor(params)
+    if af is not None:
+        filters.append(af)
+    from pa_engine.setups.h1_align import build_h1_align
+    h1a = build_h1_align(params)
+    if h1a is not None:
+        filters.append(h1a)
     from pa_engine.setups.session_state import build_session_filter
     sessf = build_session_filter(params)
     if sessf is not None:
