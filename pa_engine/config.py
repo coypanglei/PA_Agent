@@ -237,6 +237,16 @@ class LlmParams(_M):
     use: list[str] = Field(default_factory=list)
 
 
+class AtrFloorParams(_M):
+    """Absolute ATR floor: skip setups when gold ranges too little to pay the spread.
+
+    The percentile gate (vol_state) is relative and cannot see a whole low-volatility era;
+    this one is absolute, so 2009-2020 (ATR ~1.8) is skipped while 2021-2026 (ATR ~6) trades.
+    """
+    enabled: bool = False
+    min_atr: float = 3.0
+
+
 class PaRangeGateParams(_M):
     """Range gate: block an overlapping-bar setup only when the range is dead.
 
@@ -350,6 +360,7 @@ class Params(_M):
     vol_state: VolStateParams = Field(default_factory=VolStateParams)
     pa_gate: PaGateParams = Field(default_factory=PaGateParams)
     pa_range_gate: PaRangeGateParams = Field(default_factory=PaRangeGateParams)
+    atr_floor: AtrFloorParams = Field(default_factory=AtrFloorParams)
     vr_state: VrStateParams = Field(default_factory=VrStateParams)
     bos_state: BosStateParams = Field(default_factory=BosStateParams)
     kelly_gate: KellyGateParams = Field(default_factory=KellyGateParams)
