@@ -1,11 +1,18 @@
-"""Absolute ATR floor: skip setups when gold's per-bar range is too small to pay for itself.
+"""ATR floors: skip setups when gold ranges too little to pay for themselves.
 
-Diagnosis on 2009-2026 (17.7y): the strategy needs ATR >= roughly 3 USD to work. In
-2009-2020 gold averaged ATR 1.84 and the book lost 31R over 12 years; 2021-2026 averaged
-ATR 6.03 and made 187R. The ATR percentile gate (vol_state) cannot see this because it is
-relative -- a low-volatility regime looks "normal" against its own recent history.
+Diagnosis on 2009-2026 (17.7y): the book lost 31R over 2009-2020 (ATR 1.84) and made
+187R over 2021-2026 (ATR 6.03). An ATR *percentile* gate (vol_state) cannot see this
+because it is relative to recent history; an absolute floor can.
 
-This gate is absolute: below `min_atr` the setup is skipped outright.
+Two forms are offered:
+
+  AtrFloorGate        absolute floor in price units (min_atr). Gold tuned to 3.0 USD.
+  AtrSpreadFloorGate  floor as a multiple of the traded spread. Gold 3.0 / 0.2 spread
+                      = 15x, and BTC 150 / ~10 = 15x, so the same k reproduces both and
+                      no per-symbol constant is needed.
+
+The spread form is the economically meaningful one: the edge needs the average bar
+range to clear round-trip cost several times over.
 """
 from __future__ import annotations
 
@@ -33,37 +40,44 @@ class AtrFloorGate:
         return None
 
 
-def build_atr_floor(p: Params):
-    c = getattr(p, "atr_floor", None)
-    if c is None or not getattr(c, "enabled", False):
-        return None
-    return AtrFloorGate(p, min_atr=c.min_atr)
+class AtrSpreadFloorGate:
+    """Skip every setup while ATR is below `mult` times the traded spread.
 
-
-class AtrFloorRatioGate:
-    """Portable ATR floor: skip while ATR is below a multiple of its trailing median.
-
-    Gold tuned to an absolute 3.0 USD and BTC to 150; both are ~0.6x their own median ATR,
-    so the ratio form reproduces the tuned floors without a per-symbol constant -- and it
-    keeps working after the price level has doubled, which the absolute form does not.
+    The spread used is the same one the cost model charges: the bar spread when present,
+    else costs.default_spread, plus costs.spread_add. So a broker with a wider spread
+    automatically gets a wider floor, and a symbol with a different quote scale needs no
+    hand-tuned constant.
     """
 
-    def __init__(self, p: Params, *, mult: float = 0.6, window: int = 480):
+    def __init__(self, p: Params, *, mult: float = 15.0):
         self.mult = float(mult)
-        self.window = int(window)
+        self.default_spread = float(p.costs.default_spread)
+        self.spread_add = float(p.costs.spread_add)
+
+    def spread_at(self, ctx: Ctx, i: int) -> float:
+        s = float(ctx.bars.spread[i])
+        base = s if s > 0 else self.default_spread
+        return base + self.spread_add
 
     def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
         if self.mult <= 0:
             return None
-        atr = np.asarray(ctx.f.atr, float)
-        if i >= len(atr) or not np.isfinite(atr[i]) or atr[i] <= 0:
+        sp = self.spread_at(ctx, i)
+        if not np.isfinite(sp) or sp <= 0:
             return None
-        lo = max(0, i - self.window)
-        if i - lo < 60:
+        atr = float(ctx.f.atr[i])
+        if not np.isfinite(atr) or atr <= 0:
             return None
-        base = np.nanmedian(atr[lo:i])
-        if not np.isfinite(base) or base <= 0:
-            return None
-        if float(atr[i]) < self.mult * float(base):
-            return "atr_below_floor"
+        if atr < self.mult * sp:
+            return "atr_below_spread_floor"
         return None
+
+
+def build_atr_floor(p: Params):
+    c = getattr(p, "atr_floor", None)
+    if c is None or not getattr(c, "enabled", False):
+        return None
+    mult = float(getattr(c, "spread_mult", 0.0) or 0.0)
+    if mult > 0:
+        return AtrSpreadFloorGate(p, mult=mult)
+    return AtrFloorGate(p, min_atr=float(c.min_atr))

@@ -245,6 +245,9 @@ class AtrFloorParams(_M):
     """
     enabled: bool = False
     min_atr: float = 3.0
+    # Floor as a multiple of the traded spread. Gold 3.0/0.2 = 15x and BTC 150/~10 = 15x,
+    # so one k covers both; takes precedence over min_atr when > 0.
+    spread_mult: float = 0.0
 
 
 class PaRangeGateParams(_M):
