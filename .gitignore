@@ -144,3 +144,5 @@ data/*.sqlite
 reports/backtest/
 
 data/engine_state.json
+data/engine_state_v*.json
+reports/reconcile/

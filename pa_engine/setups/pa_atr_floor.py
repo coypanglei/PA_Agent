@@ -1,0 +1,83 @@
+"""ATR floors: skip setups when gold ranges too little to pay for themselves.
+
+Diagnosis on 2009-2026 (17.7y): the book lost 31R over 2009-2020 (ATR 1.84) and made
+187R over 2021-2026 (ATR 6.03). An ATR *percentile* gate (vol_state) cannot see this
+because it is relative to recent history; an absolute floor can.
+
+Two forms are offered:
+
+  AtrFloorGate        absolute floor in price units (min_atr). Gold tuned to 3.0 USD.
+  AtrSpreadFloorGate  floor as a multiple of the traded spread. Gold 3.0 / 0.2 spread
+                      = 15x, and BTC 150 / ~10 = 15x, so the same k reproduces both and
+                      no per-symbol constant is needed.
+
+The spread form is the economically meaningful one: the edge needs the average bar
+range to clear round-trip cost several times over.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from pa_engine.config import Params
+from pa_engine.core.types import Signal
+from pa_engine.setups.base import Ctx
+
+
+class AtrFloorGate:
+    """Skip every setup while the signal-bar ATR is below an absolute floor."""
+
+    def __init__(self, p: Params, *, min_atr: float = 0.0):
+        self.min_atr = float(min_atr)
+
+    def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
+        if self.min_atr <= 0:
+            return None
+        atr = float(ctx.f.atr[i])
+        if not np.isfinite(atr) or atr <= 0:
+            return None
+        if atr < self.min_atr:
+            return "atr_below_floor"
+        return None
+
+
+class AtrSpreadFloorGate:
+    """Skip every setup while ATR is below `mult` times the traded spread.
+
+    The spread used is the same one the cost model charges: the bar spread when present,
+    else costs.default_spread, plus costs.spread_add. So a broker with a wider spread
+    automatically gets a wider floor, and a symbol with a different quote scale needs no
+    hand-tuned constant.
+    """
+
+    def __init__(self, p: Params, *, mult: float = 15.0):
+        self.mult = float(mult)
+        self.default_spread = float(p.costs.default_spread)
+        self.spread_add = float(p.costs.spread_add)
+
+    def spread_at(self, ctx: Ctx, i: int) -> float:
+        s = float(ctx.bars.spread[i])
+        base = s if s > 0 else self.default_spread
+        return base + self.spread_add
+
+    def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
+        if self.mult <= 0:
+            return None
+        sp = self.spread_at(ctx, i)
+        if not np.isfinite(sp) or sp <= 0:
+            return None
+        atr = float(ctx.f.atr[i])
+        if not np.isfinite(atr) or atr <= 0:
+            return None
+        if atr < self.mult * sp:
+            return "atr_below_spread_floor"
+        return None
+
+
+def build_atr_floor(p: Params):
+    c = getattr(p, "atr_floor", None)
+    if c is None or not getattr(c, "enabled", False):
+        return None
+    mult = float(getattr(c, "spread_mult", 0.0) or 0.0)
+    if mult > 0:
+        return AtrSpreadFloorGate(p, mult=mult)
+    return AtrFloorGate(p, min_atr=float(c.min_atr))
