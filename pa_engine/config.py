@@ -151,6 +151,12 @@ class ExitParams(_M):
     # and 30% of trades exit on the trail, so the trail width -- not the remote
     # target -- is where anticipated magnitude should carry through.
     # 0 disables; 200 = rolling-median window.
+    # Chandelier exit: stop N x ATR from the extreme since fill (0 disables).
+    chandelier_atr: float = 0.0
+    # MFE give-back exit: once the trade peaks past mfe_arm_r, leave when the close
+    # gives back mfe_giveback_frac of that peak (0 disables).
+    mfe_arm_r: float = 0.0
+    mfe_giveback_frac: float = 0.0
     trail_gap_atr_scale: int = 0
     trail_gap_scale_lo: float = 0.7
     trail_gap_scale_hi: float = 1.5
