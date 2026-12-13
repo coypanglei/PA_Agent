@@ -38,3 +38,32 @@ def build_atr_floor(p: Params):
     if c is None or not getattr(c, "enabled", False):
         return None
     return AtrFloorGate(p, min_atr=c.min_atr)
+
+
+class AtrFloorRatioGate:
+    """Portable ATR floor: skip while ATR is below a multiple of its trailing median.
+
+    Gold tuned to an absolute 3.0 USD and BTC to 150; both are ~0.6x their own median ATR,
+    so the ratio form reproduces the tuned floors without a per-symbol constant -- and it
+    keeps working after the price level has doubled, which the absolute form does not.
+    """
+
+    def __init__(self, p: Params, *, mult: float = 0.6, window: int = 480):
+        self.mult = float(mult)
+        self.window = int(window)
+
+    def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
+        if self.mult <= 0:
+            return None
+        atr = np.asarray(ctx.f.atr, float)
+        if i >= len(atr) or not np.isfinite(atr[i]) or atr[i] <= 0:
+            return None
+        lo = max(0, i - self.window)
+        if i - lo < 60:
+            return None
+        base = np.nanmedian(atr[lo:i])
+        if not np.isfinite(base) or base <= 0:
+            return None
+        if float(atr[i]) < self.mult * float(base):
+            return "atr_below_floor"
+        return None
