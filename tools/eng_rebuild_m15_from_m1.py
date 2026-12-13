@@ -38,7 +38,10 @@ def build_tf_from_m1(symbol: str, tf: str = "M15") -> pd.DataFrame:
         volume=("volume", "sum"),
         spread=("spread", "last"),
     ).dropna(subset=["open"])
-    agg["ts"] = (agg.index.view("int64") // 10**6).astype("int64")
+    # pandas >= 3 keeps datetime64[ms] (not ns), so view("int64") is already ms.
+    # Drop the zone first, then cast to ns, so the unit is explicit.
+    _naive = agg.index.tz_convert("UTC").tz_localize(None) if agg.index.tz is not None else agg.index
+    agg["ts"] = (_naive.astype("datetime64[ns]").astype("int64") // 10**6).astype("int64")
     agg = agg.reset_index(drop=True)[COLUMNS].sort_values("ts")
     old = load_df(symbol, tf) if bars_path(symbol, tf).exists() else m1.iloc[0:0]
     cut = int(agg["ts"].min())
