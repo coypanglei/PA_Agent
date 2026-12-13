@@ -105,14 +105,17 @@ function initEquity(){
     const series = [
       {name:'净值', type:'line', data:d, step:'end', showSymbol:false, lineStyle:{width:1.8, color:'#4fc3f7'}, itemStyle:{color:'#4fc3f7'}, yAxisIndex:0, areaStyle:{color:'rgba(79,195,247,.08)'}},
     ];
-    const yAxis = [ valAxis('净值', '#4fc3f7', (v)=>v>=1000? (v/1000).toFixed(1)+'k' : v.toFixed(0)) ];
+    if (DATA.hold && DATA.hold.length){
+      series.push({name:'黄金持有', type:'line', data:DATA.hold, showSymbol:false, lineStyle:{width:1.3, color:'#f39c12', type:'dashed', opacity:.9}, itemStyle:{color:'#f39c12'}, yAxisIndex:0});
+    }
+        const yAxis = [ valAxis('净值', '#4fc3f7', (v)=>v>=1000? (v/1000).toFixed(1)+'k' : v.toFixed(0)) ];
     if (DATA.price && DATA.price.length){
       series.push({name:DATA.symbol||'价格', type:'line', data:DATA.price, showSymbol:false, lineStyle:{width:1.1, color:'#f1c40f', opacity:.85}, itemStyle:{color:'#f1c40f'}, yAxisIndex:1});
       yAxis.push(Object.assign(valAxis('价格', '#f1c40f'), {position:'right', splitLine:{show:false}}));
     }
     c.setOption({
       backgroundColor:'transparent',
-      tooltip:Object.assign(tooltipDark(), {trigger:'axis', valueFormatter:(v,i)=> (i===0?'净值: ':'价格: ')+ (v==null?'-':v.toFixed(2))}),
+      tooltip:Object.assign(tooltipDark(), {trigger:'axis', formatter:(ps)=>{const arr=Array.isArray(ps)?ps:[ps]; return arr.map(p=>p.marker+' '+(p.seriesName||'')+': '+((p.value&&p.value[1]!=null)?Number(p.value[1]).toFixed(2):'-')).join('<br/>');}}),
       legend:{top:4, textStyle:{color:'#9aa0b8', fontSize:11}, data:series.map(s=>s.name)},
       grid:[{left:56, right:56, top:34, bottom:56}],
       xAxis:axisDark(DATA.tz),
@@ -426,6 +429,8 @@ window.addEventListener('load', ()=>{
   if(window.echarts){
     document.querySelectorAll('.svg-fallback').forEach(el=>el.style.display='none');
     initEquity(); initDrawdown(); initCumR(); initHeat(); initMonthBar(); initHist();
+  } else {
+    document.querySelectorAll('.echart').forEach(el=>el.style.display='none');
   }
   const fb=document.getElementById('funnelBox'); if(fb) fb.innerHTML=funnelHTML();
   renderGroup();
@@ -510,8 +515,8 @@ def line_chart(series: list[tuple[str, str, np.ndarray, np.ndarray]], *, width: 
         v = y0 + (y1 - y0) * k / 5
         parts.append(f'<line x1="{pad_l}" x2="{width - pad_r}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="#31335e"/>')
         parts.append(f'<text x="{pad_l - 6}" y="{Y(v) + 4:.1f}" text-anchor="end">{v:,.1f}</text>')
-    for k in range(7):
-        v = x0 + (x1 - x0) * k / 6
+    for k in range(5):
+        v = x0 + (x1 - x0) * k / 4
         label = fmt_ts(v, tz_hours)[:10]
         parts.append(f'<text x="{X(v):.1f}" y="{height - 10}" text-anchor="middle">{label}</text>')
     if zero_line and y0 < 0 < y1:
@@ -661,10 +666,18 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
     dd_pts = [[int(t), round(float(v), 2)] for t, v in zip(x.astype(float), dd)]
     cumr_pts = [[int(t), round(float(v), 3)] for t, v in zip(x.astype(float), cum_r)]
     price_pts = None
+    hold_pts = None
     if price_ms is not None and price_close is not None and len(price_ms) and len(price_close):
         px, py = _downsample(np.asarray(price_ms, float), np.asarray(price_close, float), 3600)
         price_pts = [[int(t), round(float(v), 3)] for t, v in zip(px, py)]
+        # Gold buy-and-hold, rescaled to the account's starting equity so the two curves
+        # are directly comparable: what the same money would have done just holding gold.
+        p0 = float(py[0]) if len(py) else 0.0
+        if p0 > 0:
+            hold_pts = [[int(t), round(cfg.start_equity * float(v) / p0, 2)] for t, v in zip(px, py)]
 
+    px_arr = np.asarray([p_[0] for p_ in hold_pts], float) if hold_pts else np.array([])
+    hold_arr = np.asarray([p_[1] for p_ in hold_pts], float) if hold_pts else np.array([])
     heat = []
     if len(month) and "month" in month.columns:
         for rec in month.itertuples(index=False):
@@ -800,11 +813,20 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
 
     data = {
         "tz": tz_hours, "symbol": price_symbol, "equity": eq_pts, "dd": dd_pts, "cumR": cumr_pts,
-        "price": price_pts, "heat": heat, "monthBar": month_bar,
+        "price": price_pts, "hold": hold_pts, "heat": heat, "monthBar": month_bar,
         "rHist": r_hist, "maeHist": mae_hist, "mfeHist": mfe_hist,
         "groups": groups, "trades": trows, "funnel": summary["funnel"], "kdays": kdays,
     }
     js = JS.replace("__DATA__", json.dumps(data, ensure_ascii=False))
+
+    # annualised CAGR over the actual report period (calendar-day based)
+    try:
+        import datetime as _dt
+        _d0 = _dt.date.fromisoformat(per["start"]); _d1 = _dt.date.fromisoformat(per["end"])
+        _yrs = max((_d1 - _d0).days / 365.25, 0.08)
+        _cagr = ((mt["end_equity"] / cfg.start_equity) ** (1.0 / _yrs) - 1.0) * 100
+    except Exception:
+        _cagr = float("nan")
 
     f = summary["funnel"]
     canc = f.get("cancelled", {}); blk = f.get("blocked", {}); veto = f.get("vetoed", {})
@@ -817,6 +839,7 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
         cards([
             ("净利润", _num(mt["net_profit"], signed=True), _cls(mt["net_profit"])),
             ("收益率", f"{mt['return_pct']:+.2f}%", _cls(mt["return_pct"])),
+            ("年化 CAGR", f"{_cagr:+.2f}%" if _cagr == _cagr else "-", _cls(_cagr)),
             ("期末净值", _num(mt["end_equity"]), ""),
             ("最大回撤", f"{mt['max_dd_money']:,.2f} ({mt['max_dd_pct']:.1f}%)", "neg" if mt["max_dd_money"] else ""),
             ("总收益 R", f"{o['total_r']:,.1f}", _cls(o["total_r"])),
@@ -854,7 +877,7 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
     body += [
         "<h2>净值曲线 / 价格 <span class='en'>equity &amp; price · 可拖动缩放</span></h2>",
         f"<div class='chart-box'><div id='eqChart' class='echart' style='height:430px'></div>"
-        f"<div class='svg-fallback'>{line_chart([('净值', '#4fc3f7', x, eq)], tz_hours=tz_hours, y_label='账户货币')}</div></div>",
+        f"<div class='svg-fallback'>{line_chart([('净值', '#4fc3f7', x, eq)] + ([('黄金持有', '#f39c12', px_arr, hold_arr)] if hold_pts else []), tz_hours=tz_hours, y_label='账户货币')}</div></div>",
         "<div class='chart-row'>",
         f"<div class='chart-box'><h3>回撤</h3><div id='ddChart' class='echart' style='height:250px'></div>"
         f"<div class='svg-fallback'>{line_chart([('回撤', '#e74c3c', x, dd)], height=160, tz_hours=tz_hours, area_below=True)}</div></div>",
@@ -875,9 +898,12 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
         body += [
             "<h2>收益分布 <span class='en'>R / MAE / MFE</span></h2>",
             "<div class='chart-row'>",
-            "<div class='chart-box'><h3>单笔 R 分布</h3><div id='rHist' class='echart' style='height:230px'></div></div>",
-            "<div class='chart-box'><h3>MAE 分布（最大不利浮亏）</h3><div id='maeHist' class='echart' style='height:230px'></div></div>",
-            "<div class='chart-box'><h3>MFE 分布（最大有利浮盈）</h3><div id='mfeHist' class='echart' style='height:230px'></div></div>",
+            "<div class='chart-box'><h3>单笔 R 分布</h3><div id='rHist' class='echart' style='height:230px'></div>"
+            f"<div class='svg-fallback'>{bar_chart([h[0] for h in r_hist], [h[1] for h in r_hist], height=230)}</div></div>",
+            "<div class='chart-box'><h3>MAE 分布（最大不利浮亏）</h3><div id='maeHist' class='echart' style='height:230px'></div>"
+            f"<div class='svg-fallback'>{bar_chart([h[0] for h in mae_hist], [h[1] for h in mae_hist], height=230)}</div></div>",
+            "<div class='chart-box'><h3>MFE 分布（最大有利浮盈）</h3><div id='mfeHist' class='echart' style='height:230px'></div>"
+            f"<div class='svg-fallback'>{bar_chart([h[0] for h in mfe_hist], [h[1] for h in mfe_hist], height=230)}</div></div>",
             "</div>",
         ]
 

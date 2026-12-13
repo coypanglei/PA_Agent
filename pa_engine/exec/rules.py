@@ -133,3 +133,51 @@ def trailing_sl(pos: Position, f: Features, i: int, close: float, ex: ExitParams
     if pos.side * (close - cand) <= 0:
         return None
     return cand
+
+
+def struct_tighten_sl(pos: Position, f: Features, i: int, ex: ExitParams) -> float | None:
+    """PA p51 section 8: after a strong move, park the stop outside the last opposite swing.
+
+    Once the trade has run struct_arm_r in R, move the stop to the most recent
+    opposite swing (last_sl for longs, last_sh for shorts) offset by
+    struct_buffer_atr ATR. Only tightens, only on the profitable side, pre-TP1 only.
+    """
+    arm = float(getattr(ex, "struct_arm_r", 0.0) or 0.0)
+    if arm <= 0 or pos.tp1_done:
+        return None
+    risk = max(pos.init_risk, 1e-12)
+    run_r = pos.side * (pos.best - pos.fill_price) / risk
+    if run_r < arm:
+        return None
+    level = f.last_sl[i] if pos.side == 1 else f.last_sh[i]
+    if not np.isfinite(level):
+        return None
+    atr = float(f.atr[i])
+    if not atr > 0:
+        return None
+    cand = float(level) - pos.side * float(getattr(ex, "struct_buffer_atr", 0.1)) * atr
+    if pos.side * (cand - pos.sl) <= 0:
+        return None
+    if pos.side * (cand - pos.fill_price) <= 0:
+        return None
+    return cand
+
+def pre_be_struct_sl2(pos: Position, f: Features, i: int, close: float, ex: ExitParams) -> float | None:
+    """Arm the pre-TP1 lock once the close clears the last opposite swing (PA p51 section 8)."""
+    if pos.tp1_done or pos.protected:
+        return None
+    if float(getattr(ex, "pre_be_struct", 0.0) or 0.0) <= 0:
+        return None
+    level = f.last_sh[i] if pos.side == 1 else f.last_sl[i]
+    if not np.isfinite(level):
+        return None
+    atr = float(f.atr[i])
+    if not atr > 0:
+        return None
+    buf = float(getattr(ex, "struct_buffer_atr", 0.1)) * atr
+    if pos.side * (close - (float(level) + pos.side * buf)) <= 0:
+        return None
+    sl = pos.fill_price + pos.side * float(ex.pre_be_lock_r) * pos.init_risk
+    if pos.side * (sl - pos.sl) <= 0:
+        return None
+    return sl

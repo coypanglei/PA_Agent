@@ -147,7 +147,18 @@ class ExitParams(_M):
     trail_atr_mult: float = 2.0
     trail_buffer_atr: float = 0.1
     max_bars_in_trade: int = 0
-
+    # PA p51 §8: once the trade runs struct_arm_r, move the stop outside the last
+    # opposite swing (plus struct_buffer_atr * ATR). 0 disables the rule.
+    # PA p51 section 8: arm the pre-TP1 lock when the close clears the last
+    # opposite swing (structural confirmation) instead of a fixed price distance.
+    # 0 disables it; 1 enables it.
+    # PA p13: how many counter-attempts the trade may absorb before leaving.
+    # Counted from the fill bar, so it is a per-trade event count, not a running state.
+    # 0 disables the rule.
+    second_attempt_max: int = 0
+    pre_be_struct: float = 0.0
+    struct_arm_r: float = 0.0
+    struct_buffer_atr: float = 0.1
 
 class ReentryParams(_M):
     """Re-place a washed-out trade as a limit order at a better price, same structural stop."""
@@ -170,6 +181,18 @@ class SessionParams(_M):
     min_session_mult: float | None = None
 
 
+class PaSizingParams(_M):
+    """PA-native sizing (course p03 #10, p35, p46).
+
+    A wide stop takes a smaller initial position; a signal bar closing at the
+    extreme with a real body takes more; a trade fighting the always-in side or
+    sitting in a dead range takes less.
+    """
+    enabled: bool = False
+    min_mult: float = 0.5
+    max_mult: float = 1.5
+
+
 class RiskParams(_M):
     risk_pct: float = 1.0
     max_total_risk_pct: float = 3.0
@@ -177,6 +200,7 @@ class RiskParams(_M):
     max_consecutive_losses: int = 4
     max_risk_overshoot_ratio: float = 1.5
     max_concurrent: int = 3
+    pa_sizing: PaSizingParams = Field(default_factory=PaSizingParams)
     # "r": every order counts as 1R in the daily/total caps, whatever its lots.
     # "money": an order counts its sized risk / (equity x risk_pct), so a min-lot
     # overshoot uses up more of the caps, and the backtest sizes and rejects at
@@ -197,6 +221,31 @@ class LlmParams(_M):
     prompt_version: str = "v2"
     # Fields from context JSON that actually filter trades, e.g. ["day_type"] or ["day_type","bias"].
     use: list[str] = Field(default_factory=list)
+
+
+class PaRangeGateParams(_M):
+    """Range gate: block an overlapping-bar setup only when the range is dead.
+
+    p13 #6 / p36 #8 stand aside when the bars all overlap, but p03 #12 shows a big
+    signal bar inside the range still gets faded -- so an ACTIVE overlapping range
+    stays tradable. This gate separates the two.
+    """
+    enabled: bool = False
+    max_overlap: float = 0.69
+    exempt_vol_rank: float = 0.7
+    min_range_atr: float = 0.0
+
+
+class PaGateParams(_M):
+    """PA-native tradability gate: structural words instead of ATR percentiles.
+
+    p13 #6 when every recent bar overlaps, closes get faded by the other side;
+    p36 #8 in a tight range wait for the breakout instead of scalping inside it.
+    """
+    enabled: bool = False
+    max_overlap: float = 1.0          # block when the rolling bar overlap exceeds this
+    min_range_atr: float = 0.0         # block when the rolling range height is below this
+    min_ema_spread_atr: float = 0.0    # block when price hugs the EMA this closely
 
 
 class VolStateParams(_M):
@@ -285,6 +334,8 @@ class Params(_M):
     llm: LlmParams = Field(default_factory=LlmParams)
     big_cycle: BigCycleParams = Field(default_factory=BigCycleParams)
     vol_state: VolStateParams = Field(default_factory=VolStateParams)
+    pa_gate: PaGateParams = Field(default_factory=PaGateParams)
+    pa_range_gate: PaRangeGateParams = Field(default_factory=PaRangeGateParams)
     vr_state: VrStateParams = Field(default_factory=VrStateParams)
     bos_state: BosStateParams = Field(default_factory=BosStateParams)
     kelly_gate: KellyGateParams = Field(default_factory=KellyGateParams)

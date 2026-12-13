@@ -12,7 +12,7 @@ from typing import Callable, Protocol
 from pa_engine.config import Params
 from pa_engine.core.ids import stable_id
 from pa_engine.core.types import BarFrame, Position, Signal, Trade
-from pa_engine.exec.rules import breakeven_sl, trailing_sl
+from pa_engine.exec.rules import breakeven_sl, pre_be_struct_sl2, struct_tighten_sl, trailing_sl
 from pa_engine.features.compute import Features
 from pa_engine.risk.guard import DayBook, block_reason
 from pa_engine.setups.base import Ctx
@@ -243,6 +243,13 @@ class Engine:
             new_sl = trailing_sl(pos, f, i, close, ex)
             if new_sl is not None:
                 self.broker.modify_sl(pos.id, new_sl)
+            new_sl = struct_tighten_sl(pos, f, i, ex)
+            if new_sl is not None:
+                self.broker.modify_sl(pos.id, new_sl)
+            new_sl = pre_be_struct_sl2(pos, f, i, close, ex)
+            if new_sl is not None:
+                self.broker.modify_sl(pos.id, new_sl)
+                pos.protected = True
 
         if not self._in_entry_window(close_ts) or (self._flat is not None and self._local_min(close_ts) >= self._flat):
             for t in self._reentries:

@@ -71,7 +71,24 @@ class SimBroker:
             return 1.0, None
         rp = self.p.risk
         base = self.equity if self.compound else self.start_equity
-        lots, partial, why = size_lots(self.spec, equity=base, risk_pct=rp.risk_pct, stop_distance=sig.risk,
+        # Risk multiplier: an explicit meta value wins; otherwise the PA sizing rule
+        # (course p03 #10 / p35 / p46) is applied when the params enable it.
+        mult = float(sig.meta.get('risk_mult', 0.0) or 0.0)
+        if mult <= 0.0:
+            cfg = getattr(self.p.risk, 'pa_sizing', None)
+            if cfg is not None and getattr(cfg, 'enabled', False):
+                from pa_engine.risk.pa_sizing import pa_risk_mult
+                feats = sig.meta.get('features') or {}
+                if isinstance(feats, dict) and feats:
+                    mult = pa_risk_mult(feats, sig.side,
+                                        min_mult=float(cfg.min_mult),
+                                        max_mult=float(cfg.max_mult))
+                else:
+                    mult = 1.0
+            else:
+                mult = 1.0
+        lots, partial, why = size_lots(self.spec, equity=base, risk_pct=rp.risk_pct * mult,
+                                       stop_distance=sig.risk,
                                        tp1_frac=self.p.exits.tp1_frac, max_overshoot=rp.max_risk_overshoot_ratio)
         if why:
             return 0.0, why
