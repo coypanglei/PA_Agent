@@ -1,0 +1,118 @@
+{
+  "version": "v055",
+  "parent": "v054",
+  "note": "v054 retuned for a STANDARD account (31 USD/lot gold spread = 0.31 price units) instead of the 0.20 the v045-v054 chain assumed. The ATR floor is a multiple of the traded spread, so raising the spread from 0.20 to 0.31 automatically raised the floor from 3.00 to 4.65 and, at spread_mult=15, the book collapsed from 157.0R to 89.6R. Re-pinning the floor at 9.7x keeps the absolute floor at ~3.00 USD, which is where the plateau was originally measured: 140.6R / DD 6.37R / 470 trades. Keep spread_mult in lockstep with costs.default_spread: 9.7 x 0.31 (standard), 11.1 x 0.27 (advanced), 14.3 x 0.21 (professional).",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "max_stop_atr": 3,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "enabled": false,
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.2,
+    "post_trail_gap": 0.95,
+    "pre_be": "price",
+    "pre_be_trigger": 4,
+    "pre_be_lock_r": -0.3,
+    "post_trail_gap_tp2": 0.7,
+    "post_trail_gap_tp3": 0.5,
+    "trail_tier2_r": 2,
+    "trail_tier3_r": 3,
+    "max_bars_in_trade": 40,
+    "struct_arm_r": 0.5,
+    "struct_buffer_atr": 0.2,
+    "trail_gap_atr_scale": 100,
+    "trail_gap_scale_lo": 0.7,
+    "trail_gap_scale_hi": 1.5,
+    "trail": "none"
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "16:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ],
+    "htf_slope_min_long": 0.02,
+    "htf_slope_min_short": 0.0095,
+    "downtrend_wide_long": true,
+    "dw_stop_atr": 6
+  },
+  "vol_state": {
+    "enabled": false,
+    "min_vol_rank": 0.25,
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vr_state": {
+    "enabled": true,
+    "k": 8,
+    "window": 200,
+    "min_vr": 0.86
+  },
+  "h1_align": {
+    "enabled": true,
+    "ma_span": 20,
+    "ma_type": "ema",
+    "mode": "with_trend",
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ],
+    "rsi_span": 14,
+    "max_abs_z": 0,
+    "exempt_regimes": []
+  },
+  "reentry": {
+    "enabled": true,
+    "offset_r": 0.1,
+    "max_count": 1,
+    "valid_bars": 2
+  },
+  "risk": {
+    "risk_pct": 1,
+    "max_total_risk_pct": 3,
+    "max_daily_loss_pct": 4,
+    "max_consecutive_losses": 4,
+    "max_risk_overshoot_ratio": 2,
+    "max_concurrent": 3,
+    "risk_basis": "money"
+  },
+  "pa_range_gate": {
+    "enabled": true,
+    "max_overlap": 0.69,
+    "exempt_vol_rank": 0.7,
+    "min_range_atr": 0
+  },
+  "atr_floor": {
+    "enabled": true,
+    "min_atr": 3,
+    "spread_mult": 9.7
+  },
+  "costs": {
+    "default_spread": 0.31,
+    "slippage_atr": 0.02,
+    "spread_add": 0
+  }
+}
