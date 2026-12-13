@@ -3,7 +3,11 @@
 set -e
 
 staged=$(git diff --cached --name-only --diff-filter=ACM)
-[ -z "$staged" ] && exit 0
+# NB: with "set -e" a bare "[ ... ] && exit 0" returns 1 when the test fails,
+# which killed every commit that actually had staged files. Use a real if.
+if [ -z "$staged" ]; then
+	exit 0
+fi
 
 for path in $staged; do
 	case "$path" in
