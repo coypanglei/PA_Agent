@@ -1,0 +1,119 @@
+{
+  "version": "v057",
+  "parent": "v056",
+  "note": "v056 with the ATR floor expressed as an absolute min_atr=3.0 instead of spread_mult=9.7. Rationale: a spread multiple makes the strategy's selectivity drift with whatever the broker charges -- v052-v054 lost 27-43% of their R when the standard-account spread turned out to be 0.31 instead of the assumed 0.20, because the 15x floor silently rose from 3.00 to 4.65. An absolute floor keeps the same trades at every spread, so a broker change only alters cost, never signal counts. Keep costs.default_spread at the account's real value for the money view.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "max_stop_atr": 3,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against"
+    },
+    "breakout_retest": {
+      "enabled": false,
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.2,
+    "post_trail_gap": 0.95,
+    "pre_be": "price",
+    "pre_be_trigger": 4,
+    "pre_be_lock_r": -0.325,
+    "post_trail_gap_tp2": 0.7,
+    "post_trail_gap_tp3": 0.5,
+    "trail_tier2_r": 2,
+    "trail_tier3_r": 3,
+    "max_bars_in_trade": 40,
+    "struct_arm_r": 0.5,
+    "struct_buffer_atr": 0.2,
+    "trail_gap_atr_scale": 100,
+    "trail_gap_scale_lo": 0.7,
+    "trail_gap_scale_hi": 1.5,
+    "trail": "none",
+    "pre_be_skip_stop_atr": 3
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "16:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ],
+    "htf_slope_min_long": 0.02,
+    "htf_slope_min_short": 0.0095,
+    "downtrend_wide_long": true,
+    "dw_stop_atr": 6
+  },
+  "vol_state": {
+    "enabled": false,
+    "min_vol_rank": 0.25,
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vr_state": {
+    "enabled": true,
+    "k": 8,
+    "window": 200,
+    "min_vr": 0.86
+  },
+  "h1_align": {
+    "enabled": true,
+    "ma_span": 20,
+    "ma_type": "ema",
+    "mode": "with_trend",
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ],
+    "rsi_span": 14,
+    "max_abs_z": 0,
+    "exempt_regimes": []
+  },
+  "reentry": {
+    "enabled": true,
+    "offset_r": 0.1,
+    "max_count": 1,
+    "valid_bars": 2
+  },
+  "risk": {
+    "risk_pct": 1,
+    "max_total_risk_pct": 3,
+    "max_daily_loss_pct": 4,
+    "max_consecutive_losses": 4,
+    "max_risk_overshoot_ratio": 2,
+    "max_concurrent": 3,
+    "risk_basis": "money"
+  },
+  "pa_range_gate": {
+    "enabled": true,
+    "max_overlap": 0.69,
+    "exempt_vol_rank": 0.7,
+    "min_range_atr": 0
+  },
+  "atr_floor": {
+    "enabled": true,
+    "min_atr": 3,
+    "spread_mult": 0
+  },
+  "costs": {
+    "default_spread": 0.31,
+    "slippage_atr": 0.02,
+    "spread_add": 0
+  }
+}
