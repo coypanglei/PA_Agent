@@ -112,6 +112,20 @@ def pre_be_distance(pos: Position, ex: ExitParams) -> float | None:
     return ex.pre_be_trigger
 
 
+def _pre_be_lock_level(pos: Position, ex: ExitParams) -> float | None:
+    """Where the pre-TP1 lock parks the stop, adverse to the fill.
+
+    pre_be_lock_atr > 0 wins: the lock sits that many ATR below the fill (above for
+    shorts), so its *price* width is constant across trades instead of its R width.
+    """
+    k = float(getattr(ex, "pre_be_lock_atr", 0.0) or 0.0)
+    if k > 0:
+        atr = float((pos.signal.meta.get("features") or {}).get("atr") or 0.0)
+        if atr > 0:
+            return pos.fill_price - pos.side * k * atr
+    return pos.fill_price + pos.side * ex.pre_be_lock_r * pos.init_risk
+
+
 def pre_be_sl(pos: Position, ex: ExitParams) -> float | None:
     """New stop once ``pos.best`` reached the pre-TP1 trigger; None when not armed or not tighter."""
     if pos.tp1_done or pos.protected:
@@ -119,7 +133,9 @@ def pre_be_sl(pos: Position, ex: ExitParams) -> float | None:
     dist = pre_be_distance(pos, ex)
     if dist is None or pos.side * (pos.best - pos.fill_price) < dist - 1e-12:
         return None
-    sl = pos.fill_price + pos.side * ex.pre_be_lock_r * pos.init_risk
+    sl = _pre_be_lock_level(pos, ex)
+    if sl is None:
+        return None
     return sl if pos.side * (sl - pos.sl) > 0 else None
 
 
@@ -210,7 +226,9 @@ def pre_be_struct_sl2(pos: Position, f: Features, i: int, close: float, ex: Exit
     buf = float(getattr(ex, "struct_buffer_atr", 0.1)) * atr
     if pos.side * (close - (float(level) + pos.side * buf)) <= 0:
         return None
-    sl = pos.fill_price + pos.side * float(ex.pre_be_lock_r) * pos.init_risk
+    sl = _pre_be_lock_level(pos, ex)
+    if sl is None:
+        return None
     if pos.side * (sl - pos.sl) <= 0:
         return None
     return sl

@@ -131,6 +131,11 @@ class ExitParams(_M):
     pre_be: Literal["off", "progress", "r", "atr", "price"] = "off"
     pre_be_trigger: float = 0.8
     pre_be_lock_r: float = 0.0
+    # ATR-adaptive pre-TP1 lock: when > 0 it takes precedence over pre_be_lock_r and
+    # puts the stop pre_be_lock_atr ATR *adverse* to the fill (a soft loss cap).
+    # The point is that a fixed R lock lands at a different price distance on every
+    # trade, so the same -0.3R is generous on a 6-ATR stop and brutal on a 2-ATR one.
+    pre_be_lock_atr: float = 0.0
     # Skip the pre-TP1 lock for positions whose initial stop is WIDER than this many
     # ATR (0 = off). The downtrend-wide module re-stops longs to 6 ATR precisely so a
     # bounce has room; cutting those at pre_be_lock_r would defeat the widening.
