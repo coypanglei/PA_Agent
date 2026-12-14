@@ -131,6 +131,10 @@ class ExitParams(_M):
     pre_be: Literal["off", "progress", "r", "atr", "price"] = "off"
     pre_be_trigger: float = 0.8
     pre_be_lock_r: float = 0.0
+    # Skip the pre-TP1 lock for positions whose initial stop is WIDER than this many
+    # ATR (0 = off). The downtrend-wide module re-stops longs to 6 ATR precisely so a
+    # bounce has room; cutting those at pre_be_lock_r would defeat the widening.
+    pre_be_skip_stop_atr: float = 0.0
     # Ratchet stops that follow ``best`` tick by tick, as fractions of the entry->TP1 distance (0 = off).
     # Before TP1 the ratchet runs only once pre_be has armed; after TP1 it runs on the runner.
     pre_trail_gap: float = 0.0

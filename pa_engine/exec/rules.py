@@ -94,6 +94,13 @@ def pre_be_distance(pos: Position, ex: ExitParams) -> float | None:
     """Favourable price distance from entry that arms pre-TP1 protection, or None when off."""
     if ex.pre_be == "off":
         return None
+    # A deliberately wide stop (downtrend-wide longs) must be allowed to breathe:
+    # locking it to pre_be_lock_r would reintroduce the tight stop it was widened from.
+    skip = float(getattr(ex, "pre_be_skip_stop_atr", 0.0) or 0.0)
+    if skip > 0:
+        atr = float((pos.signal.meta.get("features") or {}).get("atr") or 0.0)
+        if atr > 0 and pos.init_risk / atr > skip:
+            return None
     sig = pos.signal
     if ex.pre_be == "progress":
         return ex.pre_be_trigger * abs(sig.tp1 - pos.fill_price)
