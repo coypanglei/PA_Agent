@@ -52,6 +52,13 @@ class H1AlignGate:
         self.max_abs_z = float(c.max_abs_z)
         self.exempt = set(c.exempt_regimes)
         self._px = None
+        # When the weekly regime is a one-way bull, skip the alignment check
+        # (regime_switch.py): the 2024-2026 bull rewards trading every signal.
+        rs = getattr(p, "regime_switch", None)
+        self.regime = None
+        if rs is not None and getattr(rs, "enabled", False) and getattr(rs, "relax_h1_align", False):
+            from pa_engine.setups.regime_switch import RegimeSwitch
+            self.regime = RegimeSwitch(p)
 
     def _build(self, ctx: Ctx) -> None:
         b = ctx.bars
@@ -86,6 +93,8 @@ class H1AlignGate:
 
     def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
         if sig.setup not in self.setups:
+            return None
+        if self.regime is not None and self.regime.is_bull(ctx, i):
             return None
         if self._px is None:
             self._build(ctx)

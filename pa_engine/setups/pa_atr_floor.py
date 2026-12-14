@@ -26,10 +26,14 @@ from pa_engine.setups.base import Ctx
 class AtrFloorGate:
     """Skip every setup while the signal-bar ATR is below an absolute floor."""
 
-    def __init__(self, p: Params, *, min_atr: float = 0.0):
+    def __init__(self, p: Params, *, min_atr: float = 0.0, regime=None):
         self.min_atr = float(min_atr)
+        self.regime = regime
 
     def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
+        # In a one-way bull the floor is what costs the most (see regime_switch.py).
+        if self.regime is not None and self.regime.is_bull(ctx, i):
+            return None
         if self.min_atr <= 0:
             return None
         atr = float(ctx.f.atr[i])
@@ -49,8 +53,9 @@ class AtrSpreadFloorGate:
     hand-tuned constant.
     """
 
-    def __init__(self, p: Params, *, mult: float = 15.0):
+    def __init__(self, p: Params, *, mult: float = 15.0, regime=None):
         self.mult = float(mult)
+        self.regime = regime
         self.default_spread = float(p.costs.default_spread)
         self.spread_add = float(p.costs.spread_add)
 
@@ -60,6 +65,8 @@ class AtrSpreadFloorGate:
         return base + self.spread_add
 
     def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
+        if self.regime is not None and self.regime.is_bull(ctx, i):
+            return None
         if self.mult <= 0:
             return None
         sp = self.spread_at(ctx, i)
@@ -73,11 +80,16 @@ class AtrSpreadFloorGate:
         return None
 
 
-def build_atr_floor(p: Params):
+def build_atr_floor(p: Params, *, other=None):
     c = getattr(p, "atr_floor", None)
     if c is None or not getattr(c, "enabled", False):
         return None
+    rs = getattr(p, "regime_switch", None)
+    regime = None
+    if rs is not None and getattr(rs, "enabled", False) and getattr(rs, "relax_atr_floor", False):
+        from pa_engine.setups.regime_switch import RegimeSwitch
+        regime = (other or RegimeSwitch(p)) if other is not None else RegimeSwitch(p)
     mult = float(getattr(c, "spread_mult", 0.0) or 0.0)
     if mult > 0:
-        return AtrSpreadFloorGate(p, mult=mult)
-    return AtrFloorGate(p, min_atr=float(c.min_atr))
+        return AtrSpreadFloorGate(p, mult=mult, regime=regime)
+    return AtrFloorGate(p, min_atr=float(c.min_atr), regime=regime)

@@ -69,6 +69,10 @@ def build_llm(params: Params, *, completion: Completion | None = None, model: st
     af = build_atr_floor(params)
     if af is not None:
         filters.append(af)
+    from pa_engine.setups.regime_switch import build_regime_switch
+    rs = build_regime_switch(params)
+    if rs is not None:
+        filters.append(rs)
     from pa_engine.setups.h1_align import build_h1_align
     h1a = build_h1_align(params)
     if h1a is not None:

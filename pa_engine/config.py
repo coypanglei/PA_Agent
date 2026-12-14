@@ -375,6 +375,31 @@ class BigCycleParams(_M):
     dw_slope_min: float | None = None
 
 
+class RegimeSwitchParams(_M):
+    """Relax the selective gates while the market is in a strong one-way bull.
+
+    Diagnosis at the real 0.31 spread: 2024-2026 (a one-way gold bull) rewards
+    trading everything -- v049 makes +305% there but +1.3% over 17.7 years,
+    because its missing ATR floor loses 139.6R across 2009-2023. A single static
+    configuration therefore has to pick a side. This switch instead reads the
+    regime causally (weekly EMA slope of the completed week) and drops the two
+    gates that cost the most in a bull, while leaving the defensive book intact
+    everywhere else.
+    """
+    enabled: bool = False
+    # Arm the relaxed branch when the weekly EMA slope (fraction of price over 4
+    # weeks, the same measure downtrend_wide/WeeklyTrendFilter use) exceeds this.
+    bull_slope_min: float = 0.0
+    bull_slope_span: int = 20
+    # What to relax in the bull branch.
+    relax_atr_floor: bool = True
+    relax_h1_align: bool = True
+    relax_vr: bool = False
+    # When relaxing a gate, use this instead of switching it fully off.
+    bull_atr_floor: float = 0.0
+    bull_h1_mode: str = "either"
+
+
 class Params(_M):
     version: str
     parent: str | None = None
@@ -400,6 +425,7 @@ class Params(_M):
     h1_align: H1AlignParams = Field(default_factory=H1AlignParams)
     bos_state: BosStateParams = Field(default_factory=BosStateParams)
     kelly_gate: KellyGateParams = Field(default_factory=KellyGateParams)
+    regime_switch: RegimeSwitchParams = Field(default_factory=RegimeSwitchParams)
 
     def sha(self) -> str:
         """Hash of the fully-resolved parameters (defaults included), minus labels."""
