@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -16,6 +17,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pa_engine.backtest.api import DataSet, backtest, money_config  # noqa: E402
 from pa_engine.backtest.registry import run_dir  # noqa: E402
 from pa_engine.config import apply_cli_overrides, load_params  # noqa: E402
+
+
+def _fmt_ts(ms: int) -> str:
+    import time
+    return time.strftime("%Y-%m-%d %H:%M", time.gmtime(ms / 1000))
+
+
+def _parse_day(s: str) -> int | None:
+    try:
+        import datetime as _dt
+        return int(_dt.datetime.fromisoformat(s[:10]).replace(tzinfo=_dt.timezone.utc).timestamp() * 1000)
+    except Exception:
+        return None
+
+
+def _bars_fingerprint(ts) -> str:
+    """Short fingerprint of the bar timestamps actually used, so two machines can compare."""
+    import numpy as np
+    a = np.asarray(ts, dtype="<i8")
+    h = hashlib.sha256(a.tobytes()).hexdigest()[:12]
+    return f"{h}@{len(a)}"
 
 
 def main() -> int:
@@ -32,6 +54,14 @@ def main() -> int:
     if args.period == "holdout":
         print("WARNING: holdout run is recorded in config/engine/splits.json; only run it for a final candidate.")
     ds = DataSet.load(p.symbol, use_m1=not args.no_m1, timeframe=p.timeframe)
+    print(f"data {p.symbol} {p.timeframe}: {len(ds.bars.ts)} bars "
+          f"{_fmt_ts(int(ds.bars.ts[0]))} -> {_fmt_ts(int(ds.bars.ts[-1]))} "
+          f"sha256={_bars_fingerprint(ds.bars.ts)}")
+    if args.period not in ("train", "validate", "holdout", "all") and ".." in args.period:
+        lo_ms = _parse_day(args.period.split("..")[0])
+        if lo_ms is not None and int(ds.bars.ts[0]) > lo_ms + 120 * 86_400_000:
+            print(f"WARNING: bars start {_fmt_ts(int(ds.bars.ts[0]))}, after the requested "
+                  f"period start {args.period.split('..')[0]} -- the early history is missing from this store.")
     _, summary, run_id = backtest(ds, p, args.period,
                                   money=money_config(p, equity=args.equity, commission_per_lot=args.commission,
                                                      leverage=args.leverage))
