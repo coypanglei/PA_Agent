@@ -170,6 +170,11 @@ class ExitParams(_M):
     trail_gap_scale_lo: float = 0.7
     trail_gap_scale_hi: float = 1.5
     max_bars_in_trade: int = 0
+    # No-progress time exit: if after no_progress_bars the trade has never been
+    # no_progress_mfe_r in profit, leave (0 disables). Targets the 100+ trades that
+    # stop out inside 4 bars having made almost no favourable excursion.
+    no_progress_bars: int = 0
+    no_progress_mfe_r: float = 0.5
     # PA p51 §8: once the trade runs struct_arm_r, move the stop outside the last
     # opposite swing (plus struct_buffer_atr * ATR). 0 disables the rule.
     # PA p51 section 8: arm the pre-TP1 lock when the close clears the last
@@ -204,6 +209,19 @@ class SessionParams(_M):
     min_session_mult: float | None = None
 
 
+class AlwaysInSizingParams(_M):
+    """Risk multiplier from the always-in state (course: trade size follows conviction).
+
+    A trade with always_in == 0 is a two-sided / transitional market -- the edge is
+    strongest there (v060: 198 trades, exp +0.488R vs +0.294R when always_in already
+    agrees with the trade). So size the neutral case up, the with-trend case down.
+    """
+    enabled: bool = False
+    neutral_mult: float = 1.5
+    with_mult: float = 0.7
+    against_mult: float = 0.5
+
+
 class PaSizingParams(_M):
     """PA-native sizing (course p03 #10, p35, p46).
 
@@ -224,6 +242,7 @@ class RiskParams(_M):
     max_risk_overshoot_ratio: float = 1.5
     max_concurrent: int = 3
     pa_sizing: PaSizingParams = Field(default_factory=PaSizingParams)
+    always_in_sizing: AlwaysInSizingParams = Field(default_factory=AlwaysInSizingParams)
     # "r": every order counts as 1R in the daily/total caps, whatever its lots.
     # "money": an order counts its sized risk / (equity x risk_pct), so a min-lot
     # overshoot uses up more of the caps, and the backtest sizes and rejects at

@@ -75,6 +75,17 @@ class SimBroker:
         # (course p03 #10 / p35 / p46) is applied when the params enable it.
         mult = float(sig.meta.get('risk_mult', 0.0) or 0.0)
         if mult <= 0.0:
+            aicfg = getattr(self.p.risk, 'always_in_sizing', None)
+            if aicfg is not None and getattr(aicfg, 'enabled', False):
+                feats = sig.meta.get('features') or {}
+                ai = int(feats.get('always_in', 0) or 0)
+                if ai == 0:
+                    mult = float(aicfg.neutral_mult)
+                elif ai == sig.side:
+                    mult = float(aicfg.with_mult)
+                else:
+                    mult = float(aicfg.against_mult)
+        if mult <= 0.0:
             cfg = getattr(self.p.risk, 'pa_sizing', None)
             if cfg is not None and getattr(cfg, 'enabled', False):
                 from pa_engine.risk.pa_sizing import pa_risk_mult

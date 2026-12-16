@@ -241,6 +241,14 @@ class Engine:
             if ex.max_bars_in_trade and (close_ts - pos.fill_ts) // bars.tf_ms - 1 >= ex.max_bars_in_trade:
                 self.broker.close_position(pos.id, "time_stop")
                 continue
+            np_bars = int(getattr(ex, "no_progress_bars", 0) or 0)
+            if np_bars and not pos.tp1_done and (close_ts - pos.fill_ts) // bars.tf_ms - 1 >= np_bars:
+                risk0 = max(pos.init_risk, 1e-12)
+                mfe_r = pos.side * (pos.best - pos.fill_price) / risk0
+                if mfe_r < float(getattr(ex, "no_progress_mfe_r", 0.5)):
+                    self.log.add("no_progress", id=pos.id, mfe_r=round(mfe_r, 3))
+                    self.broker.close_position(pos.id, "no_progress")
+                    continue
             if mfe_giveback_hit(pos, close, ex):
                 self.log.add("mfe_giveback", id=pos.id, close=close)
                 self.broker.close_position(pos.id, "mfe_giveback")
