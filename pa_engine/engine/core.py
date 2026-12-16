@@ -182,7 +182,8 @@ class Engine:
             id=stable_id("re", t.signal_id, n), setup=t.setup, side=side, entry_type="limit", entry=entry,
             stop=t.init_sl, tp1=entry + side * ex.tp1_r * risk, tp_remote=entry + side * ex.tp_remote_r * risk,
             ts=close_ts, expires_ts=close_ts + rp.valid_bars * bars.tf_ms, zone_id=t.zone_id,
-            meta={**keep, "reentry_of": root, "reentry_parent": t.signal_id, "reentry_n": n},
+            meta={**keep, "reentry_of": root, "reentry_parent": t.signal_id, "reentry_n": n,
+                  **({"risk_mult": float(rp.risk_mult)} if float(rp.risk_mult) > 0 else {})},
         )
         return sig, ""
 

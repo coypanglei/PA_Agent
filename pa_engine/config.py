@@ -195,6 +195,10 @@ class ReentryParams(_M):
     offset_r: float = 0.2  # limit = previous fill improved by offset_r x its initial risk
     max_count: int = 1  # re-entries per original signal
     valid_bars: int = 2
+    # Risk multiplier for re-entry orders. 0 = unset (fall back to the always_in sizing
+    # rule); >0 overrides it. Re-entries bypass the signal filters by design, so this is
+    # the only lever on their size.
+    risk_mult: float = 0.0
 
 
 class SessionParams(_M):
