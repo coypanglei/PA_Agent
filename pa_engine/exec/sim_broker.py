@@ -71,33 +71,9 @@ class SimBroker:
             return 1.0, None
         rp = self.p.risk
         base = self.equity if self.compound else self.start_equity
-        # Risk multiplier: an explicit meta value wins; otherwise the PA sizing rule
-        # (course p03 #10 / p35 / p46) is applied when the params enable it.
-        mult = float(sig.meta.get('risk_mult', 0.0) or 0.0)
-        if mult <= 0.0:
-            aicfg = getattr(self.p.risk, 'always_in_sizing', None)
-            if aicfg is not None and getattr(aicfg, 'enabled', False):
-                feats = sig.meta.get('features') or {}
-                ai = int(feats.get('always_in', 0) or 0)
-                if ai == 0:
-                    mult = float(aicfg.neutral_mult)
-                elif ai == sig.side:
-                    mult = float(aicfg.with_mult)
-                else:
-                    mult = float(aicfg.against_mult)
-        if mult <= 0.0:
-            cfg = getattr(self.p.risk, 'pa_sizing', None)
-            if cfg is not None and getattr(cfg, 'enabled', False):
-                from pa_engine.risk.pa_sizing import pa_risk_mult
-                feats = sig.meta.get('features') or {}
-                if isinstance(feats, dict) and feats:
-                    mult = pa_risk_mult(feats, sig.side,
-                                        min_mult=float(cfg.min_mult),
-                                        max_mult=float(cfg.max_mult))
-                else:
-                    mult = 1.0
-            else:
-                mult = 1.0
+        # Shared with the live broker so backtest and live size the same order identically.
+        from pa_engine.risk.sizing import risk_multiplier
+        mult = risk_multiplier(self.p, sig)
         lots, partial, why = size_lots(self.spec, equity=base, risk_pct=rp.risk_pct * mult,
                                        stop_distance=sig.risk,
                                        tp1_frac=self.p.exits.tp1_frac, max_overshoot=rp.max_risk_overshoot_ratio)

@@ -22,7 +22,7 @@ from pa_engine.data.server_time import utc_ms_to_server_ms
 from pa_engine.data.store import SymbolSpec
 from pa_engine.engine.state_store import EngineState, LiveTrade
 from pa_engine.exec.rules import ratchet_sl
-from pa_engine.risk.sizing import size_lots
+from pa_engine.risk.sizing import risk_multiplier, size_lots
 
 if TYPE_CHECKING:
     from pa_engine.engine.core import Engine
@@ -212,7 +212,9 @@ class Mt5Broker:
         if equity <= 0:
             return 0.0, "no_account"
         rp = self.p.risk
-        lots, partial, why = size_lots(self.spec, equity=equity, risk_pct=rp.risk_pct, stop_distance=sig.risk,
+        mult = risk_multiplier(self.p, sig)
+        lots, partial, why = size_lots(self.spec, equity=equity, risk_pct=rp.risk_pct * mult,
+                                       stop_distance=sig.risk,
                                        tp1_frac=self.p.exits.tp1_frac, max_overshoot=rp.max_risk_overshoot_ratio)
         if why:
             return 0.0, why
@@ -229,7 +231,9 @@ class Mt5Broker:
         if sig.meta.get("lots"):
             lots, partial, why = float(sig.meta["lots"]), float(sig.meta.get("partial_lots") or 0.0), None
         else:
-            lots, partial, why = size_lots(self.spec, equity=float(acct.equity), risk_pct=self.p.risk.risk_pct,
+            mult = risk_multiplier(self.p, sig)
+            lots, partial, why = size_lots(self.spec, equity=float(acct.equity),
+                                           risk_pct=self.p.risk.risk_pct * mult,
                                            stop_distance=sig.risk, tp1_frac=self.p.exits.tp1_frac,
                                            max_overshoot=self.p.risk.max_risk_overshoot_ratio)
         if why:

@@ -10,6 +10,45 @@ def _floor_step(x: float, step: float) -> float:
     return math.floor(x / step + 1e-9) * step
 
 
+def risk_multiplier(p, sig) -> float:
+    """Risk multiplier for one order, shared by the backtest and live brokers.
+
+    Precedence: explicit sig.meta['risk_mult'] (e.g. re-entry) -> risk.always_in_sizing ->
+    risk.pa_sizing -> 1.0. A below-floor ATR admission then scales the result by its
+    floor_risk_mult. Keeping this in one place is what makes live and backtest identical.
+    """
+    meta = sig.meta or {}
+    mult = float(meta.get("risk_mult", 0.0) or 0.0)
+    if mult <= 0.0:
+        aicfg = getattr(p.risk, "always_in_sizing", None)
+        if aicfg is not None and getattr(aicfg, "enabled", False):
+            feats = meta.get("features") or {}
+            ai = int(feats.get("always_in", 0) or 0)
+            if ai == 0:
+                mult = float(aicfg.neutral_mult)
+            elif ai == sig.side:
+                mult = float(aicfg.with_mult)
+            else:
+                mult = float(aicfg.against_mult)
+    if mult <= 0.0:
+        cfg = getattr(p.risk, "pa_sizing", None)
+        if cfg is not None and getattr(cfg, "enabled", False):
+            from pa_engine.risk.pa_sizing import pa_risk_mult
+
+            feats = meta.get("features") or {}
+            if isinstance(feats, dict) and feats:
+                mult = pa_risk_mult(feats, sig.side, min_mult=float(cfg.min_mult),
+                                    max_mult=float(cfg.max_mult))
+            else:
+                mult = 1.0
+        else:
+            mult = 1.0
+    floor = float(meta.get("floor_risk_mult", 0.0) or 0.0)
+    if floor > 0.0:
+        mult *= floor
+    return mult if mult > 0 else 1.0
+
+
 def size_lots(
     spec: SymbolSpec,
     *,

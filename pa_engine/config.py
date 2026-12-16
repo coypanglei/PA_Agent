@@ -280,6 +280,17 @@ class AtrFloorParams(_M):
     # Floor as a multiple of the traded spread. Gold 3.0/0.2 = 15x and BTC 150/~10 = 15x,
     # so one k covers both; takes precedence over min_atr when > 0.
     spread_mult: float = 0.0
+    # Alternative admission path: in a low-ATR era, still trade when the current ATR is
+    # expanding relative to its own recent window (vol_rank >= this). 0 disables the path.
+    # ATR absolute says 'this era cannot pay the spread'; vol_rank says 'the range is
+    # expanding right now'. Either is enough to have room; neither is a forecast.
+    or_vol_rank: float = 0.0
+    # Trades admitted through the or_vol_rank path sit below the absolute floor. The
+    # floor is a statement about the *cost* the range can carry, so a below-floor trade
+    # is taken at a smaller risk: mult = clip(ATR / min_atr, below_risk_lo, 1.0).
+    # 0 disables. Same PA logic as 'a wide stop means a small position' (p03 #10),
+    # applied to the range rather than the stop.
+    below_risk_lo: float = 0.0
 
 
 class PaRangeGateParams(_M):

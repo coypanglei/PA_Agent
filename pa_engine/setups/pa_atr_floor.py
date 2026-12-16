@@ -26,9 +26,12 @@ from pa_engine.setups.base import Ctx
 class AtrFloorGate:
     """Skip every setup while the signal-bar ATR is below an absolute floor."""
 
-    def __init__(self, p: Params, *, min_atr: float = 0.0, regime=None):
+    def __init__(self, p: Params, *, min_atr: float = 0.0, regime=None, or_vol_rank: float = 0.0,
+                 below_risk_lo: float = 0.0):
         self.min_atr = float(min_atr)
         self.regime = regime
+        self.or_vol_rank = float(or_vol_rank or 0.0)
+        self.below_risk_lo = float(below_risk_lo or 0.0)
 
     def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
         # In a one-way bull the floor is what costs the most (see regime_switch.py).
@@ -40,6 +43,16 @@ class AtrFloorGate:
         if not np.isfinite(atr) or atr <= 0:
             return None
         if atr < self.min_atr:
+            # Alternative path: the absolute level is low, but the range is expanding
+            # relative to its own recent window. Expanding range is what pays the spread.
+            if self.or_vol_rank > 0:
+                rank = float(np.nan_to_num(ctx.f.vol_rank[i], nan=0.0))
+                if rank >= self.or_vol_rank:
+                    # Below the absolute floor: the range can still pay for itself right
+                    # now, but not as well as a full-size range. Take less risk.
+                    if self.below_risk_lo > 0:
+                        sig.meta["floor_risk_mult"] = float(np.clip(atr / self.min_atr, self.below_risk_lo, 1.0))
+                    return None
             return "atr_below_floor"
         return None
 
@@ -92,4 +105,6 @@ def build_atr_floor(p: Params, *, other=None):
     mult = float(getattr(c, "spread_mult", 0.0) or 0.0)
     if mult > 0:
         return AtrSpreadFloorGate(p, mult=mult, regime=regime)
-    return AtrFloorGate(p, min_atr=float(c.min_atr), regime=regime)
+    return AtrFloorGate(p, min_atr=float(c.min_atr), regime=regime,
+                        or_vol_rank=float(getattr(c, "or_vol_rank", 0.0) or 0.0),
+                        below_risk_lo=float(getattr(c, "below_risk_lo", 0.0) or 0.0))
