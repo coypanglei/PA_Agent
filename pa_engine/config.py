@@ -291,6 +291,16 @@ class AtrFloorParams(_M):
     # 0 disables. Same PA logic as 'a wide stop means a small position' (p03 #10),
     # applied to the range rather than the stop.
     below_risk_lo: float = 0.0
+    # Rotation requirement for the below-floor path. A low-ATR range only pays when
+    # price is actually rotating around the EMA (two-sided market): ema_crosses counts
+    # EMA crossings over range_lookback bars. Overlapping bars without crossings are a
+    # one-sided drift, where fading a trend is a skunk stop (p13/p36). 0 disables.
+    below_ema_crosses_min: int = 0
+    # Same idea from the other side: share of the last side_lookback bars closing above
+    # the EMA. A range spends time on both sides, so this should not be extreme.
+    # 0 disables; otherwise the path requires below_ema_above_min <= frac <= max.
+    below_above_ema_min: float = 0.0
+    below_above_ema_max: float = 1.0
 
 
 class PaRangeGateParams(_M):

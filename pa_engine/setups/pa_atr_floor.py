@@ -27,11 +27,15 @@ class AtrFloorGate:
     """Skip every setup while the signal-bar ATR is below an absolute floor."""
 
     def __init__(self, p: Params, *, min_atr: float = 0.0, regime=None, or_vol_rank: float = 0.0,
-                 below_risk_lo: float = 0.0):
+                 below_risk_lo: float = 0.0, below_ema_crosses_min: int = 0,
+                 below_above_ema_min: float = 0.0, below_above_ema_max: float = 1.0):
         self.min_atr = float(min_atr)
         self.regime = regime
         self.or_vol_rank = float(or_vol_rank or 0.0)
         self.below_risk_lo = float(below_risk_lo or 0.0)
+        self.below_ema_crosses_min = int(below_ema_crosses_min or 0)
+        self.below_above_ema_min = float(below_above_ema_min or 0.0)
+        self.below_above_ema_max = float(below_above_ema_max if below_above_ema_max is not None else 1.0)
 
     def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
         # In a one-way bull the floor is what costs the most (see regime_switch.py).
@@ -48,6 +52,13 @@ class AtrFloorGate:
             if self.or_vol_rank > 0:
                 rank = float(np.nan_to_num(ctx.f.vol_rank[i], nan=0.0))
                 if rank >= self.or_vol_rank:
+                    # Rotation: a low-ATR range is only fadeable when price is actually
+                    # two-sided. Overlapping bars that drift one way are a skunk stop.
+                    if self.below_ema_crosses_min > 0 and int(ctx.f.ema_crosses[i]) < self.below_ema_crosses_min:
+                        return "below_floor_no_rotation"
+                    frac = float(np.nan_to_num(ctx.f.above_ema_frac[i], nan=0.5))
+                    if frac < self.below_above_ema_min or frac > self.below_above_ema_max:
+                        return "below_floor_side_skew"
                     # Below the absolute floor: the range can still pay for itself right
                     # now, but not as well as a full-size range. Take less risk.
                     if self.below_risk_lo > 0:
@@ -107,4 +118,7 @@ def build_atr_floor(p: Params, *, other=None):
         return AtrSpreadFloorGate(p, mult=mult, regime=regime)
     return AtrFloorGate(p, min_atr=float(c.min_atr), regime=regime,
                         or_vol_rank=float(getattr(c, "or_vol_rank", 0.0) or 0.0),
-                        below_risk_lo=float(getattr(c, "below_risk_lo", 0.0) or 0.0))
+                        below_risk_lo=float(getattr(c, "below_risk_lo", 0.0) or 0.0),
+                        below_ema_crosses_min=int(getattr(c, "below_ema_crosses_min", 0) or 0),
+                        below_above_ema_min=float(getattr(c, "below_above_ema_min", 0.0) or 0.0),
+                        below_above_ema_max=float(getattr(c, "below_above_ema_max", 1.0)))
