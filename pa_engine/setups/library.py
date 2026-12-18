@@ -207,8 +207,16 @@ SETUPS: dict[str, Callable[[Ctx, int], list[Signal]]] = {
 def scan(ctx: Ctx, i: int) -> list[Signal]:
     regime = ctx.f.regime_name(i)
     ai = int(ctx.f.always_in[i])
+    sw = getattr(ctx.p, "atr_setup_switch", None)
+    allow: set[str] | None = None
+    if sw is not None and sw.enabled:
+        atr = float(ctx.f.atr[i])
+        allowed = sw.low_vol_setups if atr < float(sw.atr_below) else sw.high_vol_setups
+        allow = set(allowed) if allowed else None
     out: list[Signal] = []
     for name, fn in SETUPS.items():
+        if allow is not None and name not in allow:
+            continue
         sp = getattr(ctx.p.setups, name)
         if not sp.enabled or (sp.regimes and regime not in sp.regimes):
             continue

@@ -22,3 +22,8 @@ jobs:
 
       - name: Verify install
         run: python -c "import pa_agent; print('OK')"
+
+      # Engine tests use synthetic data and fake brokers, with no live MT5 connection.
+      # Keep this scope explicit until GUI tests isolate their configuration writes.
+      - name: Run offline engine tests
+        run: python -m pytest tests/engine

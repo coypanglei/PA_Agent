@@ -5,6 +5,7 @@ import json
 import math
 import pytest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch, MagicMock
 
 from pa_agent.ai.prompt_assembler import PromptAssembler
@@ -77,10 +78,52 @@ def assembler(tmp_path: Path) -> PromptAssembler:
     return PromptAssembler(prompt_dir=tmp_path)
 
 
-def test_stage1_system_prompt_order(assembler: PromptAssembler):
+@pytest.fixture()
+def full_txt_assembler(assembler: PromptAssembler, tmp_path: Path) -> PromptAssembler:
+    """Reuse the fake files created by assembler with compact cards disabled."""
+    return PromptAssembler(
+        prompt_dir=tmp_path,
+        prompt_settings=SimpleNamespace(
+            stage1_use_diagnosis_card=False,
+            use_binary_decision_card=False,
+            stage2_use_formula_card=False,
+        ),
+    )
+
+
+def test_default_compact_cards(assembler: PromptAssembler, tmp_path: Path):
+    from pa_agent.ai.decision_tree import render_binary_decision_branch_table
+    from pa_agent.ai.pa_indicators import (
+        compute_pa_formula_snapshot,
+        render_bar_signal_card,
+        render_pa_formula_card,
+        render_stage1_diagnosis_card,
+    )
+
+    frame = _make_frame()
+    first = assembler.build_stage1(frame)
+    second = assembler.build_stage2(
+        frame,
+        {"cycle_position": "normal_channel", "direction": "bullish"},
+        ["上涨通道交易策略.txt"],
+        [],
+    )
+    branch = render_binary_decision_branch_table(tmp_path / "二元决策.txt")
+    for messages in (first, second):
+        assert branch and branch in messages[0]["content"]
+        assert "[CONTENT OF 二元决策.txt]" not in messages[0]["content"]
+    assert render_stage1_diagnosis_card() in first[1]["content"]
+    assert render_bar_signal_card() in first[1]["content"]
+    assert "[CONTENT OF 市场诊断框架.txt]" not in first[1]["content"]
+    assert "[CONTENT OF 文件16-K线信号识别.txt]" not in first[1]["content"]
+    assert render_pa_formula_card(compute_pa_formula_snapshot(frame)) in second[1]["content"]
+    assert "[CONTENT OF 上涨通道交易策略.txt]" not in second[1]["content"]
+
+
+def test_stage1_system_prompt_order(full_txt_assembler: PromptAssembler):
     """Stage 1 system: shared persona + full binary tree; user: framework + signals."""
     frame = _make_frame()
-    messages = assembler.build_stage1(frame)
+    messages = full_txt_assembler.build_stage1(frame)
     system = messages[0]["content"]
     user = messages[1]["content"]
     pos_persona = system.find("提示词大纲_人设与思维方式")
@@ -132,12 +175,12 @@ def test_stage2_user_prompt_includes_gate_trace(assembler: PromptAssembler):
     assert "## 阶段一闸门路径" not in user
 
 
-def test_stage2_system_prompt_order(assembler: PromptAssembler):
+def test_stage2_system_prompt_order(full_txt_assembler: PromptAssembler):
     """Stage 2 system reuses stage-1 system (persona + binary); user: strategy → risk."""
     frame = _make_frame()
     stage1_json = {"cycle_position": "normal_channel", "direction": "bullish"}
     strategy_files = ["上涨通道分析识别.txt", "上涨通道交易策略.txt", "文件13-窄通道与宽通道策略.txt"]
-    messages = assembler.build_stage2(frame, stage1_json, strategy_files, [])
+    messages = full_txt_assembler.build_stage2(frame, stage1_json, strategy_files, [])
     system = messages[0]["content"]
     user = messages[1]["content"]
 
@@ -169,12 +212,12 @@ def test_stage2_user_prompt_contains_stage1_json(assembler: PromptAssembler):
 
 
 def test_stage2_user_prompt_uses_routed_strategy_only_by_default(
-    assembler: PromptAssembler,
+    full_txt_assembler: PromptAssembler,
 ):
     """Default Stage 2 loads router output + base files, not the full strategy pack."""
     frame = _make_frame()
     routed = ["上涨通道分析识别.txt", "上涨通道交易策略.txt"]
-    messages = assembler.build_stage2(
+    messages = full_txt_assembler.build_stage2(
         frame,
         {"cycle_position": "normal_channel", "direction": "bullish", "gate_result": "proceed"},
         routed,
@@ -303,13 +346,13 @@ def test_stage2_message_roles(assembler: PromptAssembler):
     assert messages[1]["role"] == "user"
 
 
-def test_stage2_continuation_is_standalone_not_stage1_chat(assembler: PromptAssembler):
+def test_stage2_continuation_is_standalone_not_stage1_chat(full_txt_assembler: PromptAssembler):
     """Stage 2 standalone mode must not prepend Stage 1 (OpenClaw Agent chat-mode retries)."""
     frame = _make_frame()
-    stage1_messages = assembler.build_stage1(frame)
+    stage1_messages = full_txt_assembler.build_stage1(frame)
     stage1_json = {"cycle_position": "spike", "direction": "bearish", "gate_result": "proceed"}
 
-    messages = assembler.build_stage2_continuation(
+    messages = full_txt_assembler.build_stage2_continuation(
         frame=frame,
         stage1_messages=stage1_messages,
         stage1_reply_content='{"cycle_position":"spike","direction":"bearish"}',

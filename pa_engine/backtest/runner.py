@@ -68,12 +68,16 @@ def trades_frame(trades) -> pd.DataFrame:
                 "runner_exit": legs[-1]["exit"] if legs else t.exit_price,
                 "sim_lots": meta.get("lots"),
                 "sim_partial_lots": meta.get("partial_lots"),
+                **{k: meta.get(k) for k in ("gross_r", "cost_r", "commission_per_lot",
+                    "overnight_per_lot", "overnight_days", "costs_per_lot", "costs_included")},
                 **{f"f_{k}": v for k, v in feats.items() if k != "regime"},
             }
         )
     cols = ["trade_id", "signal_id", "setup", "side", "signal_ts", "entry_ts", "exit_ts", "entry", "init_sl",
             "exit_price", "r", "mae_r", "mfe_r", "bars_held", "exit_reason", "regime", "zone_id",
-            "tp1", "tp_remote", "tp1_frac", "tp1_exit", "runner_exit", "sim_lots", "sim_partial_lots"]
+            "tp1", "tp_remote", "tp1_frac", "tp1_exit", "runner_exit", "sim_lots", "sim_partial_lots",
+            "gross_r", "cost_r", "commission_per_lot", "overnight_per_lot", "overnight_days",
+            "costs_per_lot", "costs_included"]
     return pd.DataFrame(rows) if rows else pd.DataFrame(columns=cols)
 
 
@@ -99,7 +103,17 @@ def run_backtest(
     t0 = time.perf_counter()
     f = features or compute_features(bars, params.features, params.regime)
     broker = SimBroker(params, bars, f, m1, spec=spec, equity=equity, compound=compound)
-    log = EventLog(keep=True)
+    kinds = Counter()
+    blocked, vetoed = Counter(), Counter()
+
+    def count_event(event: dict) -> None:
+        kinds[event["kind"]] += 1
+        if event["kind"] == "blocked":
+            blocked[event["reason"]] += 1
+        elif event["kind"] == "veto":
+            vetoed[event["reason"]] += 1
+
+    log = EventLog(keep=keep_events, sink=count_event)
     engine = Engine(params, broker, filters=filters, tp1_hook=tp1_hook, log=log)
     broker.engine = engine
     i0 = max(WARMUP_BARS, bars.index_at_or_after(start_ms))
@@ -111,14 +125,6 @@ def run_backtest(
         broker._i = i1 - 1
         for pos in list(broker.positions()):
             broker.close_position(pos.id, "end_of_data")
-    kinds = Counter()
-    blocked, vetoed = Counter(), Counter()
-    for e in log.events:
-        kinds[e["kind"]] += 1
-        if e["kind"] == "blocked":
-            blocked[e["reason"]] += 1
-        elif e["kind"] == "veto":
-            vetoed[e["reason"]] += 1
     return BacktestResult(
         params=params,
         trades=trades_frame(broker.trades),

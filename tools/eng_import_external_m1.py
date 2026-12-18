@@ -70,7 +70,10 @@ def _read_any(path: Path) -> pd.DataFrame:
         stamp = pd.to_datetime(c0, format="%Y%m%d %H%M%S", errors="coerce")
         px = raw[[1, 2, 3, 4]]
         px.columns = ["open", "high", "low", "close"]
-        t = stamp.dt.tz_localize(NY_TZ, ambiguous="NaT", nonexistent="NaT").dt.tz_convert("UTC")
+        if NY_TZ is not None:
+            t = stamp.dt.tz_localize(NY_TZ, ambiguous="NaT", nonexistent="NaT").dt.tz_convert("UTC")
+        else:
+            t = stamp.dt.tz_localize("UTC")
         keep = t.notna()
         epoch_ms = (t[keep].astype("datetime64[ns, UTC]").astype("int64") // 1_000_000).astype(np.int64)
         return pd.DataFrame({

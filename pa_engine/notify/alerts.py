@@ -34,6 +34,15 @@ def event_alert(e: dict, *, day_r: float | None = None) -> Message | None:
                  f"订单备注: {e.get('req_comment') or '-'}"]
         lines.append("持仓的止损/平仓没执行，请立刻检查 MT5" if protect else "信号可能只下成部分腿")
         return Message("P0", f"{'保护单' if protect else '下单'}失败", lines, key=f"fail:{op}:{e.get('req_comment')}")
+    if kind == "close_unresolved":
+        return Message("P0", "平仓结果待确认", [f"信号 {e.get('id')}，平仓订单 {e.get('order')}",
+                       "保留持仓记录与止损，等待成交对账"],
+                       key=f"close_unresolved:{e.get('id')}", cooldown_s=600)
+    if kind == "tp1_unresolved":
+        return Message("P0", "TP1 平仓结果待确认",
+                       [f"信号 {e.get('id')}", f"当前手数 {e.get('current_volume')}，目标余量 {e.get('target_volume')}",
+                        "保留原始止损，等待成交对账后再处理剩余量"],
+                       key=f"tp1_unresolved:{e.get('id')}", cooldown_s=600)
     if kind == "filled":
         lines = [f"{e.get('setup')} {_side(e)} 成交价 {e.get('price'):.2f}",
                  f"止损 {e.get('sl')}  TP1 {e.get('tp1')}  远端 {e.get('tp_remote')}",

@@ -3,8 +3,6 @@
 set -e
 
 staged=$(git diff --cached --name-only --diff-filter=ACM)
-# NB: with "set -e" a bare "[ ... ] && exit 0" returns 1 when the test fails,
-# which killed every commit that actually had staged files. Use a real if.
 if [ -z "$staged" ]; then
 	exit 0
 fi
@@ -30,11 +28,9 @@ for path in $staged; do
 	esac
 done
 
-if git diff --cached -U0 | grep '^+' | grep -v '^+++' | grep -E \
-	'api_key_encrypted["[:space:]]*:[[:space:]]*"[A-Za-z0-9+/=]{20,}"|"api_key"[[:space:]]*:[[:space:]]*"[^*]{8,}"|sk-[A-Za-z0-9]{12,}' \
-	>/dev/null 2>&1; then
-	echo "pre-commit: staged diff may contain API key material (api_key / api_key_encrypted / sk-...)"
-	echo "Unstage those changes; keep secrets in config/settings.json (gitignored) only."
+pattern='api_key_encrypted"[[:space:]]*:[[:space:]]*"[A-Za-z0-9+/=]{20,}|"api_key"[[:space:]]*:[[:space:]]*"[^*]{8,}|sk-[A-Za-z0-9]{12,}'
+if git diff --cached -U0 | grep '^+' | grep -v '^+++' | grep -E "$pattern" >/dev/null 2>&1; then
+	echo "pre-commit: staged diff may contain API key material"
 	exit 1
 fi
 

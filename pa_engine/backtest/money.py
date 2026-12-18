@@ -2,8 +2,10 @@
 
 Lots come from ``size_lots`` on the equity realised before each entry, so
 min-lot rounding, the 2x-min-lot bump for the TP1 partial and overshoot
-rejects behave as on the account. Each part is valued at its own exit:
-``partial`` lots at ``tp1_exit`` and the rest at ``runner_exit``.
+rejects behave as on the account. Legacy nominal-R inputs value ``partial``
+lots at ``tp1_exit`` and the rest at ``runner_exit``. Placement-sized inputs
+with positive ``sim_lots`` retain their actual-volume-weighted R across all
+exit stages.
 
 Leverage only sets the margin a position ties up (lots x contract x price /
 leverage); with risk-based sizing it does not change the profit per trade.
@@ -62,9 +64,13 @@ def simulate_money(trades: pd.DataFrame, spec: SymbolSpec, cfg: MoneyConfig) -> 
         base = equity if cfg.compound else cfg.start_equity
         stop_dist = abs(float(row.entry) - float(row.init_sl))
         sim_lots = getattr(row, "sim_lots", None)
-        if sim_lots is not None and pd.notna(sim_lots) and float(sim_lots) > 0:
+        sized_in_sim = sim_lots is not None and pd.notna(sim_lots) and float(sim_lots) > 0
+        if sized_in_sim:
             # Sized at placement by the backtest (risk_basis="money"); rejects never reach here.
-            total, partial, why = float(sim_lots), float(row.sim_partial_lots or 0.0), None
+            sim_partial = getattr(row, "sim_partial_lots", None)
+            total = float(sim_lots)
+            partial = float(sim_partial) if sim_partial is not None and pd.notna(sim_partial) else 0.0
+            why = None
         else:
             total, partial, why = size_lots(spec, equity=base, risk_pct=cfg.risk_pct, stop_distance=stop_dist,
                                             tp1_frac=cfg.tp1_frac, max_overshoot=cfg.max_overshoot)
@@ -76,14 +82,30 @@ def simulate_money(trades: pd.DataFrame, spec: SymbolSpec, cfg: MoneyConfig) -> 
         if equity - used < margin:
             skip(f"no_free_margin need={margin:.0f} free={equity - used:.0f}")
             continue
-        side = int(row.side)
-        runner_exit = float(row.runner_exit) if pd.notna(row.runner_exit) else float(row.exit_price)
-        tp1_exit = float(row.tp1_exit) if pd.notna(row.tp1_exit) else runner_exit
-        # Value from the trade's own R: the trade already weights every leg (tp1/tp2/tp3/runner)
-        # by its real fraction, so this stays exact when the exit ladder has more than two stages.
-        # total still comes from size_lots, so min-lot rounding and overshoot rejects are unchanged.
-        pnl = float(row.r) * total * stop_dist * mpp
-        pnl -= total * cfg.commission_per_lot
+        if sized_in_sim:
+            # Placement-sized trades carry R weighted by their actual leg volumes,
+            # including TP2/TP3 legs that the two exit-price columns cannot represent.
+            pnl = float(row.r) * total * stop_dist * mpp
+        else:
+            # Legacy R uses nominal fractions. Re-sizing can round the TP1 volume
+            # or leave the whole position as a runner, so value the two real legs.
+            runner_px = getattr(row, "runner_exit", None)
+            runner_exit = float(runner_px) if pd.notna(runner_px) else float(row.exit_price)
+            tp1_px = getattr(row, "tp1_exit", None)
+            tp1_exit = float(tp1_px) if pd.notna(tp1_px) else runner_exit
+            entry, side = float(row.entry), int(row.side)
+            pnl = side * mpp * (partial * (tp1_exit - entry)
+                                + (total - partial) * (runner_exit - entry))
+        included = getattr(row, "costs_included", False)
+        included = included is not None and pd.notna(included) and bool(included)
+        if included:
+            if not sized_in_sim:
+                # Legacy price reconstruction above is gross; restore explicit
+                # per-lot costs exported by the execution simulator.
+                cost = getattr(row, "costs_per_lot", 0.0)
+                pnl -= total * (float(cost) if cost is not None and pd.notna(cost) else 0.0)
+        else:
+            pnl -= total * cfg.commission_per_lot
         used += margin
         notional_open += notional
         for c, v in (("lots", total), ("partial_lots", partial), ("risk_money", round(total * stop_dist * mpp, 2)),

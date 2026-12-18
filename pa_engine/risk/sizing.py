@@ -64,7 +64,11 @@ def size_lots(
     small to split, it is bumped to two minimum lots if that stays inside the
     overshoot cap; otherwise the partial is 0 and the whole order runs.
     """
-    if equity <= 0 or stop_distance <= 0:
+    values = (equity, risk_pct, stop_distance, tp1_frac, max_overshoot,
+              spec.money_per_price_per_lot, spec.volume_min, spec.volume_step, spec.volume_max)
+    if (not all(math.isfinite(x) for x in values) or equity <= 0 or risk_pct <= 0
+            or stop_distance <= 0 or spec.money_per_price_per_lot <= 0
+            or spec.volume_min <= 0 or spec.volume_step <= 0 or spec.volume_max < spec.volume_min):
         return 0.0, 0.0, "bad_inputs"
     per_lot = stop_distance * spec.money_per_price_per_lot
     cap_pct = risk_pct * max_overshoot if max_overshoot > 0 else float("inf")

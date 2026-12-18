@@ -1,0 +1,14 @@
+{
+  "XAUUSD_M15.parquet": {
+    "bytes": 13011781,
+    "gz_bytes": 9637700,
+    "sha256": "98da363519c07ba80bcaa5a1986cea86fb27bacf065a07a4d24adef26b1a7101",
+    "secs": 0.8
+  },
+  "XAUUSD_M1.parquet": {
+    "bytes": 150962389,
+    "gz_bytes": 104349201,
+    "sha256": "52285c782edb91bd3e9f7567b1d01b1ffbb4d2d1b23a910d55e15a0b72863919",
+    "secs": 14.1
+  }
+}

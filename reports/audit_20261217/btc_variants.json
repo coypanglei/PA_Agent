@@ -1,0 +1,57 @@
+[
+  {
+    "label": "v062_rules_same_params",
+    "symbol": "BTCUSD",
+    "n": 1335,
+    "win": 0.2816,
+    "exp": -0.0091,
+    "total_r": -12.088,
+    "dd_r": 72.481,
+    "placed": 1578,
+    "m1": 0.0507
+  },
+  {
+    "label": "atr_floor_10x_spread_1",
+    "symbol": "BTCUSD",
+    "n": 1330,
+    "win": 0.2842,
+    "exp": -0.007,
+    "total_r": -9.375,
+    "dd_r": 72.971,
+    "placed": 1565,
+    "m1": 0.0503
+  },
+  {
+    "label": "atr_floor_off",
+    "symbol": "BTCUSD",
+    "n": 1340,
+    "win": 0.2843,
+    "exp": -0.0077,
+    "total_r": -10.372,
+    "dd_r": 72.854,
+    "placed": 1578,
+    "m1": 0.0509
+  },
+  {
+    "label": "trend_setups_plus_reversal",
+    "symbol": "BTCUSD",
+    "n": 1626,
+    "win": 0.2768,
+    "exp": -0.0073,
+    "total_r": -11.898,
+    "dd_r": 88.374,
+    "placed": 1911,
+    "m1": 0.0577
+  },
+  {
+    "label": "loose_screen",
+    "symbol": "BTCUSD",
+    "n": 3967,
+    "win": 0.3015,
+    "exp": 0.016,
+    "total_r": 63.562,
+    "dd_r": 106.337,
+    "placed": 4695,
+    "m1": 0.1564
+  }
+]

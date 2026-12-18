@@ -63,6 +63,13 @@ if (-not $env:PA_ENGINE_LLM_MODEL) {
     $env:PA_ENGINE_LLM_MODEL = "aggregate/deepseek-v4-1-flash"
 }
 
+# XAUUSD weekend close (Fri 21:00 UTC .. Sun 23:00 UTC): do not (re)start live.
+$weekend = & python -c "from pa_engine.live.market_hours import is_weekend_closed; raise SystemExit(0 if is_weekend_closed() else 1)"
+if ($LASTEXITCODE -eq 0) {
+    if (-not $Watchdog) { Write-Host "weekend market closed; not starting tag=$Tag" }
+    exit 0
+}
+
 if ($Watchdog) {
     if (Test-Path $stopFlag) { exit 0 }
 } else {

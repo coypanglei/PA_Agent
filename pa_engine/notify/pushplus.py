@@ -48,10 +48,9 @@ def resolve_token() -> str:
 
 def pushplus_send(token: str, title: str, content: str, timeout: float = 10.0) -> bool:
     body = json.dumps({"token": token, "title": title, "content": content, "template": "html"}).encode("utf-8")
-    # pushplus.plus intermittently resets TLS handshakes from this host
-    # (ssl UNEXPECTED_EOF). Fall back to plain HTTP, which the same endpoint serves.
+    # Retry transient TLS/network failures without exposing the token over HTTP.
     res = None
-    for url in (PUSH_URL, PUSH_URL.replace("https://", "http://")):
+    for url in (PUSH_URL, PUSH_URL):
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -110,6 +109,13 @@ class Notifier:
         """Queue ``msg``; returns False when disabled, deduplicated or over the daily cap."""
         if not self.enabled:
             return False
+        try:
+            from pa_engine.live.market_hours import is_weekend_closed
+
+            if is_weekend_closed(int(self.clock() * 1000)):
+                return False
+        except Exception:  # noqa: BLE001 - never block trading on a hours helper failure
+            pass
         now = self.clock()
         if msg.key:
             cd = self.cooldown_s if msg.cooldown_s is None else msg.cooldown_s

@@ -25,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from pa_engine.config import ROOT  # noqa: E402
+from pa_engine.live.market_hours import is_weekend_closed  # noqa: E402
 from pa_engine.notify.pushplus import Message, Notifier  # noqa: E402
 
 LOG_ROOT = ROOT / "logs" / "engine"
@@ -89,17 +90,8 @@ def _max_concurrent(tag: str) -> int:
 
 
 def _market_closed(now_ms: int) -> bool:
-    """True during the XAUUSD weekend close (Fri 21:00 UTC .. Sun 22:00 UTC) with a buffer."""
-    import datetime as _dt
-    t = _dt.datetime.fromtimestamp(now_ms / 1000, _dt.timezone.utc)
-    wd, hh = t.weekday(), t.hour  # Mon=0 .. Sun=6
-    if wd == 4 and hh >= 21:
-        return True
-    if wd == 5:
-        return True
-    if wd == 6 and hh < 23:
-        return True
-    return False
+    """Back-compat alias for ``is_weekend_closed``."""
+    return is_weekend_closed(now_ms)
 
 
 def check_tag(tag: str, running: dict, now_ms: int | None = None):
@@ -108,8 +100,12 @@ def check_tag(tag: str, running: dict, now_ms: int | None = None):
     hdir = LOG_ROOT / tag
     health_path = hdir / "health.json"
     state_path = DATA / ("engine_state_" + tag + ".json")
+    closed = is_weekend_closed(now_ms)
 
     if tag not in running:
+        # Weekend: engine is expected to be down; do not page.
+        if closed:
+            return problems
         problems.append(("P0", "[%s] 引擎进程不在" % tag,
                          ["没有找到 eng_live 进程", "日志目录 %s" % hdir]))
 
@@ -119,25 +115,24 @@ def check_tag(tag: str, running: dict, now_ms: int | None = None):
         return problems
 
     age_s = (now_ms - int(health.get("ts") or 0)) / 1000
-    if age_s > STALE_SEC:
+    if age_s > STALE_SEC and not closed:
         problems.append(("P0", "[%s] health 已 %.0f 分钟未更新" % (tag, age_s / 60),
                          ["进程可能卡死（阈值 %d 分钟）" % (STALE_SEC // 60),
                           "last_error: %s" % (health.get("last_error") or "-")]))
 
     errs = int(health.get("errors") or 0)
-    if errs >= 3:
+    if errs >= 3 and not closed:
         problems.append(("P0", "[%s] 连续报错 %d 次" % (tag, errs),
                          [str(health.get("last_error") or "-")]))
 
     last_bar = int(health.get("last_bar_ts") or 0)
     if last_bar:
         lag = (now_ms - last_bar) / (15 * 60 * 1000)
-        # XAUUSD is closed from Friday ~21:00 UTC to Sunday ~22:00 UTC. Bar lag during
-        # that window (plus a 2h buffer) is expected, not a fault.
-        if lag > BAR_LAG_MAX and not _market_closed(now_ms):
+        # XAUUSD weekend close: bar lag is expected, not a fault.
+        if lag > BAR_LAG_MAX and not closed:
             problems.append(("P1", "[%s] 已 %.0f 根 M15 未处理新 K 线" % (tag, lag),
                              ["检查 MT5 交易服务器连接、或是否休市（周末）"]))
-    else:
+    elif not closed:
         problems.append(("P1", "[%s] 尚未处理任何 K 线" % tag, ["刚启动？或行情拉取失败"]))
 
     st = _read(state_path)

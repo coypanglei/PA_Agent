@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from pa_engine.config import load_params  # noqa: E402
+from pa_engine.live.instance_lock import InstanceLock  # noqa: E402
 from pa_engine.live.runner import LOG_DIR, LiveConfig, LiveRunner  # noqa: E402
 
 
@@ -42,9 +43,17 @@ def main() -> int:
         # NB: builtin hash() is salted per process (PYTHONHASHSEED), so use crc32.
         import zlib
         offset = (zlib.crc32(tag.encode("utf-8")) % 90) if tag else 0
-    runner = LiveRunner(p, LiveConfig(poll_s=args.poll, dry=args.dry, tag=tag, magic_offset=offset))
-    logging.info("instance tag=%s magic_base=%d", tag, 20270000 + offset)
-    runner.run(once=args.once)
+    try:
+        with InstanceLock(tag):
+            logging.info("instance tag=%s magic_base=%d", tag, 20270000 + offset)
+            runner = LiveRunner(p, LiveConfig(poll_s=args.poll, dry=args.dry, tag=tag, magic_offset=offset))
+            runner.run(once=args.once)
+    except Exception as exc:
+        from pa_engine.live.instance_lock import InstanceLockError
+        if isinstance(exc, InstanceLockError):
+            logging.error("%s", exc)
+            return 2
+        raise
     return 0
 
 

@@ -44,9 +44,10 @@ def build_tf_from_m1(symbol: str, tf: str = "M15") -> pd.DataFrame:
     agg["ts"] = (_naive.astype("datetime64[ns]").astype("int64") // 10**6).astype("int64")
     agg = agg.reset_index(drop=True)[COLUMNS].sort_values("ts")
     old = load_df(symbol, tf) if bars_path(symbol, tf).exists() else m1.iloc[0:0]
-    cut = int(agg["ts"].min())
-    early = old[old["ts"] < cut]
-    merged = pd.concat([early, agg], ignore_index=True).sort_values("ts")
+    # Keep every old bar not covered by the M1 reconstruction.  Bars inside
+    # the reconstructed range are authoritative; gaps between reconstructed
+    # segments must not delete existing higher-timeframe history.
+    merged = pd.concat([old, agg], ignore_index=True).sort_values("ts")
     return merged.drop_duplicates("ts", keep="last").reset_index(drop=True)[COLUMNS]
 
 

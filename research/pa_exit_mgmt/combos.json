@@ -1,0 +1,223 @@
+{
+ "combo1": [
+  [
+   "c_px3",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.pre_be_trigger": 3
+   }
+  ],
+  [
+   "c_swn",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.trail": "none"
+   }
+  ],
+  [
+   "c_ts24",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.time_stop_bars": 24,
+    "exits.time_stop_min_r": 0.5
+   }
+  ],
+  [
+   "c_fbt",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.fbt_overrides": {
+     "pre_be": "r",
+     "pre_be_trigger": 0.5,
+     "pre_be_lock_r": 0.0
+    }
+   }
+  ],
+  [
+   "c_px3_swn",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.pre_be_trigger": 3,
+    "exits.trail": "none"
+   }
+  ],
+  [
+   "c_px3_swn_ts24",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.pre_be_trigger": 3,
+    "exits.trail": "none",
+    "exits.time_stop_bars": 24,
+    "exits.time_stop_min_r": 0.5
+   }
+  ],
+  [
+   "c_px3_swn_ts24_fbt",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.pre_be_trigger": 3,
+    "exits.trail": "none",
+    "exits.time_stop_bars": 24,
+    "exits.time_stop_min_r": 0.5,
+    "exits.fbt_overrides": {
+     "pre_be": "r",
+     "pre_be_trigger": 0.5,
+     "pre_be_lock_r": 0.0
+    }
+   }
+  ],
+  [
+   "c_swn_ts24_fbt",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.trail": "none",
+    "exits.time_stop_bars": 24,
+    "exits.time_stop_min_r": 0.5,
+    "exits.fbt_overrides": {
+     "pre_be": "r",
+     "pre_be_trigger": 0.5,
+     "pre_be_lock_r": 0.0
+    }
+   }
+  ],
+  [
+   "c_a07_swn_ts24",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.pre_be": "atr",
+    "exits.pre_be_trigger": 0.7,
+    "exits.trail": "none",
+    "exits.time_stop_bars": 24,
+    "exits.time_stop_min_r": 0.5
+   }
+  ],
+  [
+   "c_px3_swn_mb32",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.pre_be_trigger": 3,
+    "exits.trail": "none",
+    "exits.max_bars_in_trade": 32
+   }
+  ],
+  [
+   "c_px3_ts24",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.pre_be_trigger": 3,
+    "exits.time_stop_bars": 24,
+    "exits.time_stop_min_r": 0.5
+   }
+  ]
+ ],
+ "combo2": [
+  [
+   "h_l-0.5",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.pre_be_lock_r": -0.5
+   }
+  ],
+  [
+   "h_l-0.5_swn_ts24",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.pre_be_lock_r": -0.5,
+    "exits.trail": "none",
+    "exits.time_stop_bars": 24,
+    "exits.time_stop_min_r": 0.5
+   }
+  ],
+  [
+   "h_l-0.5_swn_ts24_fbt",
+   {
+    "risk.round50_risk_mult": 1.5,
+    "exits.tp1_frac": 0.3,
+    "exits.pre_be_lock_r": -0.5,
+    "exits.trail": "none",
+    "exits.time_stop_bars": 24,
+    "exits.time_stop_min_r": 0.5,
+    "exits.fbt_overrides": {
+     "pre_be": "r",
+     "pre_be_trigger": 0.5,
+     "pre_be_lock_r": 0.0
+    }
+   }
+  ],
+  [
+   "v_px3_swn_ts24_fbt",
+   {
+    "exits.pre_be_trigger": 3,
+    "exits.trail": "none",
+    "exits.time_stop_bars": 24,
+    "exits.time_stop_min_r": 0.5,
+    "exits.fbt_overrides": {
+     "pre_be": "r",
+     "pre_be_trigger": 0.5,
+     "pre_be_lock_r": 0.0
+    }
+   }
+  ],
+  [
+   "v_l-0.5_swn_ts24",
+   {
+    "exits.pre_be_lock_r": -0.5,
+    "exits.trail": "none",
+    "exits.time_stop_bars": 24,
+    "exits.time_stop_min_r": 0.5
+   }
+  ],
+  [
+   "pre_px2.5_l-0.3",
+   {
+    "exits.pre_be_trigger": 2.5
+   }
+  ],
+  [
+   "pre_px3.5_l-0.3",
+   {
+    "exits.pre_be_trigger": 3.5
+   }
+  ],
+  [
+   "ts20_m0.5",
+   {
+    "exits.time_stop_bars": 20,
+    "exits.time_stop_min_r": 0.5
+   }
+  ],
+  [
+   "ts32_m0.5",
+   {
+    "exits.time_stop_bars": 32,
+    "exits.time_stop_min_r": 0.5
+   }
+  ],
+  [
+   "pre_px4_l-0.4",
+   {
+    "exits.pre_be_lock_r": -0.4
+   }
+  ],
+  [
+   "pre_px3_l-0.5",
+   {
+    "exits.pre_be_trigger": 3,
+    "exits.pre_be_lock_r": -0.5
+   }
+  ]
+ ]
+}

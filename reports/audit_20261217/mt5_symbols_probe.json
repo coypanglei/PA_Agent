@@ -1,0 +1,277 @@
+{
+  "all_count": 248,
+  "candidates": [
+    "XAGUSD",
+    "XAUUSD",
+    "GER40",
+    "NAS100",
+    "US30",
+    "US500",
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "BTCUSD"
+  ],
+  "ranges": {
+    "XAGUSD": {
+      "M15_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M15_recent": {
+        "bars": 1000,
+        "first": "2026-11-19T22:15:00",
+        "last": "2026-12-04T23:45:00"
+      },
+      "M1_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M1_recent": {
+        "bars": 1000,
+        "first": "2026-12-04T07:15:00",
+        "last": "2026-12-04T23:54:00"
+      }
+    },
+    "XAUUSD": {
+      "M15_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M15_recent": {
+        "bars": 1000,
+        "first": "2026-12-02T15:00:00",
+        "last": "2026-12-17T11:45:00"
+      },
+      "M1_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M1_recent": {
+        "bars": 1000,
+        "first": "2026-12-16T18:14:00",
+        "last": "2026-12-17T11:54:00"
+      }
+    },
+    "GER40": {
+      "M15_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M15_recent": {
+        "bars": 1000,
+        "first": "2026-11-18T22:00:00",
+        "last": "2026-12-04T22:45:00"
+      },
+      "M1_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M1_recent": {
+        "bars": 1000,
+        "first": "2026-12-04T06:20:00",
+        "last": "2026-12-04T22:59:00"
+      }
+    },
+    "NAS100": {
+      "M15_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M15_recent": {
+        "bars": 1000,
+        "first": "2026-11-23T19:30:00",
+        "last": "2026-12-09T01:00:00"
+      },
+      "M1_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M1_recent": {
+        "bars": 1000,
+        "first": "2026-12-08T07:22:00",
+        "last": "2026-12-17T11:54:00"
+      }
+    },
+    "US30": {
+      "M15_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M15_recent": {
+        "bars": 1000,
+        "first": "2026-11-23T19:30:00",
+        "last": "2026-12-09T01:00:00"
+      },
+      "M1_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M1_recent": {
+        "bars": 1000,
+        "first": "2026-12-08T07:26:00",
+        "last": "2026-12-09T01:05:00"
+      }
+    },
+    "US500": {
+      "M15_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M15_recent": {
+        "bars": 1000,
+        "first": "2026-11-19T19:15:00",
+        "last": "2026-12-04T23:45:00"
+      },
+      "M1_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M1_recent": {
+        "bars": 1000,
+        "first": "2026-12-04T07:20:00",
+        "last": "2026-12-04T23:59:00"
+      }
+    },
+    "EURUSD": {
+      "M15_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M15_recent": {
+        "bars": 1000,
+        "first": "2026-11-24T14:15:00",
+        "last": "2026-12-09T00:00:00"
+      },
+      "M1_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M1_recent": {
+        "bars": 1000,
+        "first": "2026-12-08T07:20:00",
+        "last": "2026-12-09T00:00:00"
+      }
+    },
+    "GBPUSD": {
+      "M15_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M15_recent": {
+        "bars": 1000,
+        "first": "2026-11-24T14:30:00",
+        "last": "2026-12-17T11:45:00"
+      },
+      "M1_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M1_recent": {
+        "bars": 1000,
+        "first": "2026-12-08T07:21:00",
+        "last": "2026-12-17T11:54:00"
+      }
+    },
+    "USDJPY": {
+      "M15_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M15_recent": {
+        "bars": 1000,
+        "first": "2026-11-24T14:15:00",
+        "last": "2026-12-09T00:00:00"
+      },
+      "M1_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M1_recent": {
+        "bars": 1000,
+        "first": "2026-12-08T07:20:00",
+        "last": "2026-12-09T00:00:00"
+      }
+    },
+    "BTCUSD": {
+      "M15_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M15_recent": {
+        "bars": 1000,
+        "first": "2026-11-28T06:15:00",
+        "last": "2026-12-09T00:00:00"
+      },
+      "M1_deep": {
+        "bars": 0,
+        "last_error": [
+          -2,
+          "Terminal: Invalid params"
+        ]
+      },
+      "M1_recent": {
+        "bars": 1000,
+        "first": "2026-12-08T07:20:00",
+        "last": "2026-12-09T00:00:00"
+      }
+    }
+  }
+}

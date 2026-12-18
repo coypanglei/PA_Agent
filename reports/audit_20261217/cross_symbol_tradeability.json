@@ -1,0 +1,270 @@
+{
+  "symbols": [
+    {
+      "symbol": "BTCUSD",
+      "bars": 205339,
+      "first": "2017-08-25 21:00:00+00:00",
+      "last": "2026-10-31 23:45:00+00:00",
+      "spread_median": 0.0,
+      "unexpected_gaps": 903,
+      "point": 0.01,
+      "contract": 1.0,
+      "train_2021_23": {
+        "bars": 105050,
+        "atr_pct": 0.3941,
+        "ret_ac1": -0.0035,
+        "eff20ish": 0.0017,
+        "ann_vol": 57.71,
+        "total_logret": 0.3857
+      },
+      "recent_2024_26": {
+        "bars": 99360,
+        "atr_pct": 0.2718,
+        "ret_ac1": -0.0058,
+        "eff20ish": 0.0037,
+        "ann_vol": 39.37,
+        "total_logret": 0.6021
+      }
+    },
+    {
+      "symbol": "EURUSD",
+      "bars": 75117,
+      "first": "2012-04-26 21:00:00+00:00",
+      "last": "2026-12-04 21:30:00+00:00",
+      "spread_median": 0.0,
+      "unexpected_gaps": 2950,
+      "point": 1e-05,
+      "contract": 100000.0,
+      "train_2021_23": {
+        "bars": 2710,
+        "atr_pct": 0.1331,
+        "ret_ac1": 0.0069,
+        "eff20ish": 0.0272,
+        "ann_vol": 41.17,
+        "total_logret": -0.1043
+      },
+      "recent_2024_26": {
+        "bars": 70157,
+        "atr_pct": 0.0482,
+        "ret_ac1": -0.023,
+        "eff20ish": 0.001,
+        "ann_vol": 7.04,
+        "total_logret": -0.0198
+      }
+    },
+    {
+      "symbol": "GBPUSD",
+      "bars": 75115,
+      "first": "2012-04-26 21:00:00+00:00",
+      "last": "2026-12-04 21:30:00+00:00",
+      "spread_median": 1e-05,
+      "unexpected_gaps": 2950,
+      "point": 1e-05,
+      "contract": 100000.0,
+      "train_2021_23": {
+        "bars": 2710,
+        "atr_pct": 0.1515,
+        "ret_ac1": 0.0311,
+        "eff20ish": 0.0145,
+        "ann_vol": 49.07,
+        "total_logret": -0.0636
+      },
+      "recent_2024_26": {
+        "bars": 70155,
+        "atr_pct": 0.0525,
+        "ret_ac1": -0.0183,
+        "eff20ish": 0.001,
+        "ann_vol": 7.03,
+        "total_logret": 0.0202
+      }
+    },
+    {
+      "symbol": "GER40",
+      "bars": 59509,
+      "first": "2012-02-01 22:00:00+00:00",
+      "last": "2026-10-09 19:30:00+00:00",
+      "spread_median": 0.5,
+      "unexpected_gaps": 3575,
+      "point": 0.01,
+      "contract": 10.0,
+      "train_2021_23": {
+        "bars": 2810,
+        "atr_pct": 0.2614,
+        "ret_ac1": -0.0438,
+        "eff20ish": 0.0255,
+        "ann_vol": 88.86,
+        "total_logret": 0.203
+      },
+      "recent_2024_26": {
+        "bars": 54438,
+        "atr_pct": 0.1227,
+        "ret_ac1": -0.0038,
+        "eff20ish": 0.0105,
+        "ann_vol": 18.33,
+        "total_logret": 0.404
+      }
+    },
+    {
+      "symbol": "NAS100",
+      "bars": 71567,
+      "first": "2012-08-15 21:00:00+00:00",
+      "last": "2026-12-04 21:30:00+00:00",
+      "spread_median": 0.6,
+      "unexpected_gaps": 2969,
+      "point": 0.01,
+      "contract": 10.0,
+      "train_2021_23": {
+        "bars": 2753,
+        "atr_pct": 0.2969,
+        "ret_ac1": -0.0427,
+        "eff20ish": 0.0263,
+        "ann_vol": 123.82,
+        "total_logret": 0.2818
+      },
+      "recent_2024_26": {
+        "bars": 66561,
+        "atr_pct": 0.1335,
+        "ret_ac1": -0.0091,
+        "eff20ish": 0.0085,
+        "ann_vol": 22.2,
+        "total_logret": 0.467
+      }
+    },
+    {
+      "symbol": "US30",
+      "bars": 71574,
+      "first": "2012-08-09 21:00:00+00:00",
+      "last": "2026-12-04 21:30:00+00:00",
+      "spread_median": 0.8,
+      "unexpected_gaps": 2969,
+      "point": 0.01,
+      "contract": 10.0,
+      "train_2021_23": {
+        "bars": 2753,
+        "atr_pct": 0.1983,
+        "ret_ac1": -0.0094,
+        "eff20ish": 0.0326,
+        "ann_vol": 77.87,
+        "total_logret": 0.2208
+      },
+      "recent_2024_26": {
+        "bars": 66568,
+        "atr_pct": 0.0872,
+        "ret_ac1": -0.028,
+        "eff20ish": 0.0081,
+        "ann_vol": 15.39,
+        "total_logret": 0.2951
+      }
+    },
+    {
+      "symbol": "US500",
+      "bars": 67903,
+      "first": "2012-08-15 21:00:00+00:00",
+      "last": "2026-10-09 10:00:00+00:00",
+      "spread_median": 0.28,
+      "unexpected_gaps": 2968,
+      "point": 0.01,
+      "contract": 10.0,
+      "train_2021_23": {
+        "bars": 2753,
+        "atr_pct": 0.2213,
+        "ret_ac1": -0.0162,
+        "eff20ish": 0.0323,
+        "ann_vol": 91.19,
+        "total_logret": 0.253
+      },
+      "recent_2024_26": {
+        "bars": 62897,
+        "atr_pct": 0.0884,
+        "ret_ac1": -0.0283,
+        "eff20ish": 0.0136,
+        "ann_vol": 16.43,
+        "total_logret": 0.4896
+      }
+    },
+    {
+      "symbol": "USDJPY",
+      "bars": 75117,
+      "first": "2012-04-26 21:00:00+00:00",
+      "last": "2026-12-04 21:30:00+00:00",
+      "spread_median": 0.001,
+      "unexpected_gaps": 2950,
+      "point": 0.001,
+      "contract": 100000.0,
+      "train_2021_23": {
+        "bars": 2710,
+        "atr_pct": 0.1459,
+        "ret_ac1": 0.0443,
+        "eff20ish": 0.0741,
+        "ann_vol": 48.92,
+        "total_logret": 0.3129
+      },
+      "recent_2024_26": {
+        "bars": 70157,
+        "atr_pct": 0.0652,
+        "ret_ac1": -0.0065,
+        "eff20ish": 0.005,
+        "ann_vol": 9.48,
+        "total_logret": 0.1321
+      }
+    },
+    {
+      "symbol": "XAGUSD",
+      "bars": 71726,
+      "first": "2013-03-17 21:00:00+00:00",
+      "last": "2026-12-04 21:30:00+00:00",
+      "spread_median": 0.009000000000000001,
+      "unexpected_gaps": 2967,
+      "point": 0.001,
+      "contract": 1000.0,
+      "train_2021_23": {
+        "bars": 2747,
+        "atr_pct": 0.4833,
+        "ret_ac1": 0.034,
+        "eff20ish": 0.0104,
+        "ann_vol": 139.67,
+        "total_logret": -0.1355
+      },
+      "recent_2024_26": {
+        "bars": 66724,
+        "atr_pct": 0.2893,
+        "ret_ac1": 0.0033,
+        "eff20ish": 0.0057,
+        "ann_vol": 45.95,
+        "total_logret": 0.6639
+      }
+    },
+    {
+      "symbol": "XAUUSD",
+      "bars": 424361,
+      "first": "2009-03-15 21:00:00+00:00",
+      "last": "2026-12-17 08:45:00+00:00",
+      "spread_median": NaN,
+      "unexpected_gaps": 143,
+      "point": 0.01,
+      "contract": 100.0,
+      "train_2021_23": {
+        "bars": 71519,
+        "atr_pct": 0.1176,
+        "ret_ac1": -0.3195,
+        "eff20ish": 0.0012,
+        "ann_vol": 23.59,
+        "total_logret": 0.06
+      },
+      "recent_2024_26": {
+        "bars": 70115,
+        "atr_pct": 0.1491,
+        "ret_ac1": -0.0067,
+        "eff20ish": 0.0095,
+        "ann_vol": 21.9,
+        "total_logret": 0.572
+      }
+    }
+  ],
+  "interpretation": {
+    "ret_ac1": "positive persistence, negative mean reversion",
+    "eff20ish": "near 0 range/rotation, near 1 directional",
+    "atr_pct": "price-normalized movement scale",
+    "limits": "descriptive features do not prove strategy profitability or broker tradability"
+  }
+}

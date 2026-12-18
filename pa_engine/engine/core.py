@@ -49,7 +49,10 @@ class EventLog:
         if self.keep:
             self.events.append(row)
         if self.sink is not None:
-            self.sink(row)
+            try:
+                self.sink(row)
+            except Exception:
+                logger.exception("engine event sink failed")
 
 
 class Engine:
@@ -129,11 +132,26 @@ class Engine:
         cap = float(cap) if cap is not None else float(self.p.setups.max_stop_atr)
         return abs(float(sig.entry) - float(sig.stop)) <= cap * atr + 1e-9
 
+    @staticmethod
+    def _sig_fields(sig: Signal) -> dict:
+        """Order snapshot for veto/blocked logs so rejected signals stay replayable."""
+        return {
+            "side": int(sig.side),
+            "entry": round(float(sig.entry), 5),
+            "stop": round(float(sig.stop), 5),
+            "tp1": round(float(sig.tp1), 5),
+            "tp_remote": round(float(sig.tp_remote), 5),
+            "entry_type": sig.entry_type,
+            "zone_id": sig.zone_id,
+            "risk": round(float(sig.risk), 5),
+        }
+
     def _admit(self, sig: Signal) -> bool:
         """Sizing reject + account guard for one candidate order; logs and returns False when blocked."""
         why = self._quote(sig)
         if why:
-            self.log.add("blocked", id=sig.id, setup=sig.setup, reason=why.split(" ")[0], detail=why)
+            self.log.add("blocked", id=sig.id, setup=sig.setup, reason=why.split(" ")[0], detail=why,
+                         **self._sig_fields(sig))
             return False
         n_open = len(self.broker.pending()) + len(self.broker.positions())
         reason = block_reason(self.p.risk, self.book, open_risk_r=self.open_risk_r(), open_count=n_open,
@@ -149,7 +167,10 @@ class Engine:
         self.log.add("trade", id=trade.trade_id, setup=trade.setup, r=round(trade.r, 3), reason=trade.exit_reason)
         for flt in self.filters:
             if hasattr(flt, "observe"):
-                flt.observe(trade.setup, trade.r, trade.exit_ts)
+                try:
+                    flt.observe(trade.setup, trade.r, trade.exit_ts)
+                except Exception:
+                    logger.exception("trade observer failed")
         rp = self.p.reentry
         washed = trade.exit_reason == "pre_be" or (rp.after_trail and trade.exit_reason in ("tp1+be", "tp1+trail"))
         if rp.enabled and washed and int((trade.meta or {}).get("reentry_n", 0)) < rp.max_count:
@@ -200,7 +221,8 @@ class Engine:
                 self.log.add("reentry_skip", parent=t.signal_id, reason="same_zone_open")
                 continue
             if not self._stop_cap_ok(sig, f, i):
-                self.log.add("veto", id=sig.id, setup=sig.setup, reason="stop_too_wide")
+                self.log.add("veto", id=sig.id, setup=sig.setup, reason="stop_too_wide",
+                             **self._sig_fields(sig))
                 continue
             if not self._admit(sig):
                 continue
@@ -294,22 +316,29 @@ class Engine:
             # Two zones can emit the same side/setup/entry in one bar; place it once.
             dedupe = (sig.setup, sig.side, round(float(sig.entry), 5), round(float(sig.stop), 5))
             if dedupe in seen:
-                self.log.add("skipped", id=sig.id, reason="duplicate_signal")
+                self.log.add("skipped", id=sig.id, reason="duplicate_signal", **self._sig_fields(sig))
                 continue
             seen.add(dedupe)
             veto = next((r for r in (flt(sig, ctx, i) for flt in self.filters) if r), None)
             if veto:
-                self.log.add("veto", id=sig.id, setup=sig.setup, reason=veto)
+                self.log.add("veto", id=sig.id, setup=sig.setup, reason=veto,
+                             **self._sig_fields(sig))
                 continue
             # Filters may widen the stop after make_signal() already validated it
             # (downtrend_wide sets dw_stop_atr). Re-check the cap here so the limit
             # is enforced on the stop that is actually placed, not the initial one.
             if not self._stop_cap_ok(sig, f, i):
-                self.log.add("veto", id=sig.id, setup=sig.setup, reason="stop_too_wide")
+                self.log.add("veto", id=sig.id, setup=sig.setup, reason="stop_too_wide",
+                             **self._sig_fields(sig))
                 continue
             for old in list(self.broker.pending()):
                 if old.setup == sig.setup and old.side == sig.side:
                     self.broker.cancel(old.id, "replaced")
+            # Broker.cancel may retain an order until cancellation is confirmed.
+            # Its risk remains reserved and a replacement must wait.
+            if any(old.setup == sig.setup and old.side == sig.side for old in self.broker.pending()):
+                self.log.add("blocked", id=sig.id, setup=sig.setup, reason="replacement_cancel_unconfirmed")
+                continue
             if any(
                 p.signal.setup == sig.setup and p.side == sig.side and p.signal.zone_id == sig.zone_id
                 for p in self.broker.positions()

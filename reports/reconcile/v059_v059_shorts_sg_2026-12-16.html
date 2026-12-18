@@ -1,0 +1,65 @@
+<!doctype html><html lang='zh'><head><meta charset='utf-8'><title>对账 v059_shorts_sg</title><style>
+:root{--bg:#15162a;--card:#1d1f3a;--card2:#232550;--border:#31335e;--text:#e6e8f2;--dim:#9aa0b8;--dim2:#6b7089;
+--pos:#2ecc71;--neg:#e74c3c;--accent:#4fc3f7;--gold:#f1c40f;--purple:#b07df0}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;margin:0;padding:22px;color:var(--text);background:
+radial-gradient(1200px 500px at 80% -10%, rgba(79,195,247,.10), transparent 60%),
+radial-gradient(900px 400px at 10% 0%, rgba(176,125,240,.08), transparent 60%), var(--bg)}
+h1{font-size:22px;margin:0 0 6px;letter-spacing:.3px}
+h2{font-size:16px;margin:26px 0 4px;padding-bottom:6px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+h2 .en{font-size:11px;color:var(--dim2);font-weight:400}
+.sub{color:var(--dim);font-size:12.5px;line-height:1.7}
+.cardwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin:14px 0 6px}
+.card{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--card)}
+.card .k{font-size:11.5px;color:var(--dim)}
+.card .v{font-size:17px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)} .neg{color:var(--neg)} .dim{color:var(--dim2)}
+.chart-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px;margin-top:12px}
+.chart-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.chart-box h3{margin:2px 0 6px;font-size:13px;color:var(--dim);font-weight:600}
+.echart{width:100%}
+table{border-collapse:collapse;font-size:12px;margin-top:8px;width:100%;background:var(--card);border-radius:8px;overflow:hidden}
+th,td{border-bottom:1px solid var(--border);padding:5px 9px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{background:var(--card2);color:var(--dim);font-weight:600;position:sticky;top:0;cursor:pointer;user-select:none}
+th:hover{color:var(--accent)}
+th.sorted{color:var(--accent)}
+th.sorted::after{content:attr(data-arrow);margin-left:3px}
+td.l,th.l{text-align:left}
+tbody tr:hover{background:rgba(79,195,247,.06)}
+tr.skip{opacity:.42}
+.scroll{max-height:70vh;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:8px}
+.scroll table{margin-top:0;border-radius:0}
+.note{font-size:12px;color:var(--dim);line-height:1.8}
+.note li{margin:3px 0}
+.note b{color:var(--text)}
+svg text{font-size:11px;fill:var(--dim)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 2px}
+.tab{padding:6px 14px;border:1px solid var(--border);border-radius:20px;cursor:pointer;font-size:12.5px;color:var(--dim);background:var(--card)}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#0b1420;font-weight:600}
+.tab-content{display:none} .tab-content.active{display:block}
+.funnel{margin-top:10px}
+.fnum{display:inline-block;min-width:52px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.fbar{display:inline-block;height:14px;border-radius:4px;vertical-align:middle;margin:0 6px}
+.frow{margin:7px 0;font-size:12.5px;color:var(--dim)}
+.frow .flabel{display:inline-block;width:150px;color:var(--text)}
+.bar{height:10px;border-radius:3px;background:var(--card2);position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+.filterbar select,.filterbar input{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px}
+.filterbar input{min-width:180px}
+.pager{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:12px;color:var(--dim)}
+.pager button{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12px}
+.pager button:disabled{opacity:.35;cursor:default}
+.pager .pg{color:var(--accent);font-weight:700}
+.footer{margin-top:26px;padding-top:12px;border-top:1px solid var(--border);color:var(--dim2);font-size:11.5px}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,11,24,.72);display:none;align-items:center;justify-content:center;z-index:100}
+.modal-box{background:var(--card);border:1px solid var(--border);border-radius:12px;max-width:660px;width:92%;max-height:82vh;overflow:auto;padding:18px 22px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.modal-head b{font-size:15px}
+.modal-head button{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;cursor:pointer;padding:2px 12px}
+tbody tr{cursor:pointer}
+table.detail{margin-top:0}
+table.detail td{padding:4px 10px}
+table.detail td.dim{color:var(--dim);width:130px}
+#modalChart{width:100%;height:300px;margin:4px 0 12px;border-radius:8px;background:rgba(0,0,0,.18)}
+</style><script src='https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js'></script></head><body><h1>实盘 vs 回测对账 v059_shorts_sg</h1><div class='sub'>2026-12-16 07:45 .. 2026-12-16 18:00（北京时间），实盘处理 K 线 41 根</div><div class="cardwrap"><div class="card"><div class="k">信号一致</div><div class="v pos">是</div></div><div class="card"><div class="k">信号数</div><div class="v ">3</div></div><div class="card"><div class="k">成交笔数 两边/实盘/回测</div><div class="v ">2 / 2 / 3</div></div><div class="card"><div class="k">实盘 R / 回测 R</div><div class="v neg">+2.41 / +3.13</div></div><div class="card"><div class="k">实盘 $ / 回测 $</div><div class="v neg">+80.88 / +121.01</div></div><div class="card"><div class="k">平均入场滑点</div><div class="v pos">+0.009R</div></div><div class="card"><div class="k">平均 R 差(实盘-回测)</div><div class="v pos">+0.048R</div></div><div class="card"><div class="k">下单失败</div><div class="v ">0</div></div></div><h2>累计盈亏</h2><svg viewBox="0 0 1100 300" style="width:100%;max-width:1100px;height:auto"><line x1="70" x2="1080" y1="270.0" y2="270.0" stroke="#31335e"/><text x="64" y="274.0" text-anchor="end">-6.1</text><line x1="70" x2="1080" y1="218.8" y2="218.8" stroke="#31335e"/><text x="64" y="222.8" text-anchor="end">20.6</text><line x1="70" x2="1080" y1="167.6" y2="167.6" stroke="#31335e"/><text x="64" y="171.6" text-anchor="end">47.2</text><line x1="70" x2="1080" y1="116.4" y2="116.4" stroke="#31335e"/><text x="64" y="120.4" text-anchor="end">73.8</text><line x1="70" x2="1080" y1="65.2" y2="65.2" stroke="#31335e"/><text x="64" y="69.2" text-anchor="end">100.4</text><line x1="70" x2="1080" y1="14.0" y2="14.0" stroke="#31335e"/><text x="64" y="18.0" text-anchor="end">127.1</text><text x="70.0" y="290" text-anchor="middle">2026-12-16</text><text x="322.5" y="290" text-anchor="middle">2026-12-16</text><text x="575.0" y="290" text-anchor="middle">2026-12-16</text><text x="827.5" y="290" text-anchor="middle">2026-12-16</text><text x="1080.0" y="290" text-anchor="middle">2026-12-16</text><line x1="70" x2="1080" y1="258.4" y2="258.4" stroke="#8c959f" stroke-dasharray="4 3"/><polyline points="70.0,258.4 1030.7,192.8 1055.4,107.8 1080.0,25.6" fill="none" stroke="#8250df" stroke-width="1.6"/><polyline points="70.0,258.4 1021.4,191.4 1035.9,102.8" fill="none" stroke="#0969da" stroke-width="1.6"/><rect x="912" y="16" width="10" height="10" fill="#8250df"/><text x="926" y="25">回测 $</text><rect x="990" y="16" width="10" height="10" fill="#0969da"/><text x="1004" y="25">实盘 $</text></svg><h2>逐笔对照</h2><div class="scroll"><table><thead><tr><th class="l">信号</th><th class="l">setup</th><th class="l">方向</th><th class="l">成交时间</th><th class="">回测入场</th><th class="">实盘入场</th><th class="">入场滑点R</th><th class="">回测出场</th><th class="">实盘出场</th><th class="l">回测原因</th><th class="l">实盘原因</th><th class="">回测R</th><th class="">实盘R</th><th class="">R差</th><th class="">回测$</th><th class="">实盘$</th><th class="l">状态</th></tr></thead><tbody><tr><td class="l">346248a58d9f</td><td class="l">range_fade</td><td class="l">空</td><td class="l">2026-12-16 13:30</td><td class="">3,687.56</td><td class="">3,687.72</td><td class="pos">+0.008</td><td class="">3,665.46</td><td class="">3,664.68</td><td class="l">tp1+trail</td><td class="l">tp1+trail</td><td class="pos">+1.166</td><td class="pos">+1.226</td><td class="pos">+0.060</td><td class="pos">+44.21</td><td class="pos">+46.08</td><td class="l">两边都有</td></tr><tr><td class="l">8ddae4d1f68f</td><td class="l">range_fade</td><td class="l">空</td><td class="l">2026-12-16 14:30</td><td class="">3,678.52</td><td class="">3,678.67</td><td class="pos">+0.010</td><td class="">3,661.48</td><td class="">3,661.27</td><td class="l">tp1+trail</td><td class="l">tp1+trail</td><td class="pos">+1.146</td><td class="pos">+1.182</td><td class="pos">+0.036</td><td class="pos">+34.08</td><td class="pos">+34.80</td><td class="l">两边都有</td></tr><tr><td class="l">ae448f3ecb7f</td><td class="l">range_fade</td><td class="l">空</td><td class="l">2026-12-16 11:30</td><td class="">3,680.99</td><td class=""></td><td class=""></td><td class="">3,659.62</td><td class=""></td><td class="l">tp1+end_of_data</td><td class="l"></td><td class="pos">+0.817</td><td class=""></td><td class=""></td><td class="pos">+42.72</td><td class=""></td><td class="l">只在回测</td></tr></tbody></table></div><h2>信号对照</h2><div class="scroll"><table><thead><tr><th class="l">信号</th><th class="l">setup</th><th class="l">方向</th><th class="">入场</th><th class="">止损</th><th class="l">实盘</th><th class="l">回测</th><th class="l">状态</th></tr></thead><tbody><tr><td class="l">ae448f3ecb7f</td><td class="l">range_fade</td><td class="l">空</td><td class="">3,681.17</td><td class="">3,707.14</td><td class="l">placed</td><td class="l">placed</td><td class="l">一致</td></tr><tr><td class="l">346248a58d9f</td><td class="l">range_fade</td><td class="l">空</td><td class="">3,687.72</td><td class="">3,706.52</td><td class="l">placed</td><td class="l">placed</td><td class="l">一致</td></tr><tr><td class="l">8ddae4d1f68f</td><td class="l">range_fade</td><td class="l">空</td><td class="">3,678.67</td><td class="">3,693.39</td><td class="l">placed</td><td class="l">placed</td><td class="l">一致</td></tr></tbody></table></div><h2>怎么看</h2><ul class='note'><li><b>信号对照必须全部“一致”</b>：同样的 K 线、同样的参数，程序必须给出同样的信号和同样的处理（下单或被风控拦截）。不一致说明实盘和回测的代码路径或数据不同，要先查清楚。</li><li><b>入场滑点R</b>：实盘成交价比回测差多少，以 R 计，负数表示实盘更差。长期均值明显低于 -0.05R 时，要调大回测的滑点假设。</li><li><b>R差</b>：同一信号的实盘 R 减回测 R。来源：滑点、TP1 由引擎按 tick 平仓（回测按 TP1 价）、手数取整、点差变化。</li><li>“只在实盘/只在回测”的成交：多半是挂单在边界价位附近，一边成交另一边没成交；数量多就要检查成交判定。</li><li>回测金额按窗口开始时的设定资金和实盘同一套手数规则计算，只用于对比方向和量级。</li></ul><script></script></body></html>

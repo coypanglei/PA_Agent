@@ -112,5 +112,46 @@ def test_usd_event_blackout_days():
     assert local_ymd(ts, 8.0) == "2024-05-03"
     assert is_blackout_day(ts, ["nfp", "fomc", "cpi"], 8.0)
     assert not is_blackout_day(ts, [], 8.0)
-    p = load_params("v005")
-    assert p.session.skip_events == ["nfp", "fomc", "cpi"]
+    p = with_overrides(Params(version="event-test"), {
+        "session.skip_events": ["nfp", "fomc", "cpi"], "session.tz_offset_hours": 8.0,
+    })
+    assert is_blackout_day(ts, p.session.skip_events, p.session.tz_offset_hours)
+    enabled = with_overrides(p, {"session.skip_events": []})
+    assert not is_blackout_day(ts, enabled.session.skip_events, enabled.session.tz_offset_hours)
+
+
+def test_explicit_event_configuration_blocks_engine_scan(monkeypatch):
+    from pa_engine.core.types import BarFrame
+    from pa_engine.engine.core import Engine, EventLog
+    from pa_engine.features.compute import compute_features
+
+    # Put the final two bar closes at Beijing noon on the known NFP day.
+    source = random_walk(302, seed=11)
+    ts = _ms(2024, 5, 3, 4)
+    bars = BarFrame(ts=ts - 301 * source.tf_ms + np.arange(302) * source.tf_ms,
+                    open=source.open, high=source.high, low=source.low, close=source.close,
+                    volume=source.volume, spread=source.spread, tf_ms=source.tf_ms, tick=source.tick)
+    p = with_overrides(Params(version="event-test"), {
+        "session.skip_events": ["nfp", "fomc", "cpi"], "session.tz_offset_hours": 8.0,
+        "session.entry_start": "00:00", "session.entry_end": "23:59", "session.flat_at": None,
+    })
+    f = compute_features(bars, p.features, p.regime)
+
+    class EmptyBroker:
+        def pending(self):
+            return []
+
+        def positions(self):
+            return []
+
+    scans = []
+    monkeypatch.setattr("pa_engine.engine.core.scan", lambda ctx, i: scans.append(i) or [])
+    log = EventLog()
+    engine = Engine(p, EmptyBroker(), log=log)
+    engine.on_bar_close(bars, f, 300)
+    engine.on_bar_close(bars, f, 301)
+    assert scans == []
+    assert len([e for e in log.events if e["kind"] == "event_blackout"]) == 1
+    enabled = with_overrides(p, {"session.skip_events": []})
+    Engine(enabled, EmptyBroker()).on_bar_close(bars, f, 300)
+    assert scans == [300]

@@ -33,6 +33,7 @@ class DowntrendWideLongFilter:
         self.slope_min_short = c.htf_slope_min_short
         self.slope_max = c.dw_slope_max
         self.slope_min = c.dw_slope_min
+        self.allow_shorts = bool(getattr(c, "dw_allow_shorts", False))
 
     def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
         if sig.setup not in self.setups:
@@ -61,7 +62,9 @@ class DowntrendWideLongFilter:
         if self.slope_min is not None and sl < float(self.slope_min):
             return "dw_too_deep_downtrend"
         if sig.side != 1:
-            return "dw_long_only"
+            if not self.allow_shorts:
+                return "dw_long_only"
+            return None
         atr = float(ctx.f.atr[i])
         if not atr > 0:
             return "dw_no_atr"

@@ -17,6 +17,7 @@ from pa_engine.config import Params
 from pa_engine.core.ids import stable_id
 from pa_engine.core.types import BarFrame, Leg, Position, Signal, Trade
 from pa_engine.data.store import SymbolSpec
+from pa_engine.exec.costs import per_lot_costs
 from pa_engine.exec.rules import build_legs, ratchet_sl
 from pa_engine.features.compute import Features
 from pa_engine.risk.sizing import size_lots
@@ -45,6 +46,10 @@ class SimBroker:
         self.bars = bars
         self.f = f
         self.m1 = m1
+        # searchsorted requires an ordered, unique source. Invalid input falls
+        # back to execution OHLC without sorting away evidence of bad coverage.
+        self._m1_ordered = (m1 is not None and m1.tf_ms == 60_000
+                            and bool(np.all(m1.ts[1:] > m1.ts[:-1])))
         self.spec = spec
         self.start_equity = equity
         self.equity = equity
@@ -102,7 +107,8 @@ class SimBroker:
         i = self._i
         bid = float(self.bars.close[i])
         price = bid if pos.side == 1 else bid + self._spread(float(self.bars.spread[i]))
-        self._close_open_legs(pos, price, i, reason)
+        slip = self.p.costs.slippage_atr * float(self.f.atr[max(i - 1, 0)])
+        self._close_open_legs(pos, price - pos.side * slip, i, reason)
 
     # ---- simulation ------------------------------------------------------
     def _spread(self, s: float) -> float:
@@ -110,11 +116,13 @@ class SimBroker:
 
     def _subs(self, i: int) -> list[_Sub]:
         b = self.bars
-        if self.m1 is not None and len(self.m1):
+        if self._m1_ordered and self.m1 is not None and len(self.m1):
             t0 = int(b.ts[i])
             a = int(np.searchsorted(self.m1.ts, t0, side="left"))
             z = int(np.searchsorted(self.m1.ts, t0 + b.tf_ms, side="left"))
-            if z - a >= max(1, b.tf_ms // 60_000 // 2):
+            expected = t0 + np.arange(b.tf_ms // 60_000, dtype=np.int64) * 60_000
+            if (b.tf_ms > 0 and b.tf_ms % 60_000 == 0
+                    and np.array_equal(self.m1.ts[a:z], expected)):
                 m = self.m1
                 self.m1_bars_used += 1
                 return [
@@ -212,7 +220,8 @@ class SimBroker:
             return
         if int(getattr(self.p.exits, "trail_gap_atr_scale", 0) or 0) > 0:
             from pa_engine.exec.rules import ratchet_sl_scaled
-            new_sl = ratchet_sl_scaled(pos, self.p.exits, self.f, i)
+            # Every sub-bar in i shares the last fully closed execution ATR.
+            new_sl = ratchet_sl_scaled(pos, self.p.exits, self.f, i - 1)
         else:
             new_sl = ratchet_sl(pos, self.p.exits)
         if new_sl is not None:
@@ -239,15 +248,21 @@ class SimBroker:
         self._finish(pos, i)
 
     def _finish(self, pos: Position, i: int) -> None:
-        self._positions.pop(pos.id, None)
         risk = max(pos.init_risk, 1e-12)
         pnl = sum(leg.frac * (leg.exit_price - pos.fill_price) * pos.side for leg in pos.legs)
         exit_avg = sum(leg.frac * leg.exit_price for leg in pos.legs) / sum(leg.frac for leg in pos.legs)
         last = pos.legs[-1].exit_reason or "?"
         sig = pos.signal
         lots = float(sig.meta.get("lots") or 0.0)
+        commission, overnight, overnight_days = per_lot_costs(self.p.costs, self.bars, pos)
+        cost_per_lot = commission + overnight
+        if cost_per_lot and (self.spec is None or self.spec.money_per_price_per_lot <= 0):
+            raise ValueError("nonzero trading costs require a SymbolSpec with positive money_per_price_per_lot")
+        cost_r = cost_per_lot / (risk * self.spec.money_per_price_per_lot) if cost_per_lot else 0.0
+        gross_r = pnl / risk
+        self._positions.pop(pos.id, None)
         if self.equity is not None and self.spec is not None and lots > 0:
-            self.equity += pnl * lots * self.spec.money_per_price_per_lot
+            self.equity += pnl * lots * self.spec.money_per_price_per_lot - cost_per_lot * lots
         trade = Trade(
             trade_id=pos.id,
             signal_id=sig.id,
@@ -259,14 +274,18 @@ class SimBroker:
             entry=pos.fill_price,
             init_sl=pos.init_sl,
             exit_price=exit_avg,
-            r=pnl / risk,
+            r=gross_r - cost_r,
             mae_r=pos.side * (pos.worst - pos.fill_price) / risk,
             mfe_r=pos.side * (pos.best - pos.fill_price) / risk,
             bars_held=i - pos.fill_idx + 1,
             exit_reason=("tp1+" + last) if pos.tp1_done and last != "tp1" else last,
             regime=str(sig.meta.get("regime", "")),
             zone_id=sig.zone_id,
-            meta={**sig.meta, "tp1": sig.tp1, "tp_remote": sig.tp_remote,
+            meta={**sig.meta, "gross_r": gross_r, "cost_r": cost_r,
+                  "commission_per_lot": commission, "overnight_per_lot": overnight,
+                  "overnight_days": overnight_days, "costs_per_lot": cost_per_lot,
+                  "costs_included": True, "costs_included_in_r": True,
+                  "tp1": sig.tp1, "tp_remote": sig.tp_remote,
                   "legs": [{"frac": leg.frac, "exit": leg.exit_price, "reason": leg.exit_reason} for leg in pos.legs]},
         )
         self.trades.append(trade)

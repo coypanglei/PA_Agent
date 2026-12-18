@@ -20,7 +20,9 @@ class LlmBundle:
 
 def build_llm(params: Params, *, completion: Completion | None = None, model: str = "",
               cache: LlmCache | None = None) -> LlmBundle:
-    cache = cache or LlmCache()
+    enabled = (params.llm.veto, params.llm.context, params.llm.tp1) != ("off", "off", "off")
+    if cache is None and enabled:
+        cache = LlmCache()
     # Cached replay must use the same model key the live fill wrote under.
     if not model and (params.llm.veto, params.llm.context, params.llm.tp1) != ("off", "off", "off"):
         import os
@@ -77,6 +79,10 @@ def build_llm(params: Params, *, completion: Completion | None = None, model: st
     h1a = build_h1_align(params)
     if h1a is not None:
         filters.append(h1a)
+    from pa_engine.setups.spread_gate import build_spread_gate
+    sg = build_spread_gate(params)
+    if sg is not None:
+        filters.append(sg)
     from pa_engine.setups.session_state import build_session_filter
     sessf = build_session_filter(params)
     if sessf is not None:

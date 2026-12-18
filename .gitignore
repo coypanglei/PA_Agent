@@ -145,3 +145,19 @@ reports/backtest/
 
 data/engine_state.json
 data/engine_state_v*.json
+
+# local history data and backups (large, regenerable)
+/data/
+/reports/audit_20261217/_histdata/
+/reports/backtest/
+/backups/
+/_pull_backup_*/
+
+# research run logs and local backups (regenerable)
+/research/*/backup/
+/research/*/log_*.txt
+/research/*/err_*.txt
+/research/*/results*.jsonl
+/research/*/verify_*.jsonl
+/research/*/grid_log.txt
+/research/*/named_log.txt

@@ -68,6 +68,10 @@ svg text{font-size:11px;fill:var(--dim)}
 .filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
 .filterbar select,.filterbar input{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px}
 .filterbar input{min-width:180px}
+.filterbar input[type=date]{min-width:140px;color-scheme:dark}
+.filterbar button{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12px}
+.filterbar button:hover{border-color:var(--accent);color:var(--accent)}
+#rangeHint{color:var(--accent);font-size:12px}
 .pager{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:12px;color:var(--dim)}
 .pager button{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12px}
 .pager button:disabled{opacity:.35;cursor:default}
@@ -88,7 +92,9 @@ table.detail td.dim{color:var(--dim);width:130px}
 JS = """
 const DATA = __DATA__;
 let charts = [];
-function ec(id, fn){ if(window.echarts){ const el=document.getElementById(id); if(el){ const c=echarts.init(el); fn(c); charts.push(c);} } }
+let chartById = {};
+let rangeState = {from:null, to:null, syncing:false};
+function ec(id, fn){ if(window.echarts){ const el=document.getElementById(id); if(el){ const c=echarts.init(el); chartById[id]=c; charts.push(c); fn(c);} } }
 window.addEventListener('resize', ()=>{ charts.forEach(c=>c.resize()); });
 function tooltipDark(){ return {backgroundColor:'#232550', borderColor:'#31335e', textStyle:{color:'#e6e8f2', fontSize:12}, axisPointer:{type:'cross', crossStyle:{color:'#6b7089'}}}; }
 function axisDark(y0){ return {
@@ -96,122 +102,208 @@ function axisDark(y0){ return {
   splitLine:{show:false}, axisTick:{show:false}}; }
 function fmtDate(ms, y0){ const d=new Date(ms+(y0||0)*3600000); const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1); }
 function valAxis(name, color, form){ return {type:'value', name:name, nameTextStyle:{color:'#9aa0b8', fontSize:11}, axisLabel:{color:'#9aa0b8', fontSize:11, formatter:form}, splitLine:{lineStyle:{color:'rgba(49,51,94,.45)'}}}; }
-function dzoom(idx){ return [{type:'inside', xAxisIndex:idx},{type:'slider', xAxisIndex:idx, height:16, bottom:6, borderColor:'#31335e', backgroundColor:'#1d1f3a', fillerColor:'rgba(79,195,247,.15)', textStyle:{color:'#9aa0b8', fontSize:10}}]; }
-
+function dzoom(idx){ return [{type:'inside', xAxisIndex:idx, filterMode:'none'},{type:'slider', xAxisIndex:idx, height:16, bottom:6, borderColor:'#31335e', backgroundColor:'#1d1f3a', fillerColor:'rgba(79,195,247,.15)', textStyle:{color:'#9aa0b8', fontSize:10}, filterMode:'none'}]; }
+function takenTrades(){ return (DATA.trades||[]).filter(t=>!t.skip); }
+function dayStr(ms){ const d=new Date(ms+(DATA.tz||0)*3600000); const p=n=>String(n).padStart(2,'0'); return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate()); }
+function parseDay(s){ if(!s) return null; const [y,m,d]=s.split('-').map(Number); return Date.UTC(y,m-1,d) - (DATA.tz||0)*3600000; }
+function fullRange(){
+  const ts=takenTrades().map(t=>t.exitMs).filter(x=>x!=null);
+  if(!ts.length && DATA.equity && DATA.equity.length) return {from:DATA.equity[0][0], to:DATA.equity[DATA.equity.length-1][0]+1};
+  if(!ts.length) return {from:null, to:null};
+  return {from:Math.min(...ts), to:Math.max(...ts)+1};
+}
+function filterTaken(from,to){
+  return takenTrades().filter(t=>{
+    const x=t.exitMs; if(x==null) return false;
+    if(from!=null && x<from) return false;
+    if(to!=null && x>=to) return false;
+    return true;
+  }).sort((a,b)=>a.exitMs-b.exitMs);
+}
+function buildSeries(rows){
+  const start=rows.length && rows[0].eqBefore!=null ? rows[0].eqBefore : (DATA.startEquity||0);
+  const eq=[[rows.length?rows[0].entryMs||rows[0].exitMs:0, +Number(start).toFixed(2)]];
+  const cumR=[[eq[0][0],0]];
+  let e=+start, cr=0, peak=e;
+  const dd=[[eq[0][0],0]];
+  rows.forEach(r=>{
+    e += +r.pnl||0; cr += +r.r||0; peak=Math.max(peak,e);
+    eq.push([r.exitMs, +e.toFixed(2)]);
+    cumR.push([r.exitMs, +cr.toFixed(3)]);
+    dd.push([r.exitMs, +(e-peak).toFixed(2)]);
+  });
+  return {eq, dd, cumR, start, end:e, totalR:cr};
+}
+function clipXY(pts, from, to){
+  if(!pts||!pts.length) return pts||[];
+  return pts.filter(p=> (from==null||p[0]>=from) && (to==null||p[0]<to));
+}
+function monthKey(ms){ const d=new Date(ms+(DATA.tz||0)*3600000); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0'); }
+function buildMonth(rows){
+  const m={};
+  rows.forEach(r=>{ const k=monthKey(r.exitMs); if(!m[k]) m[k]={pnl:0,n:0}; m[k].pnl+=(+r.pnl||0); m[k].n++; });
+  const keys=Object.keys(m).sort();
+  return {bar:keys.map(k=>[k, +m[k].pnl.toFixed(2)]), heat:keys.map(k=>{const [y,mo]=k.split('-').map(Number); return [y,mo,+m[k].pnl.toFixed(2),m[k].n];})};
+}
+function histBins(vals, step){
+  if(!vals.length) return [];
+  const lo=Math.floor(Math.min(...vals)/step)*step, hi=Math.ceil(Math.max(...vals)/step)*step;
+  const bins=[]; for(let x=lo;x<hi-1e-12;x+=step) bins.push([(+x.toFixed(2))+'' ,0]);
+  vals.forEach(v=>{ const i=Math.min(bins.length-1, Math.max(0, Math.floor((v-lo)/step+1e-12))); bins[i][1]++; });
+  return bins;
+}
+function fmtNum(v,d){ if(v==null||!isFinite(v)) return '-'; return Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function cls(v){ return v>0?'pos':(v<0?'neg':''); }
+function metricHTML(rows, ser){
+  const n=rows.length, pnl=rows.map(r=>+r.pnl||0), rr=rows.map(r=>+r.r||0);
+  const wins=pnl.filter(x=>x>0), losses=pnl.filter(x=>x<0);
+  const net=pnl.reduce((a,b)=>a+b,0), start=ser.start, end=ser.end;
+  const ret=start? net/start*100 : 0;
+  const peak=[]; let p=start; ser.eq.forEach(x=>{ p=Math.max(p,x[1]); peak.push(p); });
+  let maxDd=0, maxDdPct=0; ser.eq.forEach((x,i)=>{ const d=peak[i]-x[1]; if(d>maxDd){ maxDd=d; maxDdPct=peak[i]>0?d/peak[i]*100:0; } });
+  let maxDdR=0, peakR=0, cr=0; rr.forEach(r=>{ cr+=r; peakR=Math.max(peakR,cr); maxDdR=Math.max(maxDdR, peakR-cr); });
+  const winRate=n? wins.length/n : 0;
+  const avgW=wins.length? wins.reduce((a,b)=>a+b,0)/wins.length : null;
+  const avgL=losses.length? losses.reduce((a,b)=>a+b,0)/losses.length : null;
+  const payoff=(avgW!=null && avgL)? avgW/(-avgL) : null;
+  const pf=(wins.length && losses.length)? wins.reduce((a,b)=>a+b,0)/(-losses.reduce((a,b)=>a+b,0)) : null;
+  const expR=n? rr.reduce((a,b)=>a+b,0)/n : null;
+  const from=rangeState.from, to=rangeState.to;
+  const weeks=(from!=null && to!=null)? Math.max((to-from)/(7*86400000), 1/7) : (DATA.weeks||1);
+  const rPerWeek=ser.totalR/weeks, profitPerWeek=net/weeks;
+  const lots=rows.map(r=>+r.lots||0), riskM=rows.map(r=>+(r['risk$']||0)), riskP=rows.map(r=>+(r['risk%']||0));
+  const avgLots=n? lots.reduce((a,b)=>a+b,0)/n : null;
+  const avgRisk=n? riskM.reduce((a,b)=>a+b,0)/n : null;
+  const avgRiskPct=n? riskP.reduce((a,b)=>a+b,0)/n : null;
+  const split=n? rows.filter(r=>(+r.tp1Lot||0)>0).length/n : 0;
+  let streak=0,best=0; pnl.forEach(x=>{ streak=x<0?streak+1:0; best=Math.max(best,streak); });
+  const card=(k,v,c)=>'<div class="card"><div class="k">'+esc(k)+'</div><div class="v '+(c||'')+'">'+esc(v)+'</div></div>';
+  const a=[
+    card('净利润', fmtNum(net,2), cls(net)),
+    card('收益率', (ret>=0?'+':'')+fmtNum(ret,2)+'%', cls(ret)),
+    card('期末净值', fmtNum(end,2), ''),
+    card('最大回撤', fmtNum(maxDd,2)+' ('+fmtNum(maxDdPct,1)+'%)', maxDd?'neg':''),
+    card('总收益 R', fmtNum(ser.totalR,1), cls(ser.totalR)),
+    card('最大回撤 R', fmtNum(maxDdR,2), maxDdR?'neg':''),
+    card('胜率', fmtNum(winRate*100,1)+'%', ''),
+    card('盈亏比(均盈/均亏)', payoff==null?'-':fmtNum(payoff,3), ''),
+    card('利润因子', pf==null?'-':fmtNum(pf,3), cls((pf||1)-1)),
+    card('每笔期望', expR==null?'-':((expR>=0?'+':'')+fmtNum(expR,3)+'R'), cls(expR)),
+    card('每周 R', fmtNum(rPerWeek,2), cls(rPerWeek)),
+    card('平均盈利 / 亏损', (avgW==null?'-':fmtNum(avgW,2))+' / '+(avgL==null?'-':fmtNum(avgL,2)), ''),
+    card('最大单笔盈 / 亏', (pnl.length?fmtNum(Math.max(...pnl),2):'-')+' / '+(pnl.length?fmtNum(Math.min(...pnl),2):'-'), ''),
+    card('交易笔数', String(n), ''),
+    card('每周利润', fmtNum(profitPerWeek,2), cls(profitPerWeek)),
+    card('平均手数', avgLots==null?'-':fmtNum(avgLots,3), ''),
+    card('平均风险金额', avgRisk==null?'-':(fmtNum(avgRisk,2)+'（'+fmtNum(avgRiskPct,2)+'%）'), ''),
+    card('能拆 TP1 的比例', fmtNum(split*100,0)+'%', ''),
+    card('最大连亏', String(best), ''),
+  ];
+  return '<div class="cardwrap">'+a.join('')+'</div>';
+}
+function setEquityOption(c, eq, from, to){
+  const series=[
+    {name:'净值', type:'line', data:eq, step:'end', showSymbol:false, lineStyle:{width:1.8, color:'#4fc3f7'}, itemStyle:{color:'#4fc3f7'}, yAxisIndex:0, areaStyle:{color:'rgba(79,195,247,.08)'}},
+  ];
+  const hold=clipXY(DATA.hold, from, to); if(hold.length) series.push({name:'黄金持有', type:'line', data:hold, showSymbol:false, lineStyle:{width:1.3, color:'#f39c12', type:'dashed', opacity:.9}, itemStyle:{color:'#f39c12'}, yAxisIndex:0});
+  const yAxis=[ valAxis('净值', '#4fc3f7', (v)=>v>=1000? (v/1000).toFixed(1)+'k' : v.toFixed(0)) ];
+  const price=clipXY(DATA.price, from, to);
+  if(price.length){ series.push({name:DATA.symbol||'价格', type:'line', data:price, showSymbol:false, lineStyle:{width:1.1, color:'#f1c40f', opacity:.85}, itemStyle:{color:'#f1c40f'}, yAxisIndex:1}); yAxis.push(Object.assign(valAxis('价格', '#f1c40f'), {position:'right', splitLine:{show:false}})); }
+  c.setOption({
+    backgroundColor:'transparent',
+    tooltip:Object.assign(tooltipDark(), {trigger:'axis', formatter:(ps)=>{const arr=Array.isArray(ps)?ps:[ps]; return arr.map(p=>p.marker+' '+(p.seriesName||'')+': '+((p.value&&p.value[1]!=null)?Number(p.value[1]).toFixed(2):'-')).join('<br/>');}}),
+    legend:{top:4, textStyle:{color:'#9aa0b8', fontSize:11}, data:series.map(s=>s.name)},
+    grid:[{left:56, right:56, top:34, bottom:56}],
+    xAxis:axisDark(DATA.tz), yAxis:yAxis, dataZoom:dzoom(0), series:series,
+  }, {notMerge:true});
+}
+function setDdOption(c, dd){ c.setOption({ backgroundColor:'transparent', tooltip:Object.assign(tooltipDark(), {trigger:'axis'}), grid:[{left:56, right:14, top:20, bottom:48}], xAxis:axisDark(DATA.tz), yAxis:valAxis('回撤$', '#e74c3c'), dataZoom:dzoom(0), series:[{name:'回撤', type:'line', data:dd, showSymbol:false, lineStyle:{width:1.2, color:'#e74c3c'}, itemStyle:{color:'#e74c3c'}, areaStyle:{color:'rgba(231,76,60,.25)'}}]}, {notMerge:true}); }
+function setCumOption(c, cumR){ c.setOption({ backgroundColor:'transparent', tooltip:Object.assign(tooltipDark(), {trigger:'axis'}), grid:[{left:56, right:14, top:20, bottom:48}], xAxis:axisDark(DATA.tz), yAxis:valAxis('R'), dataZoom:dzoom(0), series:[{name:'累计R', type:'line', data:cumR, showSymbol:false, lineStyle:{width:1.6, color:'#b07df0'}, itemStyle:{color:'#b07df0'}, markLine:{silent:true, symbol:'none', lineStyle:{color:'#6b7089', type:'dashed', width:1}, data:[{yAxis:0}]}}]}, {notMerge:true}); }
+function setHeatOption(c, heat){
+  if(!heat.length){ c.clear(); return; }
+  const years=[...new Set(heat.map(x=>x[0]))].sort();
+  const months=Array.from({length:12},(_,i)=>i+1);
+  const maxA=Math.max(...heat.map(x=>Math.abs(x[2])),1);
+  c.setOption({ backgroundColor:'transparent', tooltip:{position:'top', backgroundColor:'#232550', borderColor:'#31335e', textStyle:{color:'#e6e8f2', fontSize:12}, formatter:p=>p.data[2].toFixed(2)+'$  ('+p.data[3]+'笔)'}, grid:{left:40, right:10, top:10, bottom:40}, xAxis:{type:'category', data:months, splitArea:{show:true}, axisLine:{lineStyle:{color:'#31335e'}}, axisLabel:{color:'#9aa0b8', fontSize:11}}, yAxis:{type:'category', data:years, splitArea:{show:true}, axisLine:{lineStyle:{color:'#31335e'}}, axisLabel:{color:'#9aa0b8', fontSize:11}}, visualMap:{min:-maxA, max:maxA, calculable:true, orient:'horizontal', left:'center', bottom:0, textStyle:{color:'#9aa0b8', fontSize:11}, inRange:{color:['#e74c3c','#1d1f3a','#2ecc71']}}, series:[{type:'heatmap', data:heat.map(x=>[x[1], x[0], x[2], x[3]]), label:{show:true, color:'#e6e8f2', fontSize:10, formatter:p=>p.data[2].toFixed(0)}}]}, {notMerge:true});
+}
+function setMonthOption(c, bar){
+  if(!bar.length){ c.clear(); return; }
+  const colors=bar.map(x=>x[1]>=0?'#2ecc71':'#e74c3c');
+  c.setOption({ backgroundColor:'transparent', tooltip:Object.assign(tooltipDark(), {trigger:'axis', axisPointer:{type:'shadow'}}), grid:[{left:56, right:14, top:16, bottom:56}], xAxis:{type:'category', data:bar.map(x=>x[0]), axisLine:{lineStyle:{color:'#31335e'}}, axisLabel:{color:'#9aa0b8', fontSize:10, rotate:45}, axisTick:{show:false}}, yAxis:valAxis('盈亏$', null), dataZoom:[{type:'inside', xAxisIndex:0},{type:'slider', xAxisIndex:0, height:14, bottom:10, borderColor:'#31335e', backgroundColor:'#1d1f3a', fillerColor:'rgba(79,195,247,.15)'}], series:[{name:'月度盈亏', type:'bar', data:bar.map(x=>x[1]), itemStyle:{color:p=>colors[p.dataIndex]}, barMaxWidth:18}]}, {notMerge:true});
+}
+function setHistOption(id, bins, color){
+  const c=chartById[id]; if(!c) return;
+  if(!bins.length){ c.clear(); return; }
+  c.setOption({ backgroundColor:'transparent', tooltip:Object.assign(tooltipDark(), {trigger:'axis', axisPointer:{type:'shadow'}}), grid:[{left:40, right:10, top:16, bottom:40}], xAxis:{type:'category', data:bins.map(x=>x[0]), axisLine:{lineStyle:{color:'#31335e'}}, axisLabel:{color:'#9aa0b8', fontSize:10, rotate:45}, axisTick:{show:false}}, yAxis:valAxis('笔数', null), series:[{type:'bar', data:bins.map(x=>x[1]), itemStyle:{color}, barMaxWidth:16}]}, {notMerge:true});
+}
+function applyRange(from, to, {fromZoom}={}){
+  rangeState.from=from; rangeState.to=to;
+  const rows=filterTaken(from,to);
+  const ser=buildSeries(rows);
+  const box=document.getElementById('metricCards'); if(box) box.innerHTML=metricHTML(rows, ser);
+  const hint=document.getElementById('rangeHint');
+  if(hint) hint.textContent = (from!=null&&to!=null) ? (dayStr(from)+' ~ '+dayStr(to-1)+' · '+rows.length+' 笔 · '+fmtNum(ser.totalR,1)+'R') : '';
+  const fi=document.getElementById('rangeFrom'), ti=document.getElementById('rangeTo');
+  if(fi && document.activeElement!==fi) fi.value = from!=null ? dayStr(from) : '';
+  if(ti && document.activeElement!==ti) ti.value = to!=null ? dayStr(to-1) : '';
+  if(chartById.eqChart) setEquityOption(chartById.eqChart, ser.eq, from, to);
+  if(chartById.ddChart) setDdOption(chartById.ddChart, ser.dd);
+  if(chartById.cumRChart) setCumOption(chartById.cumRChart, ser.cumR);
+  const mb=buildMonth(rows);
+  if(chartById.heatChart) setHeatOption(chartById.heatChart, mb.heat);
+  if(chartById.monthChart) setMonthOption(chartById.monthChart, mb.bar);
+  setHistOption('rHist', histBins(rows.map(r=>+r.r||0), 0.25), '#4fc3f7');
+  tradeState.fromMs=from; tradeState.toMs=to; tradeState.page=0; if(typeof renderTrades==='function') renderTrades();
+  if(!fromZoom && chartById.eqChart && from!=null && to!=null && ser.eq.length){
+    rangeState.syncing=true;
+    try{
+      const xs=ser.eq.map(p=>p[0]); const lo=Math.min(...xs), hi=Math.max(...xs);
+      const span=Math.max(hi-lo,1);
+      chartById.eqChart.dispatchAction({type:'dataZoom', start:0, end:100});
+    } finally { rangeState.syncing=false; }
+  }
+}
 function initEquity(){
-  const d = DATA.equity;
-  if(!d || !d.length) return;
+  const d = DATA.equity; if(!d || !d.length) return;
   ec('eqChart', c=>{
-    const series = [
-      {name:'净值', type:'line', data:d, step:'end', showSymbol:false, lineStyle:{width:1.8, color:'#4fc3f7'}, itemStyle:{color:'#4fc3f7'}, yAxisIndex:0, areaStyle:{color:'rgba(79,195,247,.08)'}},
-    ];
-    if (DATA.hold && DATA.hold.length){
-      series.push({name:'黄金持有', type:'line', data:DATA.hold, showSymbol:false, lineStyle:{width:1.3, color:'#f39c12', type:'dashed', opacity:.9}, itemStyle:{color:'#f39c12'}, yAxisIndex:0});
-    }
-        const yAxis = [ valAxis('净值', '#4fc3f7', (v)=>v>=1000? (v/1000).toFixed(1)+'k' : v.toFixed(0)) ];
-    if (DATA.price && DATA.price.length){
-      series.push({name:DATA.symbol||'价格', type:'line', data:DATA.price, showSymbol:false, lineStyle:{width:1.1, color:'#f1c40f', opacity:.85}, itemStyle:{color:'#f1c40f'}, yAxisIndex:1});
-      yAxis.push(Object.assign(valAxis('价格', '#f1c40f'), {position:'right', splitLine:{show:false}}));
-    }
-    c.setOption({
-      backgroundColor:'transparent',
-      tooltip:Object.assign(tooltipDark(), {trigger:'axis', formatter:(ps)=>{const arr=Array.isArray(ps)?ps:[ps]; return arr.map(p=>p.marker+' '+(p.seriesName||'')+': '+((p.value&&p.value[1]!=null)?Number(p.value[1]).toFixed(2):'-')).join('<br/>');}}),
-      legend:{top:4, textStyle:{color:'#9aa0b8', fontSize:11}, data:series.map(s=>s.name)},
-      grid:[{left:56, right:56, top:34, bottom:56}],
-      xAxis:axisDark(DATA.tz),
-      yAxis:yAxis,
-      dataZoom:dzoom(0),
-      series:series,
+    setEquityOption(c, d, null, null);
+    c.on('datazoom', ()=>{
+      if(rangeState.syncing) return;
+      const opt=c.getOption(); const dz=(opt.dataZoom||[]).find(z=>z.startValue!=null||z.start!=null) || (opt.dataZoom||[])[1] || (opt.dataZoom||[])[0];
+      if(!dz) return;
+      let from=dz.startValue, to=dz.endValue;
+      if(from==null || to==null){
+        const xs=d.map(p=>p[0]); const lo=Math.min(...xs), hi=Math.max(...xs);
+        from = lo + (hi-lo)*((dz.start||0)/100);
+        to = lo + (hi-lo)*((dz.end||100)/100);
+      }
+      applyRange(+from, +to+1, {fromZoom:true});
     });
   });
 }
-function initDrawdown(){
-  const d = DATA.dd;
-  if(!d || !d.length) return;
-  ec('ddChart', c=>c.setOption({
-    backgroundColor:'transparent',
-    tooltip:Object.assign(tooltipDark(), {trigger:'axis'}),
-    grid:[{left:56, right:14, top:20, bottom:48}],
-    xAxis:axisDark(DATA.tz),
-    yAxis:valAxis('回撤$', '#e74c3c'),
-    dataZoom:dzoom(0),
-    series:[{name:'回撤', type:'line', data:d, showSymbol:false, lineStyle:{width:1.2, color:'#e74c3c'}, itemStyle:{color:'#e74c3c'}, areaStyle:{color:'rgba(231,76,60,.25)'}}],
-  }));
-}
-function initCumR(){
-  const d = DATA.cumR;
-  if(!d || !d.length) return;
-  ec('cumRChart', c=>{
-    c.setOption({
-      backgroundColor:'transparent',
-      tooltip:Object.assign(tooltipDark(), {trigger:'axis'}),
-      grid:[{left:56, right:14, top:20, bottom:48}],
-      xAxis:axisDark(DATA.tz),
-      yAxis:valAxis('R'),
-      dataZoom:dzoom(0),
-      series:[{name:'累计R', type:'line', data:d, showSymbol:false, lineStyle:{width:1.6, color:'#b07df0'}, itemStyle:{color:'#b07df0'}, markLine:{silent:true, symbol:'none', lineStyle:{color:'#6b7089', type:'dashed', width:1}, data:[{yAxis:0}]}}],
-    });
-  });
-}
-function initHeat(){
-  const d = DATA.heat;
-  if (!d || !d.length) return;
-  const years = [...new Set(d.map(x=>x[0]))].sort();
-  const months = Array.from({length:12},(_,i)=>i+1);
-  const maxA = Math.max(...d.map(x=>Math.abs(x[2])), 1);
-  ec('heatChart', c=>c.setOption({
-    backgroundColor:'transparent',
-    tooltip:{position:'top', backgroundColor:'#232550', borderColor:'#31335e', textStyle:{color:'#e6e8f2', fontSize:12}, formatter:p=>p.data[2].toFixed(2)+'$  ('+p.data[3]+'笔)'},
-    grid:{left:40, right:10, top:10, bottom:40},
-    xAxis:{type:'category', data:months, splitArea:{show:true}, axisLine:{lineStyle:{color:'#31335e'}}, axisLabel:{color:'#9aa0b8', fontSize:11}},
-    yAxis:{type:'category', data:years, splitArea:{show:true}, axisLine:{lineStyle:{color:'#31335e'}}, axisLabel:{color:'#9aa0b8', fontSize:11}},
-    visualMap:{min:-maxA, max:maxA, calculable:true, orient:'horizontal', left:'center', bottom:0, textStyle:{color:'#9aa0b8', fontSize:11}, inRange:{color:['#e74c3c','#1d1f3a','#2ecc71']}},
-    series:[{type:'heatmap', data:d.map(x=>[x[1],x[0],x[2],x[3]]), label:{show:true, color:'#e6e8f2', fontSize:10, formatter:p=>p.data[2].toFixed(0)} }],
-  }));
-}
-function initMonthBar(){
-  const d = DATA.monthBar;
-  if(!d || !d.length) return;
-  ec('monthChart', c=>{
-    const colors = d.map(x=>x[1]>=0? '#2ecc71':'#e74c3c');
-    c.setOption({
-      backgroundColor:'transparent',
-      tooltip:Object.assign(tooltipDark(), {trigger:'axis', axisPointer:{type:'shadow'}}),
-      grid:[{left:56, right:14, top:16, bottom:56}],
-      xAxis:{type:'category', data:d.map(x=>x[0]), axisLine:{lineStyle:{color:'#31335e'}}, axisLabel:{color:'#9aa0b8', fontSize:10, rotate:45}, axisTick:{show:false}},
-      yAxis:valAxis('盈亏$', null),
-      dataZoom:[{type:'inside', xAxisIndex:0},{type:'slider', xAxisIndex:0, height:14, bottom:10, borderColor:'#31335e', backgroundColor:'#1d1f3a', fillerColor:'rgba(79,195,247,.15)'}],
-      series:[{name:'月度盈亏', type:'bar', data:d.map(x=>x[1]), itemStyle:{color:p=>colors[p.dataIndex]}, barMaxWidth:18}],
-    });
-  });
-}
+function initDrawdown(){ const d=DATA.dd; if(!d||!d.length) return; ec('ddChart', c=>setDdOption(c,d)); }
+function initCumR(){ const d=DATA.cumR; if(!d||!d.length) return; ec('cumRChart', c=>setCumOption(c,d)); }
+function initHeat(){ const d=DATA.heat; if(!d||!d.length) return; ec('heatChart', c=>setHeatOption(c,d)); }
+function initMonthBar(){ const d=DATA.monthBar; if(!d||!d.length) return; ec('monthChart', c=>setMonthOption(c,d)); }
 function initHist(){
   if(!DATA.rHist || !DATA.rHist.length) return;
-  const mk = (d, color) => ({type:'bar', data:d.map(x=>x[1]), itemStyle:{color}, barMaxWidth:16});
-  ec('rHist', c=>c.setOption({
-    backgroundColor:'transparent',
-    tooltip:Object.assign(tooltipDark(), {trigger:'axis', axisPointer:{type:'shadow'}}),
-    grid:[{left:40, right:10, top:16, bottom:40}],
-    xAxis:{type:'category', data:DATA.rHist.map(x=>x[0]), axisLine:{lineStyle:{color:'#31335e'}}, axisLabel:{color:'#9aa0b8', fontSize:10, rotate:45}, axisTick:{show:false}},
-    yAxis:valAxis('笔数', null),
-    series:[mk(DATA.rHist, '#4fc3f7')],
-  }));
-  if(DATA.maeHist && DATA.maeHist.length) ec('maeHist', c=>c.setOption({
-    backgroundColor:'transparent',
-    tooltip:Object.assign(tooltipDark(), {trigger:'axis', axisPointer:{type:'shadow'}}),
-    grid:[{left:40, right:10, top:16, bottom:40}],
-    xAxis:{type:'category', data:DATA.maeHist.map(x=>x[0]), axisLine:{lineStyle:{color:'#31335e'}}, axisLabel:{color:'#9aa0b8', fontSize:10, rotate:45}, axisTick:{show:false}},
-    yAxis:valAxis('笔数', null),
-    series:[mk(DATA.maeHist, '#e74c3c')],
-  }));
-  if(DATA.mfeHist && DATA.mfeHist.length) ec('mfeHist', c=>c.setOption({
-    backgroundColor:'transparent',
-    tooltip:Object.assign(tooltipDark(), {trigger:'axis', axisPointer:{type:'shadow'}}),
-    grid:[{left:40, right:10, top:16, bottom:40}],
-    xAxis:{type:'category', data:DATA.mfeHist.map(x=>x[0]), axisLine:{lineStyle:{color:'#31335e'}}, axisLabel:{color:'#9aa0b8', fontSize:10, rotate:45}, axisTick:{show:false}},
-    yAxis:valAxis('笔数', null),
-    series:[mk(DATA.mfeHist, '#2ecc71')],
-  }));
+  ec('rHist', c=>setHistOption('rHist', DATA.rHist, '#4fc3f7'));
+  if(DATA.maeHist && DATA.maeHist.length) ec('maeHist', c=>setHistOption('maeHist', DATA.maeHist, '#e74c3c'));
+  if(DATA.mfeHist && DATA.mfeHist.length) ec('mfeHist', c=>setHistOption('mfeHist', DATA.mfeHist, '#2ecc71'));
+}
+function initRangeBar(){
+  const fr=fullRange();
+  const fi=document.getElementById('rangeFrom'), ti=document.getElementById('rangeTo'), rs=document.getElementById('rangeReset');
+  if(fi && fr.from!=null){ fi.min=dayStr(fr.from); fi.max=dayStr(fr.to-1); }
+  if(ti && fr.from!=null){ ti.min=dayStr(fr.from); ti.max=dayStr(fr.to-1); }
+  const applyInputs=()=>{
+    let from=parseDay(fi && fi.value), to=parseDay(ti && ti.value);
+    if(to!=null) to += 86400000;
+    if(from==null && to==null){ const f=fullRange(); applyRange(f.from, f.to); return; }
+    applyRange(from, to);
+  };
+  if(fi) fi.onchange=applyInputs; if(ti) ti.onchange=applyInputs;
+  if(rs) rs.onclick=()=>{ if(fi) fi.value=''; if(ti) ti.value=''; const f=fullRange(); applyRange(f.from, f.to); };
 }
 
 function pct(v){ return v==null?'-':(v*100).toFixed(1)+'%'; }
@@ -274,7 +366,7 @@ function makeSortable(table){
   });
 }
 
-let tradeState={setup:'',side:'',exit:'',skip:'',q:'',page:0,per:60};
+let tradeState={setup:'',side:'',exit:'',skip:'',q:'',page:0,per:60,fromMs:null,toMs:null};
 const TRADE_COLS=[['#','#'],['signal','信号时间'],['entry','成交时间'],['exit','平仓时间'],['setup','setup'],['side','方向'],['entryP','入场'],['sl','止损'],['tp1','TP1'],['tpRemote','远端'],['lots','手数'],['tp1Lot','TP1平'],['risk$','风险$'],['risk%','风险%'],['notional','名义金额'],['margin','保证金'],['lev','实际杠杆'],['exitR','出场'],['be','保本'],['tp1P','TP1部分出场'],['runner','剩余出场'],['pnl','盈亏$'],['r','R'],['eq','平仓后净值'],['skip','跳过']];
 const TRADE_TEXT={'#':false,'signal':true,'entry':true,'exit':true,'setup':true,'side':true,'exitR':true,'skip':true,'be':false};
 function initTrades(){
@@ -287,6 +379,8 @@ function fmtT(v){ return v==null||v===''?'-':(typeof v==='number'?v.toFixed(2):v
 function renderTrades(){
   let rows=DATA.trades;
   const st=tradeState;
+  if(st.fromMs!=null) rows=rows.filter(r=>r.exitMs==null||r.exitMs>=st.fromMs);
+  if(st.toMs!=null) rows=rows.filter(r=>r.exitMs==null||r.exitMs<st.toMs);
   if(st.setup) rows=rows.filter(r=>r.setup===st.setup);
   if(st.side) rows=rows.filter(r=>r.side===st.side);
   if(st.exit) rows=rows.filter(r=>r.exitR===st.exit);
@@ -435,6 +529,7 @@ window.addEventListener('load', ()=>{
   const fb=document.getElementById('funnelBox'); if(fb) fb.innerHTML=funnelHTML();
   renderGroup();
   initTrades();
+  initRangeBar();
 });
 """
 
@@ -682,7 +777,7 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
     if len(month) and "month" in month.columns:
         for rec in month.itertuples(index=False):
             yy, mm = str(rec.month).split("-")
-            heat.append([int(yy), int(mm) - 1, round(float(rec.pnl), 2), int(rec.trades)])
+            heat.append([int(yy), int(mm), round(float(rec.pnl), 2), int(rec.trades)])
     month_bar = [[str(rec.month)[2:], round(float(rec.pnl), 2)] for rec in month.itertuples(index=False)] if len(month) else []
 
     r_vals = taken["r"].astype(float).to_numpy() if len(taken) else np.array([])
@@ -808,7 +903,11 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
             "be": bool(getattr(rec, "pre_be", False)) if hasattr(rec, "pre_be") else False,
             "tp1P": _f(getattr(rec, "tp1_exit", None)), "runner": _f(getattr(rec, "runner_exit", None)),
             "pnl": _f(getattr(rec, "pnl", None)), "r": _f(getattr(rec, "r", None)),
-            "eq": _f(getattr(rec, "equity_after", None)), "skip": skip, "ky": ky, "km": km,
+            "eq": _f(getattr(rec, "equity_after", None)),
+            "eqBefore": _f(getattr(rec, "equity_before", None)),
+            "entryMs": int(getattr(rec, "entry_ts")) if pd.notna(getattr(rec, "entry_ts", None)) else None,
+            "exitMs": int(getattr(rec, "exit_ts")) if pd.notna(getattr(rec, "exit_ts", None)) else None,
+            "skip": skip, "ky": ky, "km": km,
         })
 
     data = {
@@ -816,6 +915,8 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
         "price": price_pts, "hold": hold_pts, "heat": heat, "monthBar": month_bar,
         "rHist": r_hist, "maeHist": mae_hist, "mfeHist": mfe_hist,
         "groups": groups, "trades": trows, "funnel": summary["funnel"], "kdays": kdays,
+        "startEquity": float(cfg.start_equity), "weeks": float(per.get("weeks") or 1),
+        "riskPct": float(cfg.risk_pct),
     }
     js = JS.replace("__DATA__", json.dumps(data, ensure_ascii=False))
 
@@ -836,6 +937,16 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
         f"<div class='sub'>{per['start']} .. {per['end']}，{per['weeks']} 周，{per['bars']} 根 M15；"
         f"初始资金 {cfg.start_equity:,.0f}，每单风险 {cfg.risk_pct}% {'复利' if cfg.compound else '固定'}；"
         f"M1 子 K 覆盖 {summary['m1_coverage']:.0%}；运行 {summary.get('runtime_s', 0):.1f}s{('；' + html.escape(params_note)) if params_note else ''}</div>",
+        "<div class='filterbar' id='rangeBar'>"
+        "<span class='sub'>区间</span>"
+        "<input type='date' id='rangeFrom' title='开始日期（北京时间）'>"
+        "<span class='sub'>至</span>"
+        "<input type='date' id='rangeTo' title='结束日期（北京时间，含当天）'>"
+        "<button type='button' id='rangeReset'>全部</button>"
+        "<span id='rangeHint'></span>"
+        "<span class='sub'>也可拖动下方净值图滑块</span>"
+        "</div>",
+        "<div id='metricCards'>",
         cards([
             ("净利润", _num(mt["net_profit"], signed=True), _cls(mt["net_profit"])),
             ("收益率", f"{mt['return_pct']:+.2f}%", _cls(mt["return_pct"])),
@@ -872,10 +983,11 @@ def render_backtest(summary: dict, m: pd.DataFrame, metrics: dict, month: pd.Dat
             ("MAE 中位 / MFE 中位", f"{_num(summary.get('mae_mfe', {}).get('mae_r_median'), 2)} / {_num(summary.get('mae_mfe', {}).get('mfe_r_median'), 2)}", ""),
             ("MFE≥1R 比例", f"{(summary.get('mae_mfe', {}).get('mfe_ge_1r_frac') or 0) * 100:.0f}%", ""),
         ]),
+        "</div>",
     ]
 
     body += [
-        "<h2>净值曲线 / 价格 <span class='en'>equity &amp; price · 可拖动缩放</span></h2>",
+        "<h2>净值曲线 / 价格 <span class='en'>equity &amp; price · 选日期或拖动滑块，指标同步</span></h2>",
         f"<div class='chart-box'><div id='eqChart' class='echart' style='height:430px'></div>"
         f"<div class='svg-fallback'>{line_chart([('净值', '#4fc3f7', x, eq)] + ([('黄金持有', '#f39c12', px_arr, hold_arr)] if hold_pts else []), tz_hours=tz_hours, y_label='账户货币')}</div></div>",
         "<div class='chart-row'>",

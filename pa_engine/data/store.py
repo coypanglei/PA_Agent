@@ -12,6 +12,7 @@ import pandas as pd
 
 from pa_engine.config import ROOT
 from pa_engine.core.types import BarFrame
+from pa_engine.data.file_lock import file_lock
 
 HISTORY_DIR = ROOT / "data" / "history"
 
@@ -41,9 +42,13 @@ def bars_path(symbol: str, tf: str, root: Path | None = None) -> Path:
 
 
 def save_bars(df: pd.DataFrame, symbol: str, tf: str, root: Path | None = None) -> Path:
+    """Atomically replace the snapshot. Read-modify-write callers hold file_lock.
+
+    No lock is acquired here, avoiding nested locks in merge_save and sync_bars.
+    """
     path = bars_path(symbol, tf, root)
     path.parent.mkdir(parents=True, exist_ok=True)
-    df = df[COLUMNS].sort_values("ts").drop_duplicates("ts", keep="last").reset_index(drop=True)
+    df = df[COLUMNS].sort_values("ts", kind="stable").drop_duplicates("ts", keep="last").reset_index(drop=True)
     tmp = path.with_suffix(f".{os.getpid()}.tmp")
     df.to_parquet(tmp, index=False)
     for _ in range(40):
@@ -57,12 +62,17 @@ def save_bars(df: pd.DataFrame, symbol: str, tf: str, root: Path | None = None) 
 
 
 def merge_save(df_new: pd.DataFrame, symbol: str, tf: str, root: Path | None = None) -> pd.DataFrame:
+    """Merge under a process lock, with incoming rows winning duplicate timestamps.
+
+    Unlike sync_bars (insert-only), this intentionally updates existing bars.
+    """
     path = bars_path(symbol, tf, root)
-    if path.exists():
-        old = pd.read_parquet(path)
-        df_new = pd.concat([old, df_new], ignore_index=True)
-    save_bars(df_new, symbol, tf, root)
-    return load_df(symbol, tf, root)
+    with file_lock(path):
+        if path.exists():
+            old = pd.read_parquet(path)
+            df_new = pd.concat([old, df_new], ignore_index=True)
+        save_bars(df_new, symbol, tf, root)
+        return load_df(symbol, tf, root)
 
 
 def load_df(symbol: str, tf: str, root: Path | None = None) -> pd.DataFrame:

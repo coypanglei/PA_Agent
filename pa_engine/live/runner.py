@@ -18,6 +18,7 @@ from pa_engine.engine.core import Engine, EventLog
 from pa_engine.engine.state_store import EngineState, append_jsonl
 from pa_engine.exec.mt5_broker import Mt5Broker
 from pa_engine.features.compute import compute_features
+from pa_engine.live.market_hours import is_weekend_closed
 from pa_engine.notify.alerts import (daily_digest, data_gap_alert, errors_alert, event_alert, recovered_alert,
                                      start_alert)
 from pa_engine.notify.pushplus import Notifier
@@ -92,6 +93,9 @@ class LiveRunner:
             int(b["day"]), float(b["realized_r"]), int(b["consecutive_losses"]))
         self.errors = 0
         self.last_error: str | None = None
+        self.last_success_ts: int | None = None
+        self._prepared_bars = None
+        self._prepared_features = None
         self._m1_synced = 0.0
 
     def sync_store(self, *, full: bool = False) -> None:
@@ -110,7 +114,7 @@ class LiveRunner:
             if res["added"] and full:
                 self._event({"kind": "bars_synced", "tf": tf, "added": res["added"],
                              "first": res.get("first"), "last": res.get("last")})
-            if res["gap_lost"]:
+            if res["gap_lost"] and not is_weekend_closed():
                 self.notifier.notify(data_gap_alert(tf))
 
     def _event(self, e: dict) -> None:
@@ -120,6 +124,8 @@ class LiveRunner:
             append_jsonl(self.paths["trades"], row)
         if e.get("kind") not in ("dry_send",):
             logger.info("%s", json.dumps({k: v for k, v in e.items() if k != "trade"}, ensure_ascii=False, default=str))
+        if is_weekend_closed(int(row.get("ts") or _now_ms())):
+            return
         engine = getattr(self, "engine", None)
         msg = event_alert(row, day_r=engine.book.realized_r if engine is not None else None)
         if msg is not None:
@@ -131,7 +137,9 @@ class LiveRunner:
                 raise RuntimeError(f"MT5 initialize failed: {self.mt5.last_error()}")
             self.mt5.symbol_select(self.p.symbol, True)
         info = self.mt5.terminal_info()
-        if info is not None and not info.connected:
+        if info is None:
+            raise RuntimeError("MT5 terminal information unavailable after initialize")
+        if not info.connected:
             raise RuntimeError("MT5 terminal is not connected to the trade server")
 
     def _equity(self) -> float | None:
@@ -147,6 +155,8 @@ class LiveRunner:
         if not sp.flat_at:
             return
         now_ms = _now_ms() if now_ms is None else now_ms
+        if is_weekend_closed(now_ms):
+            return
         tz_ms = int(sp.tz_offset_hours * 3_600_000)
         day = (now_ms + tz_ms) // 86_400_000
         hh, mm = (int(x) for x in sp.flat_at.split(":"))
@@ -203,23 +213,74 @@ class LiveRunner:
         df = df.tail(want).reset_index(drop=True)
         return df, frame_from_df(df, self.tf, tick=self.spec.tick_size)
 
+    def _latest_closed_ts(self) -> int:
+        """Probe only the last closed and forming bars using the store UTC conversion."""
+        tf_const = getattr(self.mt5, f"TIMEFRAME_{self.tf}")
+        rates = self.mt5.copy_rates_from_pos(self.p.symbol, tf_const, 0, 2)
+        df = rates_to_df(rates, self.spec.point)
+        if not len(df):
+            raise RuntimeError("MT5 closed bar probe returned no bars")
+        return int(df["ts"].iloc[-1])
+
+    def _recover_clock_actions(self, now_ms: int) -> None:
+        """Apply overdue exits without scanning or replaying historical entries."""
+        sp = self.p.session
+        flat_ts = None
+        if sp.flat_at:
+            hh, mm = (int(x) for x in sp.flat_at.split(":"))
+            offset = int(sp.tz_offset_hours * 3_600_000)
+            local_now = now_ms + offset
+            flat_ts = (local_now // 86_400_000) * 86_400_000 + (hh * 60 + mm) * 60_000 - offset
+            if flat_ts > now_ms:
+                flat_ts -= 86_400_000
+        for sig in list(self.broker.pending()):
+            if flat_ts is not None and sig.ts < flat_ts <= now_ms:
+                self.broker.cancel(sig.id, "session_flat")
+            elif sig.expires_ts <= now_ms:
+                self.broker.cancel(sig.id, "expired")
+        for pos in list(self.broker.positions()):
+            if flat_ts is not None and pos.fill_ts < flat_ts <= now_ms:
+                self.broker.close_position(pos.id, "session_flat")
+            elif (self.p.exits.max_bars_in_trade
+                  and (now_ms - pos.fill_ts) // self.tf_ms - 1 >= self.p.exits.max_bars_in_trade):
+                self.broker.close_position(pos.id, "time_stop")
+
     def step(self) -> bool:
         """One poll. Returns True when a new closed bar was processed."""
         self._connect()
+        try:
+            latest_ts = self._latest_closed_ts()
+            bars = self._prepared_bars
+            probe_regressed = bars is not None and latest_ts < int(bars.ts[-1])
+            # The first poll warms ATR even when the persisted bar was already handled.
+            if bars is None or latest_ts > int(bars.ts[-1]):
+                _, bars = self._bars()
+                if len(bars) and int(bars.ts[-1]) < latest_ts:
+                    raise RuntimeError("MT5 history window is behind the closed bar probe")
+                self._prepare_features(bars)
+        except Exception:
+            # Market-data failures must not suspend management of existing exposure.
+            # Broker keeps its last valid ATR snapshot, or its conservative fallback.
+            try:
+                self.broker.sync(self.engine)
+                self._recover_clock_actions(_now_ms())
+            except Exception:
+                logger.exception("exposure management also failed during market-data failure")
+            raise
+        f = self._prepared_features
         self.broker.sync(self.engine)
-        _, bars = self._bars()
-        if len(bars) < 300:
-            raise RuntimeError(f"only {len(bars)} bars")
-        if self.p.big_cycle.htf_enabled and len(bars) < MIN_HTF_BARS:
-            # The weekly gate silently passes when its slope is NaN, so a short
-            # window would run the strategy with the gate OFF while the backtest
-            # has it ON. Fail loudly instead of diverging silently.
-            raise RuntimeError(
-                f"weekly gate needs >= {MIN_HTF_BARS} bars for a causal EMA20 slope, got {len(bars)}")
+        now_ms = _now_ms()
+        self._recover_clock_actions(now_ms)
         last_ts = int(bars.ts[-1])
+        if probe_regressed:
+            raise RuntimeError(f"MT5 closed bar probe regressed: {latest_ts} < {last_ts}")
+        age_ms = now_ms - (last_ts + self.tf_ms)
+        # Allow one full period after close, then block obsolete entry signals.
+        # Keep broker reconciliation above active while the market feed is stale.
+        if age_ms < 0 or age_ms > self.tf_ms:
+            raise RuntimeError(f"stale or future closed bar: bar_ts={last_ts}, age_ms={age_ms}")
         if last_ts <= self.state.last_bar_ts:
             return False
-        f = compute_features(bars, self.p.features, self.p.regime)
         i = len(bars) - 1
         self.broker.refresh()
         placed = self.engine.on_bar_close(bars, f, i)
@@ -233,6 +294,21 @@ class LiveRunner:
             self.sync_store()  # after the orders: storing (M1 hourly) takes a few seconds
         return True
 
+    def _prepare_features(self, bars) -> None:
+        """Preserve the full-history warmup and publish closed-bar ATR before sync."""
+        if len(bars) < 300:
+            raise RuntimeError(f"only {len(bars)} bars")
+        if self.p.big_cycle.htf_enabled and len(bars) < MIN_HTF_BARS:
+            # The weekly gate silently passes when its slope is NaN, so a short
+            # window would run the strategy with the gate OFF while the backtest
+            # has it ON. Fail loudly instead of diverging silently.
+            raise RuntimeError(
+                f"weekly gate needs >= {MIN_HTF_BARS} bars for a causal EMA20 slope, got {len(bars)}")
+        f = compute_features(bars, self.p.features, self.p.regime)
+        self.broker.set_features(bars, f)
+        self._prepared_bars = bars
+        self._prepared_features = f
+
     def write_health(self) -> None:
         h = self.paths["health"]
         h.parent.mkdir(parents=True, exist_ok=True)
@@ -240,11 +316,18 @@ class LiveRunner:
             "ts": _now_ms(), "params": self.p.version, "dry": self.cfg.dry, "tag": self.cfg.tag,
             "last_bar_ts": self.state.last_bar_ts,
             "open_trades": len(self.state.trades), "book": self.state.book, "errors": self.errors,
-            "last_error": self.last_error,
+            "last_error": self.last_error, "last_success_ts": self.last_success_ts,
         }, indent=1), encoding="utf-8")
 
     def run(self, *, once: bool = False) -> None:
         last_health = 0.0
+        if is_weekend_closed():
+            # Exit cleanly (no STOPPED flag) so weekend pushes/trading stop, and the
+            # watchdog can bring us back after Sunday 23:00 UTC.
+            self.last_error = "weekend_closed"
+            logger.info("XAUUSD weekend close; live instance tag=%s exiting", self.cfg.tag or "-")
+            self.write_health()
+            return
         try:
             self._connect()
             if self.cfg.store_bars:
@@ -253,16 +336,24 @@ class LiveRunner:
             pass
         self.notifier.notify(start_alert(self.p.version, self.cfg.dry, self._equity(), len(self.state.trades)))
         while True:
+            if is_weekend_closed():
+                self.last_error = "weekend_closed"
+                logger.info("XAUUSD weekend close; live instance tag=%s exiting", self.cfg.tag or "-")
+                self.write_health()
+                self.notifier.flush()
+                return
             try:
                 self.step()
                 if self.errors >= ERROR_ALERT_AT:
                     self.notifier.notify(recovered_alert(self.errors))
                 self.errors = 0
+                self.last_error = None
+                self.last_success_ts = _now_ms()
             except Exception as exc:  # noqa: BLE001 - keep the loop alive, report via health
                 self.errors += 1
                 self.last_error = f"{type(exc).__name__}: {exc}"
                 logger.exception("live step failed (%d in a row)", self.errors)
-                if self.errors >= ERROR_ALERT_AT:
+                if self.errors >= ERROR_ALERT_AT and not is_weekend_closed():
                     self.notifier.notify(errors_alert(self.errors, self.last_error))
                     try:
                         self.mt5.shutdown()

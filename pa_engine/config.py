@@ -258,6 +258,9 @@ class CostParams(_M):
     default_spread: float = 0.20
     slippage_atr: float = 0.02
     spread_add: float = 0.0  # stress test: added to every bar's spread (price units)
+    commission_per_lot: float = 0.0  # round turn, account currency
+    overnight_long_per_lot: float = 0.0  # per broker day, negative is income
+    overnight_short_per_lot: float = 0.0
 
 
 class LlmParams(_M):
@@ -301,6 +304,31 @@ class AtrFloorParams(_M):
     # 0 disables; otherwise the path requires below_ema_above_min <= frac <= max.
     below_above_ema_min: float = 0.0
     below_above_ema_max: float = 1.0
+
+
+class AtrSetupSwitchParams(_M):
+    """Switch enabled setups by absolute ATR: low-vol vs high-vol regimes.
+
+    Below `atr_below` only `low_vol_setups` may fire; at/above it only
+    `high_vol_setups`. Empty list = no restriction for that branch.
+    """
+    enabled: bool = False
+    atr_below: float = 3.0
+    low_vol_setups: list[str] = Field(default_factory=list)
+    high_vol_setups: list[str] = Field(default_factory=list)
+
+
+class SpreadGateParams(_M):
+    """Live spread guard: skip signals when the quoted spread blows out.
+
+    In backtest the spread column is usually 0; when `use_default_when_missing`
+    is true the configured default_spread is used so the gate is testable.
+    """
+    enabled: bool = False
+    max_spread: float = 0.0        # price units; 0 = off
+    max_spread_atr: float = 0.0    # spread as a fraction of ATR; 0 = off
+    use_default_when_missing: bool = False
+    setups: list[str] = Field(default_factory=list)  # empty = all setups
 
 
 class PaRangeGateParams(_M):
@@ -355,6 +383,7 @@ class VrStateParams(_M):
     k: int = 8
     window: int = 200
     min_vr: float = 0.84
+    setups: list[str] = Field(default_factory=list)  # empty = all setups
 
 
 class H1AlignParams(_M):
@@ -406,6 +435,9 @@ class BigCycleParams(_M):
     # and widen their stop to dw_stop_atr. Backtest 2021-2026: exp +0.098R on 202
     # trades, but 2024/2025 have zero samples, so it ships disabled.
     downtrend_wide_long: bool = False
+    # v058 variant: keep the downtrend wide-stop module but allow shorts too
+    # (removes the weekly long-only restriction; shorts keep their normal stop).
+    dw_allow_shorts: bool = False
     dw_stop_atr: float = 8.0
     # Only arm the downtrend module when the weekly slope is at or below this value.
     # Between dw_slope_max and the side threshold the module stands aside (no trade),
@@ -470,6 +502,8 @@ class Params(_M):
     bos_state: BosStateParams = Field(default_factory=BosStateParams)
     kelly_gate: KellyGateParams = Field(default_factory=KellyGateParams)
     regime_switch: RegimeSwitchParams = Field(default_factory=RegimeSwitchParams)
+    atr_setup_switch: AtrSetupSwitchParams = Field(default_factory=AtrSetupSwitchParams)
+    spread_gate: SpreadGateParams = Field(default_factory=SpreadGateParams)
 
     def sha(self) -> str:
         """Hash of the fully-resolved parameters (defaults included), minus labels."""

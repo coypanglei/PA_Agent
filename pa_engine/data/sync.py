@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from pa_engine.data.file_lock import file_lock
 from pa_engine.data.mt5_history import rates_to_df
 from pa_engine.data.store import COLUMNS, TF_MS, SymbolSpec, bars_path, load_df, save_bars
 
@@ -48,11 +49,15 @@ def sync_bars(mt5, symbol: str, tf: str, spec: SymbolSpec, *, full: bool = False
     new = rates_to_df(rates, spec.point)
     if not len(new):
         return out
-    old = load_df(symbol, tf, root) if path.exists() else pd.DataFrame(columns=COLUMNS)
-    add = new[~new["ts"].isin(old["ts"])]
-    if len(add):
-        save_bars(pd.concat([old, add], ignore_index=True), symbol, tf, root)
-        out.update(added=int(len(add)), first=int(add["ts"].min()), last=int(add["ts"].max()))
+    # Fetch outside the lock, then re-read inside it. A competing merge or sync
+    # may have inserted timestamps while MT5 was being queried. Existing rows
+    # always win here, unlike merge_save which intentionally keeps incoming rows.
+    with file_lock(path):
+        old = load_df(symbol, tf, root) if path.exists() else pd.DataFrame(columns=COLUMNS)
+        add = new[~new["ts"].isin(old["ts"])]
+        if len(add):
+            save_bars(pd.concat([old, add], ignore_index=True), symbol, tf, root)
+            out.update(added=int(len(add)), first=int(add["ts"].min()), last=int(add["ts"].max()))
     # MT5 no longer has the bars right after our newest one: that stretch is gone for good.
     out["gap_lost"] = last is not None and int(new["ts"].min()) > last + tf_ms and int(new["ts"].min()) - last > 3 * 86_400_000
     if out["added"] or out["gap_lost"]:

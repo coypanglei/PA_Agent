@@ -21,6 +21,7 @@ class VarianceRatioFilter:
         self.k = c.k
         self.window = c.window
         self.min_vr = c.min_vr
+        self.setups = set(getattr(c, "setups", []) or [])
         self._vr = None
 
     def _build(self, ctx: Ctx) -> None:
@@ -35,6 +36,8 @@ class VarianceRatioFilter:
         self._vr = np.concatenate(([np.nan], vr[:-1]))
 
     def __call__(self, sig: Signal, ctx: Ctx, i: int) -> str | None:
+        if self.setups and sig.setup not in self.setups:
+            return None
         if self._vr is None:
             self._build(ctx)
         if i >= len(self._vr):

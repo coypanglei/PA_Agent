@@ -52,6 +52,14 @@ class LiveTrade:
     tp1_done: bool = False
     protected: bool = False  # pre-TP1 breakeven/lock applied
     best: float | None = None  # most favourable bid (long) / ask (short) since fill
+    send_state: str = "accepted"  # legacy records were saved after acceptance
+    tp1_target_volume: float | None = None  # remaining volume after TP1, persisted before send
+    tp1_close_requested: bool = False
+    tp1_sl_pending: bool = False
+    tp1_close_order: int = 0
+    close_requested: bool = False
+    close_order: int = 0
+    close_reason: str | None = None
 
     @property
     def sig(self) -> Signal:
@@ -63,6 +71,8 @@ class EngineState:
     trades: dict[str, LiveTrade] = field(default_factory=dict)
     book: dict = field(default_factory=lambda: {"day": -1, "realized_r": 0.0, "consecutive_losses": 0})
     last_bar_ts: int = 0
+    completed_ids: list[str] = field(default_factory=list)
+    account_key: str | None = None
     path: Path = STATE_PATH
 
     @classmethod
@@ -74,11 +84,15 @@ class EngineState:
             trades={k: LiveTrade(**v) for k, v in d.get("trades", {}).items()},
             book=d.get("book", {"day": -1, "realized_r": 0.0, "consecutive_losses": 0}),
             last_bar_ts=int(d.get("last_bar_ts", 0)),
+            completed_ids=list(d.get("completed_ids", [])),
+            account_key=d.get("account_key"),
             path=path,
         )
 
     def save(self) -> None:
-        d = {"trades": {k: asdict(v) for k, v in self.trades.items()}, "book": self.book, "last_bar_ts": self.last_bar_ts}
+        d = {"trades": {k: asdict(v) for k, v in self.trades.items()}, "book": self.book,
+             "last_bar_ts": self.last_bar_ts, "completed_ids": self.completed_ids,
+             "account_key": self.account_key}
         _atomic_write(self.path, json.dumps(d, indent=1))
 
 

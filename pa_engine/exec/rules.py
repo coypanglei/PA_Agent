@@ -59,8 +59,11 @@ def _tier_gap(ex: ExitParams, pos: Position) -> float:
 
 
 def _atr_scale(f: Features, i: int, window: int, lo: float, hi: float) -> float:
-    """ATR / rolling-median(ATR), clipped. 1.0 when anything is missing."""
-    if window <= 0:
+    """ATR at closed index i / preceding rolling median, clipped.
+
+    Missing closed history (including i=-1 before the first close) uses 1.0.
+    """
+    if window <= 0 or i < 0 or i >= len(f.atr):
         return 1.0
     atr = np.asarray(f.atr, float)
     if not np.isfinite(atr[i]) or atr[i] <= 0:
@@ -234,7 +237,11 @@ def pre_be_struct_sl2(pos: Position, f: Features, i: int, close: float, ex: Exit
     return sl
 
 def ratchet_sl_scaled(pos: Position, ex: ExitParams, f: Features, i: int) -> float | None:
-    """ratchet_sl with the ATR-scaled tier gap applied to the runner leg."""
+    """ratchet_sl with the ATR-scaled tier gap applied to the runner leg.
+
+    i is the latest fully closed feature index available at the decision time.
+    During execution bar j, callers must pass j-1, including for M15 fallback.
+    """
     unit = abs(pos.signal.tp1 - pos.fill_price)
     if not pos.tp1_done:
         return ratchet_sl(pos, ex)

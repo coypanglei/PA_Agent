@@ -20,8 +20,9 @@ def pa_risk_mult(feat: dict, side: int, *, enabled: bool = True,
     """Multiplier for the 1% risk budget, from the signal-bar snapshot only."""
     if not enabled:
         return 1.0
-    cp = float(feat.get("close_pos", 0.5) or 0.5)
-    br = float(feat.get("body_ratio", 0.5) or 0.5)
+    cp_raw, br_raw = feat.get("close_pos"), feat.get("body_ratio")
+    cp = 0.5 if cp_raw is None else float(cp_raw)
+    br = 0.5 if br_raw is None else float(br_raw)
     rh = float(feat.get("range_height_atr", 0.0) or 0.0)
     ai = int(feat.get("always_in", 0) or 0)
     # (a) signal bar quality: a bar closing at the extreme with a real body is the

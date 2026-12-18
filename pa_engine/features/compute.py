@@ -111,20 +111,24 @@ def _pivots(h: np.ndarray, l: np.ndarray, n: int) -> Pivots:
 
 
 def _swing_levels(size: int, piv: Pivots) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    last_sh = np.full(size, np.nan)
-    prev_sh = np.full(size, np.nan)
-    last_sl = np.full(size, np.nan)
-    prev_sl = np.full(size, np.nan)
-    cur = {True: [np.nan, np.nan], False: [np.nan, np.nan]}
-    j = 0
-    k = len(piv.idx)
-    for i in range(size):
-        while j < k and piv.conf[j] <= i:
-            hi = bool(piv.is_high[j])
-            cur[hi] = [float(piv.price[j]), cur[hi][0]]
-            j += 1
-        last_sh[i], prev_sh[i] = cur[True]
-        last_sl[i], prev_sl[i] = cur[False]
+    # Forward-fill event indices, not prices: a NaN pivot is still an update.
+    # Pivots are confirmation-sorted. Filtering each side keeps its input order,
+    # including multiple pivots confirmed on the same bar and their prev values.
+    def side_levels(is_high: bool) -> tuple[np.ndarray, np.ndarray]:
+        mask = (piv.is_high == is_high) & (piv.conf < size)
+        price = piv.price[mask].astype(float, copy=False)
+        event = np.zeros(size, dtype=np.intp)
+        if size and price.size:
+            conf = np.maximum(piv.conf[mask], 0)
+            # maximum.at also retains the final event when confirmations repeat.
+            np.maximum.at(event, conf, np.arange(1, price.size + 1))
+            np.maximum.accumulate(event, out=event)
+        last = np.concatenate(([np.nan], price))
+        prev = np.concatenate(([np.nan, np.nan], price[:-1]))
+        return last[event], prev[event]
+
+    last_sh, prev_sh = side_levels(True)
+    last_sl, prev_sl = side_levels(False)
     return last_sh, prev_sh, last_sl, prev_sl
 
 
