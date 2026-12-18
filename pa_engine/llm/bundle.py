@@ -89,6 +89,10 @@ def build_llm(params: Params, *, completion: Completion | None = None, model: st
     kg = build_kelly_gate(params)
     if kg is not None:
         filters.append(kg)
+    from pa_engine.setups.pattern_gate import build_pattern_gate
+    pg = build_pattern_gate(params)
+    if pg is not None:
+        filters.append(pg)
     stats = {}
     for name, obj in (("context", ctx), ("veto", veto), ("tp1", tp1)):
         if obj is not None and hasattr(obj, "stats"):

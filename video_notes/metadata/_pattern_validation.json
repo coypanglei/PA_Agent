@@ -1,0 +1,327 @@
+{
+  "main": {
+    "symbol": "XAUUSD",
+    "tf": "M15",
+    "bars": 421701,
+    "events": 16472,
+    "broken": 9379,
+    "target_hit_rate": 0.6947435760742083,
+    "target_hit_rate_null": 0.6982532751091703,
+    "retest_rate": 0.923126132849984,
+    "fail_rate": 0.47712975796993284,
+    "fail_rate_null": 0.4733624454148472,
+    "events_null": 15699,
+    "broken_null": 9160,
+    "by_context": {
+      "trend_up": {
+        "n": 258,
+        "target_hit": 0.6395348837209303,
+        "fail": 0.4883720930232558
+      },
+      "trend_down": {
+        "n": 192,
+        "target_hit": 0.625,
+        "fail": 0.4010416666666667
+      },
+      "range": {
+        "n": 6600,
+        "target_hit": 0.6893939393939394,
+        "fail": 0.4871212121212121
+      },
+      "transition": {
+        "n": 2143,
+        "target_hit": 0.7097526831544564,
+        "fail": 0.46336910872608494
+      }
+    },
+    "breakout_tests": 42090,
+    "breakout_tested_rate": 0.8593490140175813
+  },
+  "is_oos": {
+    "IS": {
+      "n": 4664,
+      "target_hit": 0.6944682675814752,
+      "fail": 0.4753430531732418
+    },
+    "OOS": {
+      "n": 4715,
+      "target_hit": 0.6950159066808059,
+      "fail": 0.47889713679745494
+    }
+  },
+  "robustness": {
+    "NAS100": {
+      "symbol": "NAS100",
+      "tf": "M15",
+      "bars": 71567,
+      "events": 2523,
+      "broken": 1441,
+      "target_hit_rate": 0.6925746009715475,
+      "target_hit_rate_null": 0.7032467532467532,
+      "retest_rate": 0.9174184594031922,
+      "fail_rate": 0.5072866065232478,
+      "fail_rate_null": 0.5097402597402597,
+      "events_null": 2632,
+      "broken_null": 1540,
+      "by_context": {
+        "trend_up": {
+          "n": 65,
+          "target_hit": 0.8,
+          "fail": 0.46153846153846156
+        },
+        "trend_down": {
+          "n": 36,
+          "target_hit": 0.5,
+          "fail": 0.5277777777777778
+        },
+        "range": {
+          "n": 990,
+          "target_hit": 0.695959595959596,
+          "fail": 0.5262626262626262
+        },
+        "transition": {
+          "n": 307,
+          "target_hit": 0.6644951140065146,
+          "fail": 0.46905537459283386
+        }
+      },
+      "breakout_tests": 9084,
+      "breakout_tested_rate": 0.8708718626155878
+    },
+    "US500": {
+      "symbol": "US500",
+      "tf": "M15",
+      "bars": 67903,
+      "events": 2514,
+      "broken": 1455,
+      "target_hit_rate": 0.7037800687285224,
+      "target_hit_rate_null": 0.7070234113712375,
+      "retest_rate": 0.9168384879725086,
+      "fail_rate": 0.49896907216494846,
+      "fail_rate_null": 0.4916387959866221,
+      "events_null": 2572,
+      "broken_null": 1495,
+      "by_context": {
+        "trend_up": {
+          "n": 65,
+          "target_hit": 0.6461538461538462,
+          "fail": 0.6153846153846154
+        },
+        "trend_down": {
+          "n": 31,
+          "target_hit": 0.4838709677419355,
+          "fail": 0.5161290322580645
+        },
+        "range": {
+          "n": 999,
+          "target_hit": 0.7027027027027027,
+          "fail": 0.5045045045045045
+        },
+        "transition": {
+          "n": 323,
+          "target_hit": 0.7213622291021672,
+          "fail": 0.47368421052631576
+        }
+      },
+      "breakout_tests": 8431,
+      "breakout_tested_rate": 0.8739176847349069
+    },
+    "XAGUSD": {
+      "symbol": "XAGUSD",
+      "tf": "M15",
+      "bars": 71726,
+      "events": 2786,
+      "broken": 1612,
+      "target_hit_rate": 0.6904466501240695,
+      "target_hit_rate_null": 0.7065789473684211,
+      "retest_rate": 0.9280397022332506,
+      "fail_rate": 0.4497518610421836,
+      "fail_rate_null": 0.44802631578947366,
+      "events_null": 2639,
+      "broken_null": 1520,
+      "by_context": {
+        "trend_up": {
+          "n": 28,
+          "target_hit": 0.75,
+          "fail": 0.4642857142857143
+        },
+        "trend_down": {
+          "n": 23,
+          "target_hit": 0.6956521739130435,
+          "fail": 0.391304347826087
+        },
+        "range": {
+          "n": 1176,
+          "target_hit": 0.6802721088435374,
+          "fail": 0.4710884353741497
+        },
+        "transition": {
+          "n": 352,
+          "target_hit": 0.7045454545454546,
+          "fail": 0.3977272727272727
+        }
+      },
+      "breakout_tests": 7734,
+      "breakout_tested_rate": 0.8683734160848203
+    },
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "tf": "M15",
+      "bars": 75117,
+      "events": 3011,
+      "broken": 1761,
+      "target_hit_rate": 0.6609880749574105,
+      "target_hit_rate_null": 0.6822157434402333,
+      "retest_rate": 0.9222032935831914,
+      "fail_rate": 0.5019875070982396,
+      "fail_rate_null": 0.4793002915451895,
+      "events_null": 2885,
+      "broken_null": 1715,
+      "by_context": {
+        "trend_up": {
+          "n": 51,
+          "target_hit": 0.6078431372549019,
+          "fail": 0.5098039215686274
+        },
+        "trend_down": {
+          "n": 50,
+          "target_hit": 0.74,
+          "fail": 0.52
+        },
+        "range": {
+          "n": 1202,
+          "target_hit": 0.6505823627287853,
+          "fail": 0.519134775374376
+        },
+        "transition": {
+          "n": 416,
+          "target_hit": 0.6754807692307693,
+          "fail": 0.4543269230769231
+        }
+      },
+      "breakout_tests": 8582,
+      "breakout_tested_rate": 0.877883943136798
+    },
+    "GBPUSD": {
+      "symbol": "GBPUSD",
+      "tf": "M15",
+      "bars": 75115,
+      "events": 3086,
+      "broken": 1783,
+      "target_hit_rate": 0.6797532249018509,
+      "target_hit_rate_null": 0.6784643071385723,
+      "retest_rate": 0.9220415030846887,
+      "fail_rate": 0.47448121144139094,
+      "fail_rate_null": 0.47450509898020393,
+      "events_null": 2862,
+      "broken_null": 1667,
+      "by_context": {
+        "trend_up": {
+          "n": 52,
+          "target_hit": 0.5961538461538461,
+          "fail": 0.4807692307692308
+        },
+        "trend_down": {
+          "n": 30,
+          "target_hit": 0.6666666666666666,
+          "fail": 0.5666666666666667
+        },
+        "range": {
+          "n": 1289,
+          "target_hit": 0.674166020170675,
+          "fail": 0.4794414274631497
+        },
+        "transition": {
+          "n": 372,
+          "target_hit": 0.6935483870967742,
+          "fail": 0.46236559139784944
+        }
+      },
+      "breakout_tests": 8618,
+      "breakout_tested_rate": 0.8797864933859364
+    },
+    "USDJPY": {
+      "symbol": "USDJPY",
+      "tf": "M15",
+      "bars": 75117,
+      "events": 2919,
+      "broken": 1648,
+      "target_hit_rate": 0.683252427184466,
+      "target_hit_rate_null": 0.6781538461538461,
+      "retest_rate": 0.9174757281553398,
+      "fail_rate": 0.4526699029126214,
+      "fail_rate_null": 0.4787692307692308,
+      "events_null": 2798,
+      "broken_null": 1625,
+      "by_context": {
+        "trend_up": {
+          "n": 63,
+          "target_hit": 0.6190476190476191,
+          "fail": 0.47619047619047616
+        },
+        "trend_down": {
+          "n": 29,
+          "target_hit": 0.7241379310344828,
+          "fail": 0.3448275862068966
+        },
+        "range": {
+          "n": 1135,
+          "target_hit": 0.6713656387665198,
+          "fail": 0.47665198237885464
+        },
+        "transition": {
+          "n": 377,
+          "target_hit": 0.7082228116710876,
+          "fail": 0.4005305039787798
+        }
+      },
+      "breakout_tests": 8605,
+      "breakout_tested_rate": 0.8730970366066241
+    }
+  },
+  "alignment": {
+    "records": 154,
+    "llm_dtb": 43,
+    "detector_dtb": 91,
+    "agree_both": 30,
+    "agree_rate_llm": 0.6976744186046512,
+    "agree_rate_det": 0.32967032967032966,
+    "samples": [
+      {
+        "file": "2026-10-12_14-10-00_XAUUSD_15m.json",
+        "llm_dtb": false,
+        "detector_dtb": true,
+        "n_events_120": 5,
+        "k1_ts": 1791786600000
+      },
+      {
+        "file": "2026-10-12_14-10-53_XAUUSD_15m.json",
+        "llm_dtb": false,
+        "detector_dtb": true,
+        "n_events_120": 5,
+        "k1_ts": 1791783900000
+      },
+      {
+        "file": "2026-10-12_15-10-00_XAUUSD_15m.json",
+        "llm_dtb": false,
+        "detector_dtb": true,
+        "n_events_120": 5,
+        "k1_ts": 1791790200000
+      },
+      {
+        "file": "2026-10-12_16-10-00_XAUUSD_15m.json",
+        "llm_dtb": false,
+        "detector_dtb": true,
+        "n_events_120": 5,
+        "k1_ts": 1791793800000
+      },
+      {
+        "file": "2026-10-12_17-10-00_XAUUSD_15m.json",
+        "llm_dtb": false,
+        "detector_dtb": true,
+        "n_events_120": 5,
+        "k1_ts": 1791795600000
+      }
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "base": {
+    "stats": {
+      "n": 1063,
+      "total_r": 260.09,
+      "exp": 0.245,
+      "win": 0.566
+    }
+  },
+  "gate": {
+    "stats": {
+      "n": 1034,
+      "total_r": 265.81,
+      "exp": 0.257,
+      "win": 0.574
+    },
+    "veto_n": 0,
+    "veto_setups": {}
+  },
+  "early": {
+    "base": {
+      "n": 625,
+      "total_r": 102.62,
+      "exp": 0.164,
+      "win": 0.584
+    },
+    "gate": {
+      "n": 612,
+      "total_r": 106.89,
+      "exp": 0.175,
+      "win": 0.592
+    }
+  },
+  "late": {
+    "base": {
+      "n": 438,
+      "total_r": 157.47,
+      "exp": 0.36,
+      "win": 0.541
+    },
+    "gate": {
+      "n": 422,
+      "total_r": 158.91,
+      "exp": 0.377,
+      "win": 0.547
+    }
+  },
+  "cand": [
+    "R-DT-01:not_applicable+R-WG-01:satisfied"
+  ]
+}
