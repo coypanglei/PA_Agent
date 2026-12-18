@@ -1,0 +1,17 @@
+{
+  "blocked_n": 30,
+  "blocked_sum": -4.0,
+  "blocked_mean": -0.133,
+  "blocked_ci": [
+    -0.481,
+    0.259
+  ],
+  "blocked_p_ge0": 0.229,
+  "weeks": 418,
+  "delta_r_per_week": 0.0131,
+  "week_p_le0": 0.152,
+  "week_ci": [
+    -0.0122,
+    0.0384
+  ]
+}

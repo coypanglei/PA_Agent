@@ -1,0 +1,303 @@
+{
+  "video": {
+    "bvid": "BV1mMC2zvEcY",
+    "aid": 117779093004185,
+    "title": "【价格行为学·形态】双顶和双底",
+    "desc": "这期细讲双顶和双底：为什么实盘里很少有完美的形状，定义要放宽，因为很多电脑程序就是这么看的；顺势回调里的小双顶双底就是旗形和高二低二；颈线被跌破或突破后，如何用等距目标量出空间。看完能在图上认出各种不完美的双顶双底，分清顺势旗形与主要反转。\n\n内容为交易知识教学，不构成投资建议。\n本系列参考 Al Brooks 的价格行为学著作和课程，内容为个人学习整理，与原作者无关。",
+    "pic": "http://i1.hdslb.com/bfs/archive/8afc16694fdcff684fd08de43b72178a08fc0be2.jpg",
+    "duration": 835,
+    "cid": 44423907390,
+    "pubdate": 1797498000
+  },
+  "owner": {
+    "mid": 3747576658528496,
+    "name": "沈见微的K线手记",
+    "face": "https://i2.hdslb.com/bfs/face/695acc372f6f49f2e138e0940c3e98912ed4f285.jpg"
+  },
+  "season": {
+    "id": 9543936,
+    "title": "价格行为学",
+    "subtitle": null,
+    "sections": [
+      {
+        "title": "基础篇",
+        "episodes": [
+          {
+            "bvid": "BV1H4xq66Es2",
+            "aid": 117529649420114,
+            "cid": 43181016040,
+            "title": "【价格行为学·基础】看懂一根K线",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/55628710807ea12df31a8f59160bd2f3c6898eea.jpg"
+          },
+          {
+            "bvid": "BV1kVxk69Eno",
+            "aid": 117533290011400,
+            "cid": 43197272011,
+            "title": "【价格行为学·基础】看懂一段走势",
+            "duration": null,
+            "pic": "http://i0.hdslb.com/bfs/archive/f5e866aa6b9ad9e9904bb25f4ccc2cd45f14a29a.jpg"
+          },
+          {
+            "bvid": "BV1T3xW65EUT",
+            "aid": 117538625294706,
+            "cid": 43223613907,
+            "title": "【价格行为学·基础】交易里常说的几个词",
+            "duration": null,
+            "pic": "http://i2.hdslb.com/bfs/archive/1958a2555ccf29417736f3f8473deeac78d1676b.jpg"
+          },
+          {
+            "bvid": "BV1fGx46uEZH",
+            "aid": 117540739094314,
+            "cid": 43236525097,
+            "title": "【价格行为学·基础】什么是价格行为学",
+            "duration": null,
+            "pic": "http://i0.hdslb.com/bfs/archive/6a8372b838904209c0ca129a12e5678fd96245dd.jpg"
+          }
+        ]
+      },
+      {
+        "title": "形态篇",
+        "episodes": [
+          {
+            "bvid": "BV13M436DEEp",
+            "aid": 117551208076901,
+            "cid": 43287053365,
+            "title": "【价格行为学·形态】支撑和阻力（上）",
+            "duration": null,
+            "pic": "http://i0.hdslb.com/bfs/archive/d416153192779b2d9b2ab8b05ae328e5f3c71556.jpg"
+          },
+          {
+            "bvid": "BV1a9xX6TEDD",
+            "aid": 117558170622788,
+            "cid": 43326572876,
+            "title": "【价格行为学·形态】支撑和阻力（下）",
+            "duration": null,
+            "pic": "http://i2.hdslb.com/bfs/archive/95540b603ba3e2b71e872f763ee3fbe8723fda6b.jpg"
+          },
+          {
+            "bvid": "BV1RV4b6gEKA",
+            "aid": 117563891652712,
+            "cid": 43355145414,
+            "title": "【价格行为学·形态】震荡区间（上）",
+            "duration": null,
+            "pic": "http://i0.hdslb.com/bfs/archive/0c2fb79acf5db755b11c75e9dc51f3470f890ca9.jpg"
+          },
+          {
+            "bvid": "BV17A4L66Exx",
+            "aid": 117572464809492,
+            "cid": 43394795586,
+            "title": "【价格行为学·形态】震荡区间（中）",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/425685edbac4dacebf38fdd620f97ad4d4a1e6c5.jpg"
+          },
+          {
+            "bvid": "BV11vWH6wEsD",
+            "aid": 117581189027194,
+            "cid": 43440671226,
+            "title": "【价格行为学·形态】震荡区间（下）",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/d2153efd19aa2fb2c8416a08b54ea831a96effca.jpg"
+          },
+          {
+            "bvid": "BV1t9W16TEco",
+            "aid": 117598100461710,
+            "cid": 43520232884,
+            "title": "【价格行为学·形态】突破（上）",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/8c903c2d27e3be4eee3d2be75ee8c9f0e78215a5.jpg"
+          },
+          {
+            "bvid": "BV13kWR6iEUr",
+            "aid": 117603318175513,
+            "cid": 43545265751,
+            "title": "【价格行为学·形态】突破（中）",
+            "duration": null,
+            "pic": "http://i0.hdslb.com/bfs/archive/66d3b403f1a3b5c04f0452499ed897d9b74d8faf.jpg"
+          },
+          {
+            "bvid": "BV1wJWR6HEtE",
+            "aid": 117603636879243,
+            "cid": 43547165257,
+            "title": "【价格行为学·形态】假突破和陷阱",
+            "duration": null,
+            "pic": "http://i0.hdslb.com/bfs/archive/e3f48b4e8b831fe77d03521419e0afb4b3561b72.jpg"
+          },
+          {
+            "bvid": "BV1KdWo6vERf",
+            "aid": 117603737606840,
+            "cid": 43548082193,
+            "title": "【价格行为学·形态】突破测试和等距目标",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/22107134b97a5a2af58a165793d0ea46827b410b.jpg"
+          },
+          {
+            "bvid": "BV1rVsp6FEVK",
+            "aid": 117620347116403,
+            "cid": 43629481154,
+            "title": "【价格行为学·形态】突破（下）",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/c7fbd9391de789bc3cef5bebcd5da4741e5d2743.jpg"
+          },
+          {
+            "bvid": "BV1FVsp6FE1M",
+            "aid": 117620346985931,
+            "cid": 43629545746,
+            "title": "【价格行为学·形态】缺口",
+            "duration": null,
+            "pic": "http://i0.hdslb.com/bfs/archive/f6e29b02d93f3cc6dbc70b09c3c6855e8e34e663.jpg"
+          },
+          {
+            "bvid": "BV1d6sH6QEdJ",
+            "aid": 117620363894300,
+            "cid": 43629609709,
+            "title": "【价格行为学·形态】三角形",
+            "duration": null,
+            "pic": "http://i2.hdslb.com/bfs/archive/4b88cc24c9f2473d6ae75bb6aaa74b2917ee9b05.jpg"
+          },
+          {
+            "bvid": "BV1j6sH6QEn5",
+            "aid": 117620363762541,
+            "cid": 43629612098,
+            "title": "【价格行为学·形态】铁丝网",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/d7ef138b4217dd6e64c987dbbb151bd43dc39532.jpg"
+          },
+          {
+            "bvid": "BV1xCy5zLEDD",
+            "aid": 117660125761948,
+            "cid": 43830479867,
+            "title": "【价格行为学·形态】尖峰和通道",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/b653c75fd5037e204797352dd826eb252510f328.jpg"
+          },
+          {
+            "bvid": "BV1xry5z2EoG",
+            "aid": 117660142541269,
+            "cid": 43830675653,
+            "title": "【价格行为学·形态】牛旗和熊旗（上）",
+            "duration": null,
+            "pic": "http://i2.hdslb.com/bfs/archive/eb858a3d9ad066c9157bbc19ef8da1bd258394b5.jpg"
+          },
+          {
+            "bvid": "BV18ey5zHEoe",
+            "aid": 117660159317592,
+            "cid": 43830740130,
+            "title": "【价格行为学·形态】牛旗和熊旗（下）",
+            "duration": null,
+            "pic": "http://i2.hdslb.com/bfs/archive/c9db4a74c5ea64285cdf754a6e8c590398eee628.jpg"
+          },
+          {
+            "bvid": "BV1hey5zHEu5",
+            "aid": 117660159316467,
+            "cid": 43830870050,
+            "title": "【价格行为学·形态】通道（上）：什么是通道",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/763845bc636abe2eec7358b834f61028320018e9.jpg"
+          },
+          {
+            "bvid": "BV1RX12zpEU4",
+            "aid": 117700391211311,
+            "cid": 44030167608,
+            "title": "【价格行为学·形态】窄通道（上）：什么是窄通道",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/8b432dd5b764a3232e2c7bc4b21706a197dc9fa9.jpg"
+          },
+          {
+            "bvid": "BV1eX12zpE2E",
+            "aid": 117700391148147,
+            "cid": 44030298437,
+            "title": "【价格行为学·形态】窄通道（中）：小回调趋势",
+            "duration": null,
+            "pic": "http://i0.hdslb.com/bfs/archive/94bea24896927a991231eeb54fbd0bd55d28c125.jpg"
+          },
+          {
+            "bvid": "BV15X12zpE2s",
+            "aid": 117700391080409,
+            "cid": 44030362233,
+            "title": "【价格行为学·形态】窄通道（下）：窄通道怎么做",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/833224c9a5e04d6be7931839a587c24370dd55fd.jpg"
+          },
+          {
+            "bvid": "BV1JC12zbEuM",
+            "aid": 117700424634629,
+            "cid": 44030430007,
+            "title": "【价格行为学·形态】通道（中）：通道的结局",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/eab505020f6d49527197523fc496ece2ba00126c.jpg"
+          },
+          {
+            "bvid": "BV1ZpCgzJE3D",
+            "aid": 117739633057404,
+            "cid": 44228740445,
+            "title": "【价格行为学·形态】通道（下）：宽通道怎么做",
+            "duration": null,
+            "pic": "http://i2.hdslb.com/bfs/archive/89d9afb8a5bf10f5e2ad0be982d0186bbedece55.jpg"
+          },
+          {
+            "bvid": "BV1qpCgzJEiH",
+            "aid": 117739632991728,
+            "cid": 44228805203,
+            "title": "【价格行为学·形态】什么是反转",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/8579bd7fad317fe60269a1a7ea2473368de556ce.jpg"
+          },
+          {
+            "bvid": "BV1j4CgzmENA",
+            "aid": 117739649897774,
+            "cid": 44228807539,
+            "title": "【价格行为学·形态】楔形（上）",
+            "duration": null,
+            "pic": "http://i0.hdslb.com/bfs/archive/a942565b54e6a1c06aed4cc4645f5308a18142c0.jpg"
+          },
+          {
+            "bvid": "BV1ixCgz7En6",
+            "aid": 117739666546504,
+            "cid": 44228935701,
+            "title": "【价格行为学·形态】楔形（下）",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/4616fdfd2f3abbb70129c7380558f9dc1b404680.jpg"
+          },
+          {
+            "bvid": "BV12QC2zKEqv",
+            "aid": 117778891741845,
+            "cid": 44422597190,
+            "title": "【价格行为学·形态】最终旗形",
+            "duration": null,
+            "pic": "http://i0.hdslb.com/bfs/archive/21202700e795d6ee1789cd5f8748f8d14ae2a2f6.jpg"
+          },
+          {
+            "bvid": "BV1AEC2zfE77",
+            "aid": 117779042734372,
+            "cid": 44423515402,
+            "title": "【价格行为学·形态】主要趋势反转",
+            "duration": null,
+            "pic": "http://i2.hdslb.com/bfs/archive/c1b950656ff1815eae5afab268cf0d1e3da3a5ef.jpg"
+          },
+          {
+            "bvid": "BV1mMC2zvEcY",
+            "aid": 117779093004185,
+            "cid": 44423907390,
+            "title": "【价格行为学·形态】双顶和双底",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/8afc16694fdcff684fd08de43b72178a08fc0be2.jpg"
+          }
+        ]
+      },
+      {
+        "title": "番外篇",
+        "episodes": [
+          {
+            "bvid": "BV1zCWM6EEcM",
+            "aid": 117589896338321,
+            "cid": 43478156582,
+            "title": "【价格行为学·番外】交易员的性格",
+            "duration": null,
+            "pic": "http://i1.hdslb.com/bfs/archive/a52215a0f21cb8448e9bdf150dc912e111c9aaac.jpg"
+          }
+        ]
+      }
+    ]
+  }
+}

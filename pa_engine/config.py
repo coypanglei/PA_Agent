@@ -451,6 +451,19 @@ class BigCycleParams(_M):
     dw_slope_min: float | None = None
 
 
+class PatternGateParams(_M):
+    """Pattern-rule gate: veto setups whose rule-ledger state is negative-expectancy.
+
+    Rules are evaluated causally on the prefix ending at the signal bar; see
+    pa_engine/setups/pattern_gate.py. OFF by default.
+    """
+    enabled: bool = False
+    block: list[str] = Field(default_factory=list)  # "RULE_ID:STATUS" or "RULE_ID:STATUS:side"
+    lookback: int = 60
+    swing_n: int = 3
+    tol_atr: float = 0.5
+
+
 class RegimeSwitchParams(_M):
     """Relax the selective gates while the market is in a strong one-way bull.
 
@@ -504,6 +517,7 @@ class Params(_M):
     regime_switch: RegimeSwitchParams = Field(default_factory=RegimeSwitchParams)
     atr_setup_switch: AtrSetupSwitchParams = Field(default_factory=AtrSetupSwitchParams)
     spread_gate: SpreadGateParams = Field(default_factory=SpreadGateParams)
+    pattern_gate: PatternGateParams = Field(default_factory=PatternGateParams)
 
     def sha(self) -> str:
         """Hash of the fully-resolved parameters (defaults included), minus labels."""

@@ -1,0 +1,287 @@
+{
+  "baseline": {
+    "n": 1052,
+    "total_r": 255.86,
+    "exp": 0.243
+  },
+  "rules": {
+    "P:R-DT-01": {
+      "not_applicable": {
+        "n": 306,
+        "total_r": 51.36,
+        "exp": 0.168
+      },
+      "satisfied": {
+        "n": 746,
+        "total_r": 204.49,
+        "exp": 0.274
+      }
+    },
+    "P:R-DT-02": {
+      "not_applicable": {
+        "n": 306,
+        "total_r": 51.36,
+        "exp": 0.168
+      },
+      "pending": {
+        "n": 117,
+        "total_r": 25.61,
+        "exp": 0.219
+      },
+      "satisfied": {
+        "n": 371,
+        "total_r": 109.57,
+        "exp": 0.295
+      },
+      "violated": {
+        "n": 258,
+        "total_r": 69.32,
+        "exp": 0.269
+      }
+    },
+    "P:R-DT-03": {
+      "not_applicable": {
+        "n": 306,
+        "total_r": 51.36,
+        "exp": 0.168
+      },
+      "satisfied": {
+        "n": 488,
+        "total_r": 135.18,
+        "exp": 0.277
+      },
+      "violated": {
+        "n": 258,
+        "total_r": 69.32,
+        "exp": 0.269
+      }
+    },
+    "P:R-DT-04": {
+      "not_applicable": {
+        "n": 306,
+        "total_r": 51.36,
+        "exp": 0.168
+      },
+      "satisfied": {
+        "n": 746,
+        "total_r": 204.49,
+        "exp": 0.274
+      }
+    },
+    "P:R-DT-05": {
+      "not_applicable": {
+        "n": 306,
+        "total_r": 51.36,
+        "exp": 0.168
+      },
+      "pending": {
+        "n": 299,
+        "total_r": 75.0,
+        "exp": 0.251
+      },
+      "satisfied": {
+        "n": 447,
+        "total_r": 129.5,
+        "exp": 0.29
+      }
+    },
+    "P:R-DB-01": {
+      "not_applicable": {
+        "n": 393,
+        "total_r": 71.42,
+        "exp": 0.182
+      },
+      "satisfied": {
+        "n": 659,
+        "total_r": 184.44,
+        "exp": 0.28
+      }
+    },
+    "P:R-DB-02": {
+      "not_applicable": {
+        "n": 393,
+        "total_r": 71.42,
+        "exp": 0.182
+      },
+      "pending": {
+        "n": 107,
+        "total_r": 9.64,
+        "exp": 0.09
+      },
+      "satisfied": {
+        "n": 379,
+        "total_r": 133.64,
+        "exp": 0.353
+      },
+      "violated": {
+        "n": 173,
+        "total_r": 41.15,
+        "exp": 0.238
+      }
+    },
+    "P:R-DB-03": {
+      "not_applicable": {
+        "n": 393,
+        "total_r": 71.42,
+        "exp": 0.182
+      },
+      "satisfied": {
+        "n": 486,
+        "total_r": 143.29,
+        "exp": 0.295
+      },
+      "violated": {
+        "n": 173,
+        "total_r": 41.15,
+        "exp": 0.238
+      }
+    },
+    "P:R-DB-04": {
+      "not_applicable": {
+        "n": 393,
+        "total_r": 71.42,
+        "exp": 0.182
+      },
+      "satisfied": {
+        "n": 659,
+        "total_r": 184.44,
+        "exp": 0.28
+      }
+    },
+    "P:R-DB-05": {
+      "not_applicable": {
+        "n": 393,
+        "total_r": 71.42,
+        "exp": 0.182
+      },
+      "pending": {
+        "n": 288,
+        "total_r": 96.53,
+        "exp": 0.335
+      },
+      "satisfied": {
+        "n": 371,
+        "total_r": 87.91,
+        "exp": 0.237
+      }
+    },
+    "P:R-BT-01": {
+      "not_applicable": {
+        "n": 2,
+        "total_r": 1.9,
+        "exp": 0.948
+      },
+      "pending": {
+        "n": 46,
+        "total_r": 8.21,
+        "exp": 0.178
+      },
+      "satisfied": {
+        "n": 1004,
+        "total_r": 245.76,
+        "exp": 0.245
+      }
+    },
+    "P:R-WG-01": {
+      "not_applicable": {
+        "n": 951,
+        "total_r": 254.47,
+        "exp": 0.268
+      },
+      "satisfied": {
+        "n": 101,
+        "total_r": 1.39,
+        "exp": 0.014
+      }
+    },
+    "F:R-BW-01": {
+      "not_applicable": {
+        "n": 1052,
+        "total_r": 255.86,
+        "exp": 0.243
+      }
+    },
+    "F:R-BO-01": {
+      "not_applicable": {
+        "n": 9,
+        "total_r": 3.43,
+        "exp": 0.382
+      },
+      "pending": {
+        "n": 93,
+        "total_r": 12.8,
+        "exp": 0.138
+      },
+      "satisfied": {
+        "n": 137,
+        "total_r": 53.16,
+        "exp": 0.388
+      },
+      "violated": {
+        "n": 813,
+        "total_r": 186.46,
+        "exp": 0.229
+      }
+    },
+    "F:R-HL-01": {
+      "not_applicable": {
+        "n": 62,
+        "total_r": 6.9,
+        "exp": 0.111
+      },
+      "satisfied": {
+        "n": 990,
+        "total_r": 248.96,
+        "exp": 0.251
+      }
+    },
+    "F:R-SP-01": {
+      "not_applicable": {
+        "n": 873,
+        "total_r": 206.73,
+        "exp": 0.237
+      },
+      "pending": {
+        "n": 124,
+        "total_r": 39.41,
+        "exp": 0.318
+      },
+      "satisfied": {
+        "n": 40,
+        "total_r": 5.81,
+        "exp": 0.145
+      },
+      "violated": {
+        "n": 15,
+        "total_r": 3.9,
+        "exp": 0.26
+      }
+    },
+    "F:R-RG-01": {
+      "satisfied": {
+        "n": 1052,
+        "total_r": 255.86,
+        "exp": 0.243
+      }
+    },
+    "F:R-MM-01": {
+      "pending": {
+        "n": 915,
+        "total_r": 202.7,
+        "exp": 0.222
+      },
+      "satisfied": {
+        "n": 137,
+        "total_r": 53.16,
+        "exp": 0.388
+      }
+    },
+    "F:R-SC-01": {
+      "not_applicable": {
+        "n": 1052,
+        "total_r": 255.86,
+        "exp": 0.243
+      }
+    }
+  }
+}

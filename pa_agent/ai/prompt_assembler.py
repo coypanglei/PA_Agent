@@ -464,6 +464,24 @@ class PromptAssembler:
         except Exception as exc:  # noqa: BLE001
             logger.warning("cycle block failed: %s", exc)
 
+        try:
+            from pa_agent.ai.market_features import render_pattern_rules_block
+
+            pattern_block = render_pattern_rules_block(frame)
+            if pattern_block:
+                extras.append(pattern_block)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("pattern rules block failed: %s", exc)
+
+        try:
+            from pa_agent.ai.feature_rules import evaluate_feature_rules, render_feature_rules
+
+            feat_rules = evaluate_feature_rules(features)
+            if feat_rules:
+                extras.append(render_feature_rules(feat_rules))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("feature rules block failed: %s", exc)
+
         parts = [p for p in (block, *extras) if p]
         return "\n\n".join(parts)
 

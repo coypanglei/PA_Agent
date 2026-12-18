@@ -372,6 +372,86 @@ def render_simple_market_features(features: SimpleMarketFeatures) -> str:
     return "\n".join(lines)
 
 
+
+
+def compute_pattern_rules(frame: KlineFrame, *, lookback: int = 60, history: int = 240):
+    """Rule-ledger evaluation of pattern features for one newest-first frame.
+
+    Returns a list of `PatternRule` objects from `pa_engine.features.pattern_rules`.
+    The engine import is lazy so the old pa_agent layer keeps working when the
+    engine package is unavailable.  No lookahead: only bars up to the newest
+    (K1) are used.
+    """
+    try:
+        from pa_engine.features.pattern_rules import evaluate_pattern_rules
+    except Exception:  # noqa: BLE001
+        return []
+    bars = frame.bars
+    n = len(bars)
+    if n < 30:
+        return []
+    try:
+        import numpy as np
+
+        take = min(n, history)
+        chrono = list(reversed(bars[:take]))
+        atr_chrono = list(reversed(frame.indicators.atr14[:take]))
+        ema_chrono = list(reversed(frame.indicators.ema20[:take]))
+        high = np.array([float(b.high) for b in chrono])
+        low = np.array([float(b.low) for b in chrono])
+        close = np.array([float(b.close) for b in chrono])
+        atr = np.array([float(x) for x in atr_chrono])
+        # Causal always-in, same rule as pa_indicators._always_in: 8-bar window, 6 on one side.
+        always_in = []
+        for i in range(len(chrono)):
+            if i < 7:
+                always_in.append(0)
+                continue
+            above = below = 0
+            for j in range(i - 7, i + 1):
+                e = float(ema_chrono[j])
+                c = float(chrono[j].close)
+                if math.isnan(e):
+                    continue
+                if c > e:
+                    above += 1
+                elif c < e:
+                    below += 1
+            always_in.append(1 if above >= 6 else (-1 if below >= 6 else 0))
+        return evaluate_pattern_rules(
+            high, low, close, atr=atr, swing_n=3, tol_atr=0.5,
+            lookback=lookback, max_wait=40, always_in=np.array(always_in),
+        )
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def render_pattern_rules_block(frame: KlineFrame, *, lookback: int = 60) -> str:
+    """Prompt block: every pattern feature as a named rule with status + evidence."""
+    try:
+        from pa_engine.features.pattern_rules import render_pattern_rules
+
+        rules = compute_pattern_rules(frame, lookback=lookback)
+        if not rules:
+            return ""
+        return render_pattern_rules(rules)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+
+
+def _feature_rules(frame: KlineFrame) -> list:
+    """Rule-ledger evaluation of the existing program features (lazy import)."""
+    try:
+        from pa_agent.ai.feature_rules import evaluate_feature_rules
+
+        features = compute_simple_market_features(frame)
+        return evaluate_feature_rules(features)
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def build_program_features_dict(frame: KlineFrame) -> dict[str, Any]:
     """Compact program-computed facts for stage1_json['program_features']."""
     features = compute_simple_market_features(frame)
@@ -387,6 +467,8 @@ def build_program_features_dict(frame: KlineFrame) -> dict[str, Any]:
         "mm_as_tp_ok": features.mm_as_tp_ok,
         "spike_aftermath_hint": features.spike_aftermath_hint,
         "scale_conflict": features.scale_conflict,
+        "pattern_rules": [r.as_dict() for r in compute_pattern_rules(frame)],
+        "feature_rules": [r.as_dict() for r in _feature_rules(frame)],
     }
 
 

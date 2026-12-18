@@ -1,0 +1,90 @@
+{
+  "base": {
+    "n": 1063,
+    "total_r": 260.09,
+    "exp": 0.245,
+    "win": 0.566
+  },
+  "candidates": [
+    {
+      "n": 1063,
+      "total_r": 260.09,
+      "exp": 0.245,
+      "win": 0.566,
+      "block": [
+        "R-DB-02:pending+R-BO-01:violated"
+      ],
+      "delta_r": 0.0
+    },
+    {
+      "n": 1034,
+      "total_r": 265.81,
+      "exp": 0.257,
+      "win": 0.574,
+      "block": [
+        "R-DT-01:not_applicable+R-WG-01:satisfied"
+      ],
+      "delta_r": 5.72
+    },
+    {
+      "n": 965,
+      "total_r": 256.8,
+      "exp": 0.266,
+      "win": 0.579,
+      "block": [
+        "R-WG-01:satisfied"
+      ],
+      "delta_r": -3.29
+    },
+    {
+      "n": 962,
+      "total_r": 250.37,
+      "exp": 0.26,
+      "win": 0.568,
+      "block": [
+        "R-DB-02:pending"
+      ],
+      "delta_r": -9.72
+    },
+    {
+      "n": 1016,
+      "total_r": 252.51,
+      "exp": 0.249,
+      "win": 0.569,
+      "block": [
+        "R-BT-01:pending"
+      ],
+      "delta_r": -7.58
+    },
+    {
+      "n": 1031,
+      "total_r": 259.75,
+      "exp": 0.252,
+      "win": 0.567,
+      "block": [
+        "R-DB-05:satisfied+R-WG-01:satisfied"
+      ],
+      "delta_r": -0.34
+    },
+    {
+      "n": 1025,
+      "total_r": 261.15,
+      "exp": 0.255,
+      "win": 0.569,
+      "block": [
+        "R-DB-02:pending:short"
+      ],
+      "delta_r": 1.06
+    },
+    {
+      "n": 1002,
+      "total_r": 260.53,
+      "exp": 0.26,
+      "win": 0.574,
+      "block": [
+        "R-WG-01:satisfied:long"
+      ],
+      "delta_r": 0.44
+    }
+  ]
+}
