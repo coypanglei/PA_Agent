@@ -1,0 +1,92 @@
+{
+  "mask": 2,
+  "setups": [
+    "trend_pullback"
+  ],
+  "n": 10,
+  "sum_r": -1.1293208615432293,
+  "mean_r": -0.11293208615432293,
+  "profit_factor": 0.8025339897869408,
+  "closed_trade_dd_r": -3.387157449284622,
+  "cash": {
+    "start_equity": 4000.0,
+    "end_equity": 3941.78,
+    "net_profit": -58.22,
+    "return_pct": -1.46,
+    "max_dd_money": 98.54,
+    "max_dd_pct": 2.44,
+    "trades": 10,
+    "skipped": 0,
+    "skipped_margin": 0,
+    "win_rate": 0.3,
+    "avg_win": 30.23,
+    "avg_loss": -21.27,
+    "payoff_ratio": 1.421,
+    "profit_factor": 0.609,
+    "largest_win": 42.35,
+    "largest_loss": -31.09,
+    "max_consecutive_losses": 3,
+    "avg_lots": 0.027,
+    "avg_risk_money": 26.0,
+    "avg_risk_pct": 0.65,
+    "split_share": 0.9,
+    "risk_pct_p99": 1.232,
+    "risk_pct_max": 1.263,
+    "risk_over_1_5x": 0,
+    "max_open_risk_pct": 1.263,
+    "profit_per_week": -0.12,
+    "leverage": 100.0,
+    "avg_notional": 7429.46,
+    "avg_margin": 74.29,
+    "max_margin_used": 104.49,
+    "max_margin_pct": 2.62,
+    "min_margin_level": 3813.5,
+    "avg_eff_leverage": 1.86,
+    "max_eff_leverage": 2.62
+  },
+  "years": {
+    "2022": {
+      "n": 3,
+      "r": 1.6142716837899642
+    },
+    "2023": {
+      "n": 1,
+      "r": -1.0116133162166632
+    },
+    "2024": {
+      "n": 2,
+      "r": -2.019505212500833
+    },
+    "2025": {
+      "n": 1,
+      "r": 1.970286432596131
+    },
+    "2026": {
+      "n": 3,
+      "r": -1.682760449211828
+    }
+  },
+  "placed": 13,
+  "cancelled": {
+    "expired": 3
+  },
+  "blocked": {
+    "min_lot_overshoot": 2
+  },
+  "vetoed": {
+    "vr_too_low": 28,
+    "below_floor_side_skew": 10,
+    "atr_below_floor": 4,
+    "pa_bars_overlap": 6
+  },
+  "seconds": 1.013928800006397,
+  "m1_coverage": 0.0005059771506393282,
+  "bars": 211472,
+  "params_sha": "38b0257524f68609",
+  "setup_contribution": {
+    "trend_pullback": {
+      "count": 10,
+      "sum": -1.129320861543229
+    }
+  }
+}

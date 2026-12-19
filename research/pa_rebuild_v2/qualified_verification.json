@@ -1,0 +1,43 @@
+{
+  "source_items": 20,
+  "old_items": 6,
+  "source_and_old_inputs_verified": true,
+  "all_cases_verified": true,
+  "cases": [
+    {
+      "case": "baseline",
+      "trades": 10482,
+      "sum_r": -265.90874772156167,
+      "ending_closed_equity": 999973409.1252383,
+      "drawdown_fraction": -2.8553187123470103e-05
+    },
+    {
+      "case": "qualified",
+      "trades": 3573,
+      "sum_r": -173.75227888909168,
+      "ending_closed_equity": 999982624.7721192,
+      "drawdown_fraction": -1.8890390039993932e-05
+    },
+    {
+      "case": "qualified2x",
+      "trades": 3340,
+      "sum_r": -280.1658780657476,
+      "ending_closed_equity": 999971983.4121969,
+      "drawdown_fraction": -2.8937116474558877e-05
+    },
+    {
+      "case": "compound",
+      "trades": 3573,
+      "sum_r": -173.75227888909168,
+      "ending_closed_equity": 1582.9040585908315,
+      "drawdown_fraction": -0.8616470634953108
+    },
+    {
+      "case": "compound2x",
+      "trades": 3340,
+      "sum_r": -280.16587806574756,
+      "ending_closed_equity": 552.7681934104876,
+      "drawdown_fraction": -0.9492326448104094
+    }
+  ]
+}

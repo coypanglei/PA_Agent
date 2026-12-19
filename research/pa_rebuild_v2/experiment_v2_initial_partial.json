@@ -1,0 +1,218 @@
+[
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_scenario": "raw",
+    "spread_floor_price": 0.2,
+    "split": "train",
+    "coverage_start": "2009-03-15 21:00:00+00:00",
+    "coverage_end_exclusive": "2021-01-01 00:00:00+00:00",
+    "trades": 1740,
+    "sum_r": -140.46108603045536,
+    "mean_r": -0.0807247620864686,
+    "win_rate": 0.35517241379310344,
+    "bootstrap": {
+      "weeks": 617,
+      "zero_trade_or_net_zero_weeks": 44,
+      "mean_r_per_week": -0.2276516791417429,
+      "ci95": [
+        -0.39581700913759343,
+        -0.057577616161601265
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    }
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_scenario": "raw",
+    "spread_floor_price": 0.2,
+    "split": "validation",
+    "coverage_start": "2021-01-01 00:00:00+00:00",
+    "coverage_end_exclusive": "2024-01-01 00:00:00+00:00",
+    "trades": 508,
+    "sum_r": 33.6859471900146,
+    "mean_r": 0.06631091966538308,
+    "win_rate": 0.3937007874015748,
+    "bootstrap": {
+      "weeks": 157,
+      "zero_trade_or_net_zero_weeks": 6,
+      "mean_r_per_week": 0.21456017318480639,
+      "ci95": [
+        -0.2029882706703558,
+        0.6481669922164957
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    }
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_scenario": "raw",
+    "spread_floor_price": 0.2,
+    "split": "test",
+    "coverage_start": "2024-01-01 00:00:00+00:00",
+    "coverage_end_exclusive": "2026-12-10 08:30:00+00:00",
+    "trades": 478,
+    "sum_r": 18.566115406105347,
+    "mean_r": 0.03884124561946725,
+    "win_rate": 0.38702928870292885,
+    "bootstrap": {
+      "weeks": 154,
+      "zero_trade_or_net_zero_weeks": 6,
+      "mean_r_per_week": 0.12055919094873598,
+      "ci95": [
+        -0.2299723556410417,
+        0.4909496842613908
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    }
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_scenario": "floor1",
+    "spread_floor_price": 0.2,
+    "split": "train",
+    "coverage_start": "2009-03-15 21:00:00+00:00",
+    "coverage_end_exclusive": "2021-01-01 00:00:00+00:00",
+    "trades": 1726,
+    "sum_r": -262.6228714105475,
+    "mean_r": -0.15215693592731602,
+    "win_rate": 0.3511008111239861,
+    "bootstrap": {
+      "weeks": 617,
+      "zero_trade_or_net_zero_weeks": 26,
+      "mean_r_per_week": -0.425644848315312,
+      "ci95": [
+        -0.5792097075302921,
+        -0.2697379016165822
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    }
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_scenario": "floor1",
+    "spread_floor_price": 0.2,
+    "split": "validation",
+    "coverage_start": "2021-01-01 00:00:00+00:00",
+    "coverage_end_exclusive": "2024-01-01 00:00:00+00:00",
+    "trades": 506,
+    "sum_r": -4.274143475763169,
+    "mean_r": -0.008446923865144602,
+    "win_rate": 0.38735177865612647,
+    "bootstrap": {
+      "weeks": 157,
+      "zero_trade_or_net_zero_weeks": 3,
+      "mean_r_per_week": -0.02722384379466992,
+      "ci95": [
+        -0.4071718476801216,
+        0.35479858048542345
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    }
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_scenario": "floor1",
+    "spread_floor_price": 0.2,
+    "split": "test",
+    "coverage_start": "2024-01-01 00:00:00+00:00",
+    "coverage_end_exclusive": "2026-12-10 08:30:00+00:00",
+    "trades": 477,
+    "sum_r": 5.676020516182024,
+    "mean_r": 0.011899414080046172,
+    "win_rate": 0.3857442348008386,
+    "bootstrap": {
+      "weeks": 154,
+      "zero_trade_or_net_zero_weeks": 3,
+      "mean_r_per_week": 0.03685727607910402,
+      "ci95": [
+        -0.3042621175937499,
+        0.39515631811832364
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    }
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_scenario": "floor2",
+    "spread_floor_price": 0.2,
+    "split": "train",
+    "coverage_start": "2009-03-15 21:00:00+00:00",
+    "coverage_end_exclusive": "2021-01-01 00:00:00+00:00",
+    "trades": 1711,
+    "sum_r": -364.9185747117016,
+    "mean_r": -0.21327795132185948,
+    "win_rate": 0.34365867913500875,
+    "bootstrap": {
+      "weeks": 617,
+      "zero_trade_or_net_zero_weeks": 26,
+      "mean_r_per_week": -0.5914401535035682,
+      "ci95": [
+        -0.7363470472661244,
+        -0.44533943951812205
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    }
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_scenario": "floor2",
+    "spread_floor_price": 0.2,
+    "split": "validation",
+    "coverage_start": "2021-01-01 00:00:00+00:00",
+    "coverage_end_exclusive": "2024-01-01 00:00:00+00:00",
+    "trades": 505,
+    "sum_r": -36.53337669334813,
+    "mean_r": -0.07234332018484778,
+    "win_rate": 0.3821782178217822,
+    "bootstrap": {
+      "weeks": 157,
+      "zero_trade_or_net_zero_weeks": 3,
+      "mean_r_per_week": -0.2326966668366123,
+      "ci95": [
+        -0.5782969366097814,
+        0.11680572716835157
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    }
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_scenario": "floor2",
+    "spread_floor_price": 0.2,
+    "split": "test",
+    "coverage_start": "2024-01-01 00:00:00+00:00",
+    "coverage_end_exclusive": "2026-12-10 08:30:00+00:00",
+    "trades": 475,
+    "sum_r": -7.986434455014342,
+    "mean_r": -0.016813546221082824,
+    "win_rate": 0.3831578947368421,
+    "bootstrap": {
+      "weeks": 154,
+      "zero_trade_or_net_zero_weeks": 3,
+      "mean_r_per_week": -0.05185996399359958,
+      "ci95": [
+        -0.3830199005573022,
+        0.29662257781857226
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    }
+  }
+]

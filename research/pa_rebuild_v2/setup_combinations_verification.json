@@ -1,0 +1,52 @@
+{
+  "checks": [
+    {
+      "label": "full",
+      "combinations": 31,
+      "csv_sums_verified": true,
+      "source_hashes_verified": 57
+    },
+    {
+      "label": "early",
+      "combinations": 31,
+      "csv_sums_verified": true,
+      "source_hashes_verified": 57
+    },
+    {
+      "label": "late",
+      "combinations": 31,
+      "csv_sums_verified": true,
+      "source_hashes_verified": 57
+    },
+    {
+      "label": "stress",
+      "combinations": 5,
+      "csv_sums_verified": true,
+      "source_hashes_verified": 57
+    }
+  ],
+  "baseline_exact": true,
+  "best_mask": 14,
+  "pareto_masks": [
+    2,
+    12,
+    13,
+    14
+  ],
+  "paired": {
+    "common": 1051,
+    "removed": 0,
+    "added": 15,
+    "removed_r": 0.0,
+    "added_r": 2.8758378485217877,
+    "common_r_delta": -0.03882400912031801,
+    "common_changed": 65,
+    "weekly_mean_delta_r": 0.0030637298481657367,
+    "block8_ci95": [
+      -0.006284167617084969,
+      0.013632002026097618
+    ],
+    "bootstrap_repetitions": 3000,
+    "seed": 42
+  }
+}

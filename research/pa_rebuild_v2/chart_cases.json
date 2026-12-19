@@ -1,0 +1,1571 @@
+{
+  "schema_version": 1,
+  "scope": "Constraint witnesses and source contracts only. No original-price reconstruction, no visual/audio verification, no backtest coverage estimate.",
+  "price_origin": "manually invented arbitrary units",
+  "cases": [
+    {
+      "id": "E19_27_signal_28_H1_29_pause",
+      "kind": "attempt",
+      "status": "synthetic_contract",
+      "sources": [
+        {
+          "review": "episode_reviews/E19.md",
+          "transcript": "video_transcripts/E19.jsonl",
+          "source_lines": [
+            161,
+            182
+          ],
+          "video_time_seconds": [
+            160,
+            181
+          ],
+          "quote_claim": "27 bearish signal, 28 bullish H1 entry, 29 does not exceed 28 high and pauses",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            21,
+            37
+          ]
+        },
+        {
+          "review": "episode_reviews/E19.md",
+          "transcript": "video_transcripts/E19.jsonl",
+          "source_lines": [
+            183,
+            188
+          ],
+          "video_time_seconds": [
+            182,
+            187
+          ],
+          "quote_claim": "28 high remains below chart bar 22 high",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            21,
+            37
+          ]
+        }
+      ],
+      "unobserved_values": [
+        "All original OHLC prices and instrument tick size",
+        "Intrabar path and exact trigger time",
+        "Original chart timestamps, volume and execution fills",
+        "Original chart bars 23-26 are omitted. Local i=0 (label 22) is an artificial prior-high context seed, not the actual predecessor of chart 27. Only mapped 27->28->29 and 30->34 local relationships are asserted."
+      ],
+      "synthetic_notice": "Every OHLC number is manually invented in arbitrary units, never original-video prices. Not exact OHLC reconstruction.",
+      "ohlc_columns": [
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "synthetic_ohlc": [
+        [
+          118,
+          120,
+          110,
+          117
+        ],
+        [
+          109,
+          110,
+          107,
+          108
+        ],
+        [
+          108,
+          111,
+          107.5,
+          110
+        ],
+        [
+          110,
+          110.5,
+          108,
+          109
+        ]
+      ],
+      "video_bar_by_local_i": [
+        22,
+        27,
+        28,
+        29
+      ],
+      "context_direction": 1,
+      "constraints": [
+        {
+          "lhs": [
+            1,
+            "close"
+          ],
+          "op": "<",
+          "rhs": [
+            1,
+            "open"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            2,
+            "close"
+          ],
+          "op": ">",
+          "rhs": [
+            2,
+            "open"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            2,
+            "high"
+          ],
+          "op": ">",
+          "rhs": [
+            1,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            3,
+            "high"
+          ],
+          "op": "<=",
+          "rhs": [
+            2,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            2,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            0,
+            "high"
+          ],
+          "basis": "source"
+        }
+      ],
+      "expected_events": [
+        {
+          "event": "candidate",
+          "local_i": 1,
+          "video_bar": 27,
+          "attempt_number": 1
+        },
+        {
+          "event": "attempt_trigger",
+          "local_i": 2,
+          "video_bar": 28,
+          "attempt_number": 1
+        },
+        {
+          "event": "pause",
+          "local_i": 3,
+          "video_bar": 29,
+          "attempt_number": 1
+        }
+      ],
+      "expected_attempts": [
+        [
+          2,
+          1
+        ]
+      ],
+      "omissions": "22 to 27 compressed. Intermediate bars are not recreated. Context is supplied as an experimental input.",
+      "visual_source": {
+        "path": "D:/project/2026/PA_Agent/notes/E19/screenshots_hd/shot_0255_tile035.jpg",
+        "sha256": "8e457bb7aa310ebed9e44c2ba0f75be9f9e5fbda3b0a0b984e4aa85ef3ac2bd5",
+        "verified_by": "lead agent direct read_image, reported to chart-replay",
+        "verified_relations": [
+          "27 bearish (green down candle)",
+          "high28 > high27",
+          "high29 <= high28"
+        ],
+        "uncertainty": "Tick and prices unreadable. Text-sequence-informed review, not blind assessment. No pixel-to-price conversion.",
+        "verification_scope": "Lead direct image inspection, not chart-replay direct observation. Relative inequalities only."
+      },
+      "sequence_semantics": "Continuous local synthetic experiment only. Video labels identify selected source roles, never assert actual source-bar adjacency. Unmapped rows are invented context/warmup. No original full-chart replay.",
+      "mapping_input_to_algorithm": false,
+      "row_roles": {
+        "0": "synthetic prior-high context seed, not chart adjacency",
+        "1": "source-role constraint witness, invented OHLC",
+        "2": "source-role constraint witness, invented OHLC",
+        "3": "source-role constraint witness, invented OHLC"
+      }
+    },
+    {
+      "id": "E19_34_bearish_candidate_trigger",
+      "kind": "attempt",
+      "status": "synthetic_contract",
+      "sources": [
+        {
+          "review": "episode_reviews/E19.md",
+          "transcript": "video_transcripts/E19.jsonl",
+          "source_lines": [
+            161,
+            182
+          ],
+          "video_time_seconds": [
+            160,
+            181
+          ],
+          "quote_claim": "27 bearish signal, 28 bullish H1 entry, 29 does not exceed 28 high and pauses",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            21,
+            37
+          ]
+        },
+        {
+          "review": "episode_reviews/E19.md",
+          "transcript": "video_transcripts/E19.jsonl",
+          "source_lines": [
+            175,
+            218
+          ],
+          "video_time_seconds": [
+            174,
+            217
+          ],
+          "quote_claim": "29 pause, 30-34 decreasing highs, 34 bearish close nominates H2, conditional next-bar cross triggers; no explicit 35 label",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            21,
+            37
+          ]
+        }
+      ],
+      "unobserved_values": [
+        "All original OHLC prices and instrument tick size",
+        "Intrabar path and exact trigger time",
+        "Original chart timestamps, volume and execution fills",
+        "Original chart bars 23-26 are omitted. Local i=0 (label 22) is an artificial prior-high context seed, not the actual predecessor of chart 27. Only mapped 27->28->29 and 30->34 local relationships are asserted."
+      ],
+      "synthetic_notice": "Every OHLC number is manually invented in arbitrary units, never original-video prices. Not exact OHLC reconstruction.",
+      "ohlc_columns": [
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "synthetic_ohlc": [
+        [
+          118,
+          120,
+          100,
+          117
+        ],
+        [
+          109,
+          110,
+          107,
+          108
+        ],
+        [
+          108,
+          111,
+          107.5,
+          110
+        ],
+        [
+          110,
+          110.5,
+          108,
+          109
+        ],
+        [
+          109,
+          110,
+          107,
+          108
+        ],
+        [
+          108,
+          109,
+          106,
+          107
+        ],
+        [
+          107,
+          108,
+          105,
+          106
+        ],
+        [
+          106,
+          107,
+          104,
+          105
+        ],
+        [
+          105,
+          106,
+          103,
+          104
+        ],
+        [
+          104,
+          106.5,
+          103,
+          106
+        ]
+      ],
+      "video_bar_by_local_i": [
+        22,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        null
+      ],
+      "context_direction": 1,
+      "constraints": [
+        {
+          "lhs": [
+            4,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            3,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            5,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            4,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            6,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            5,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            7,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            6,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            8,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            7,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            8,
+            "close"
+          ],
+          "op": "<",
+          "rhs": [
+            8,
+            "open"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            9,
+            "high"
+          ],
+          "op": ">",
+          "rhs": [
+            8,
+            "high"
+          ],
+          "basis": "synthetic counterfactual branch"
+        }
+      ],
+      "expected_events": [
+        {
+          "event": "candidate",
+          "local_i": 8,
+          "video_bar": 34,
+          "attempt_number": 2
+        },
+        {
+          "event": "attempt_trigger",
+          "local_i": 9,
+          "video_bar": null,
+          "attempt_number": 2
+        }
+      ],
+      "expected_attempts": [
+        [
+          2,
+          1
+        ],
+        [
+          9,
+          2
+        ]
+      ],
+      "unverified_claims": [
+        "The actual next bar number and whether the original next bar filled are not asserted. Chart bar 35 is not inferred."
+      ],
+      "sequence_semantics": "Continuous local synthetic experiment only. Video labels identify selected source roles, never assert actual source-bar adjacency. Unmapped rows are invented context/warmup. No original full-chart replay.",
+      "mapping_input_to_algorithm": false,
+      "row_roles": {
+        "0": "synthetic prior-high context seed, not chart adjacency",
+        "1": "source-role constraint witness, invented OHLC",
+        "2": "source-role constraint witness, invented OHLC",
+        "3": "source-role constraint witness, invented OHLC",
+        "4": "source-role constraint witness, invented OHLC",
+        "5": "source-role constraint witness, invented OHLC",
+        "6": "source-role constraint witness, invented OHLC",
+        "7": "source-role constraint witness, invented OHLC",
+        "8": "source-role constraint witness, invented OHLC",
+        "9": "invented conditional branch, no video number"
+      }
+    },
+    {
+      "id": "E19_34_bearish_candidate_no_trigger",
+      "kind": "attempt",
+      "status": "synthetic_contract",
+      "sources": [
+        {
+          "review": "episode_reviews/E19.md",
+          "transcript": "video_transcripts/E19.jsonl",
+          "source_lines": [
+            161,
+            182
+          ],
+          "video_time_seconds": [
+            160,
+            181
+          ],
+          "quote_claim": "27 bearish signal, 28 bullish H1 entry, 29 does not exceed 28 high and pauses",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            21,
+            37
+          ]
+        },
+        {
+          "review": "episode_reviews/E19.md",
+          "transcript": "video_transcripts/E19.jsonl",
+          "source_lines": [
+            175,
+            218
+          ],
+          "video_time_seconds": [
+            174,
+            217
+          ],
+          "quote_claim": "29 pause, 30-34 decreasing highs, 34 bearish close nominates H2, conditional next-bar cross triggers; no explicit 35 label",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            21,
+            37
+          ]
+        }
+      ],
+      "unobserved_values": [
+        "All original OHLC prices and instrument tick size",
+        "Intrabar path and exact trigger time",
+        "Original chart timestamps, volume and execution fills",
+        "Original chart bars 23-26 are omitted. Local i=0 (label 22) is an artificial prior-high context seed, not the actual predecessor of chart 27. Only mapped 27->28->29 and 30->34 local relationships are asserted."
+      ],
+      "synthetic_notice": "Every OHLC number is manually invented in arbitrary units, never original-video prices. Not exact OHLC reconstruction.",
+      "ohlc_columns": [
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "synthetic_ohlc": [
+        [
+          118,
+          120,
+          100,
+          117
+        ],
+        [
+          109,
+          110,
+          107,
+          108
+        ],
+        [
+          108,
+          111,
+          107.5,
+          110
+        ],
+        [
+          110,
+          110.5,
+          108,
+          109
+        ],
+        [
+          109,
+          110,
+          107,
+          108
+        ],
+        [
+          108,
+          109,
+          106,
+          107
+        ],
+        [
+          107,
+          108,
+          105,
+          106
+        ],
+        [
+          106,
+          107,
+          104,
+          105
+        ],
+        [
+          105,
+          106,
+          103,
+          104
+        ],
+        [
+          104,
+          105,
+          103,
+          104.5
+        ]
+      ],
+      "video_bar_by_local_i": [
+        22,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        null
+      ],
+      "context_direction": 1,
+      "constraints": [
+        {
+          "lhs": [
+            4,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            3,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            5,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            4,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            6,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            5,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            7,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            6,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            8,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            7,
+            "high"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            8,
+            "close"
+          ],
+          "op": "<",
+          "rhs": [
+            8,
+            "open"
+          ],
+          "basis": "source"
+        },
+        {
+          "lhs": [
+            9,
+            "high"
+          ],
+          "op": "<=",
+          "rhs": [
+            8,
+            "high"
+          ],
+          "basis": "synthetic counterfactual branch"
+        }
+      ],
+      "expected_events": [
+        {
+          "event": "candidate",
+          "local_i": 8,
+          "video_bar": 34,
+          "attempt_number": 2
+        },
+        {
+          "event": "candidate_expired",
+          "local_i": 9,
+          "video_bar": null,
+          "attempt_number": 2
+        }
+      ],
+      "expected_attempts": [
+        [
+          2,
+          1
+        ]
+      ],
+      "unverified_claims": [
+        "The actual next bar number and whether the original next bar filled are not asserted. Chart bar 35 is not inferred."
+      ],
+      "sequence_semantics": "Continuous local synthetic experiment only. Video labels identify selected source roles, never assert actual source-bar adjacency. Unmapped rows are invented context/warmup. No original full-chart replay.",
+      "mapping_input_to_algorithm": false,
+      "row_roles": {
+        "0": "synthetic prior-high context seed, not chart adjacency",
+        "1": "source-role constraint witness, invented OHLC",
+        "2": "source-role constraint witness, invented OHLC",
+        "3": "source-role constraint witness, invented OHLC",
+        "4": "source-role constraint witness, invented OHLC",
+        "5": "source-role constraint witness, invented OHLC",
+        "6": "source-role constraint witness, invented OHLC",
+        "7": "source-role constraint witness, invented OHLC",
+        "8": "source-role constraint witness, invented OHLC",
+        "9": "invented conditional branch, no video number"
+      }
+    },
+    {
+      "id": "E19_consecutive_crosses_one_attempt",
+      "kind": "attempt",
+      "status": "synthetic_contract",
+      "sources": [
+        {
+          "review": "episode_reviews/E19.md",
+          "transcript": "video_transcripts/E19.jsonl",
+          "source_lines": [
+            148,
+            174
+          ],
+          "video_time_seconds": [
+            147,
+            173
+          ],
+          "quote_claim": "Count recovery attempts, consecutive upward bars remain the same attempt",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            21,
+            37
+          ]
+        }
+      ],
+      "unobserved_values": [
+        "All original OHLC prices and instrument tick size",
+        "Intrabar path and exact trigger time",
+        "Original chart timestamps, volume and execution fills"
+      ],
+      "synthetic_notice": "Every OHLC number is manually invented in arbitrary units, never original-video prices. Not exact OHLC reconstruction.",
+      "ohlc_columns": [
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "synthetic_ohlc": [
+        [
+          118,
+          120,
+          100,
+          117
+        ],
+        [
+          109,
+          110,
+          107,
+          108
+        ],
+        [
+          108,
+          111,
+          107.5,
+          110
+        ],
+        [
+          110,
+          112,
+          109,
+          111
+        ],
+        [
+          111,
+          113,
+          110,
+          112
+        ]
+      ],
+      "video_bar_by_local_i": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "context_direction": 1,
+      "constraints": [
+        {
+          "lhs": [
+            2,
+            "high"
+          ],
+          "op": ">",
+          "rhs": [
+            1,
+            "high"
+          ],
+          "basis": "source general rule"
+        },
+        {
+          "lhs": [
+            3,
+            "high"
+          ],
+          "op": ">",
+          "rhs": [
+            2,
+            "high"
+          ],
+          "basis": "source general rule"
+        },
+        {
+          "lhs": [
+            4,
+            "high"
+          ],
+          "op": ">",
+          "rhs": [
+            3,
+            "high"
+          ],
+          "basis": "source general rule"
+        }
+      ],
+      "expected_events": [
+        {
+          "event": "attempt_trigger",
+          "local_i": 2,
+          "video_bar": null,
+          "attempt_number": 1
+        }
+      ],
+      "expected_attempts": [
+        [
+          2,
+          1
+        ]
+      ],
+      "unverified_claims": [
+        "Synthetic general-rule counterexample. These consecutive bars are not assigned original chart bar numbers."
+      ],
+      "sequence_semantics": "Continuous local synthetic experiment only. Video labels identify selected source roles, never assert actual source-bar adjacency. Unmapped rows are invented context/warmup. No original full-chart replay.",
+      "mapping_input_to_algorithm": false
+    },
+    {
+      "id": "E19_bearish_trigger_color_independent",
+      "kind": "attempt",
+      "status": "synthetic_contract",
+      "sources": [
+        {
+          "review": "episode_reviews/E19.md",
+          "transcript": "video_transcripts/E19.jsonl",
+          "source_lines": [
+            155,
+            158
+          ],
+          "video_time_seconds": [
+            154,
+            157
+          ],
+          "quote_claim": "Definition is high strictly exceeding preceding high. Candle color not specified as requirement",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            21,
+            37
+          ]
+        }
+      ],
+      "unobserved_values": [
+        "All original OHLC prices and instrument tick size",
+        "Intrabar path and exact trigger time",
+        "Original chart timestamps, volume and execution fills"
+      ],
+      "synthetic_notice": "Every OHLC number is manually invented in arbitrary units, never original-video prices. Not exact OHLC reconstruction.",
+      "ohlc_columns": [
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "synthetic_ohlc": [
+        [
+          118,
+          120,
+          100,
+          117
+        ],
+        [
+          109,
+          110,
+          107,
+          108
+        ],
+        [
+          110.5,
+          111,
+          107.5,
+          108
+        ]
+      ],
+      "video_bar_by_local_i": [
+        null,
+        null,
+        null
+      ],
+      "context_direction": 1,
+      "constraints": [
+        {
+          "lhs": [
+            2,
+            "high"
+          ],
+          "op": ">",
+          "rhs": [
+            1,
+            "high"
+          ],
+          "basis": "source definition"
+        },
+        {
+          "lhs": [
+            2,
+            "close"
+          ],
+          "op": "<",
+          "rhs": [
+            2,
+            "open"
+          ],
+          "basis": "synthetic bearish trigger"
+        }
+      ],
+      "expected_events": [
+        {
+          "event": "attempt_trigger",
+          "local_i": 2,
+          "video_bar": null,
+          "attempt_number": 1
+        }
+      ],
+      "expected_attempts": [
+        [
+          2,
+          1
+        ]
+      ],
+      "unverified_claims": [
+        "Bearish trigger is a synthetic definition test, not an observed numbered original chart candle."
+      ],
+      "sequence_semantics": "Continuous local synthetic experiment only. Video labels identify selected source roles, never assert actual source-bar adjacency. Unmapped rows are invented context/warmup. No original full-chart replay.",
+      "mapping_input_to_algorithm": false
+    },
+    {
+      "id": "E14_38_protection_after_39_40",
+      "kind": "structure",
+      "status": "synthetic_contract",
+      "sources": [
+        {
+          "review": "episode_reviews/E14.md",
+          "transcript": "video_transcripts/E14.jsonl",
+          "source_lines": [
+            545,
+            580
+          ],
+          "video_time_seconds": [
+            544,
+            579
+          ],
+          "quote_claim": "33 new high, pullback to 38. Only after 39/40 new highs does 38 become important",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            19,
+            19
+          ]
+        }
+      ],
+      "unobserved_values": [
+        "All original OHLC prices and instrument tick size",
+        "Intrabar path and exact trigger time",
+        "Original chart timestamps, volume and execution fills",
+        "Original bars 34-37 are not reconstructed. Warmup rows and inserted local pivot-confirmation bars are artificial. Mapping 33 and 38 does not assert source adjacency or original interbar geometry. Original bar 39 is not individually reconstructed."
+      ],
+      "synthetic_notice": "Every OHLC number is manually invented in arbitrary units, never original-video prices. Not exact OHLC reconstruction.",
+      "ohlc_columns": [
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "synthetic_ohlc": [
+        [
+          10,
+          10.05,
+          9.95,
+          10
+        ],
+        [
+          10,
+          10.05,
+          9.95,
+          10
+        ],
+        [
+          10,
+          11.05,
+          9.95,
+          11
+        ],
+        [
+          11,
+          12.05,
+          10.95,
+          12
+        ],
+        [
+          12,
+          12.05,
+          11.95,
+          12
+        ],
+        [
+          12,
+          12.05,
+          10.95,
+          11
+        ],
+        [
+          11,
+          11.05,
+          9.95,
+          10
+        ],
+        [
+          10,
+          10.05,
+          9.95,
+          10
+        ],
+        [
+          10,
+          11.05,
+          9.95,
+          11
+        ],
+        [
+          11,
+          13.05,
+          10.95,
+          13
+        ],
+        [
+          12,
+          13.05,
+          11.95,
+          13
+        ],
+        [
+          13,
+          14.05,
+          12.95,
+          14
+        ],
+        [
+          14,
+          14.05,
+          13.95,
+          14
+        ]
+      ],
+      "video_bar_by_local_i": [
+        null,
+        null,
+        null,
+        33,
+        null,
+        null,
+        38,
+        null,
+        null,
+        40,
+        null,
+        null,
+        null
+      ],
+      "constraints": [
+        {
+          "lhs": [
+            6,
+            "low"
+          ],
+          "op": "<",
+          "rhs": [
+            5,
+            "low"
+          ],
+          "basis": "synthetic pullback path"
+        },
+        {
+          "lhs": [
+            9,
+            "close"
+          ],
+          "op": ">",
+          "rhs": [
+            3,
+            "high"
+          ],
+          "basis": "source new high relationship"
+        }
+      ],
+      "expected_structural_events": [
+        {
+          "kind": "pivot_protected",
+          "local_i": 9,
+          "pivot_local_i": 6,
+          "video_bar": 40,
+          "pivot_video_bar": 38
+        }
+      ],
+      "forbidden_protection_through_local_i": 8,
+      "alignment_limit": "Chosen synthetic realization confirms at 40. OCR groups 39/40 and does not uniquely select first confirmation close. Local pivot confirmation is a research threshold, not original evidence.",
+      "sequence_semantics": "Continuous local synthetic experiment only. Video labels identify selected source roles, never assert actual source-bar adjacency. Unmapped rows are invented context/warmup. No original full-chart replay.",
+      "mapping_input_to_algorithm": false,
+      "mapping_basis": "33 is prior-high role, 38 pullback-low role and 40 chosen new-high role. Artificial bars between labels do not map to observed intermediate original candles."
+    },
+    {
+      "id": "E31_MTR_separate_stages_proxy",
+      "kind": "structure",
+      "status": "synthetic_contract",
+      "sources": [
+        {
+          "review": "episode_reviews/E31.md",
+          "transcript": "video_transcripts/E31.jsonl",
+          "source_lines": [
+            100,
+            145
+          ],
+          "video_time_seconds": [
+            99,
+            144
+          ],
+          "quote_claim": "Real chart 50 extreme test, 52 setup still above lows, 57 confirmation breaks 42 low",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            20,
+            21
+          ]
+        },
+        {
+          "review": "episode_reviews/E31.md",
+          "transcript": "video_transcripts/E31.jsonl",
+          "source_lines": [
+            180,
+            255
+          ],
+          "video_time_seconds": [
+            179,
+            254
+          ],
+          "quote_claim": "A different schematic chart confirms at 52, not the real chart 57",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            20,
+            21
+          ]
+        }
+      ],
+      "unobserved_values": [
+        "All original OHLC prices and instrument tick size",
+        "Intrabar path and exact trigger time",
+        "Original chart timestamps, volume and execution fills"
+      ],
+      "synthetic_notice": "Every OHLC number is manually invented in arbitrary units, never original-video prices. Not exact OHLC reconstruction.",
+      "ohlc_columns": [
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "synthetic_ohlc": [
+        [
+          10,
+          10.05,
+          9.95,
+          10
+        ],
+        [
+          10,
+          10.05,
+          9.95,
+          10
+        ],
+        [
+          10,
+          11.05,
+          9.95,
+          11
+        ],
+        [
+          11,
+          12.05,
+          10.95,
+          12
+        ],
+        [
+          12,
+          12.05,
+          11.95,
+          12
+        ],
+        [
+          12,
+          12.05,
+          10.95,
+          11
+        ],
+        [
+          11,
+          11.05,
+          9.95,
+          10
+        ],
+        [
+          10,
+          10.05,
+          9.95,
+          10
+        ],
+        [
+          10,
+          11.05,
+          9.95,
+          11
+        ],
+        [
+          11,
+          12.05,
+          10.95,
+          12
+        ],
+        [
+          12,
+          13.05,
+          11.95,
+          13
+        ],
+        [
+          13,
+          14.05,
+          12.95,
+          14
+        ],
+        [
+          14,
+          14.05,
+          13.95,
+          14
+        ],
+        [
+          14,
+          14.05,
+          12.95,
+          13
+        ],
+        [
+          13,
+          13.05,
+          11.95,
+          12
+        ],
+        [
+          12,
+          12.05,
+          11.95,
+          12
+        ],
+        [
+          12,
+          13.05,
+          11.95,
+          13
+        ],
+        [
+          13,
+          14.05,
+          12.95,
+          14
+        ],
+        [
+          14,
+          15.05,
+          13.95,
+          15
+        ],
+        [
+          15,
+          15.05,
+          14.95,
+          15
+        ],
+        [
+          15,
+          15.05,
+          13.95,
+          14
+        ],
+        [
+          14,
+          14.05,
+          12.95,
+          13
+        ],
+        [
+          13,
+          13.05,
+          10.95,
+          11
+        ],
+        [
+          11,
+          11.05,
+          9.95,
+          10
+        ],
+        [
+          10,
+          11.05,
+          9.95,
+          11
+        ],
+        [
+          11,
+          13.05,
+          10.95,
+          13
+        ],
+        [
+          13,
+          14.850000000000001,
+          12.95,
+          14.8
+        ],
+        [
+          14.8,
+          14.850000000000001,
+          14.75,
+          14.8
+        ],
+        [
+          14.8,
+          14.850000000000001,
+          12.95,
+          13
+        ],
+        [
+          13,
+          13.05,
+          10.95,
+          11
+        ],
+        [
+          11,
+          11.05,
+          9.95,
+          10
+        ],
+        [
+          10,
+          10.05,
+          8.95,
+          9
+        ],
+        [
+          9,
+          9.05,
+          7.95,
+          8
+        ]
+      ],
+      "video_bar_by_local_i": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "constraints": [
+        {
+          "lhs": [
+            26,
+            "high"
+          ],
+          "op": "<",
+          "rhs": [
+            18,
+            "high"
+          ],
+          "basis": "synthetic lower-high retest"
+        },
+        {
+          "lhs": [
+            31,
+            "close"
+          ],
+          "op": "<",
+          "rhs": [
+            30,
+            "close"
+          ],
+          "basis": "synthetic follow-through"
+        }
+      ],
+      "expected_structural_events": [
+        {
+          "kind": "mtr_armed",
+          "local_i": 22
+        },
+        {
+          "kind": "mtr_extreme_test",
+          "local_i": 26
+        },
+        {
+          "kind": "mtr_opposite_break",
+          "local_i": 31
+        },
+        {
+          "kind": "mtr_candidate_confirmed",
+          "local_i": 32
+        }
+      ],
+      "alignment_status": "unverified",
+      "unverified_claims": [
+        "Structural protection-break proxy is not a geometric trendline break. Its event bars are local synthetic i only, never original 50/52/57.",
+        "Original numbered 52 setup and 57 confirmation contract is retained separately below. No passing original-chart MTR replay claimed."
+      ],
+      "observed_video_contract": {
+        "extreme_test_bar": 50,
+        "setup_bar": 52,
+        "confirmation_bar": 57,
+        "broken_low_bar": 42,
+        "setup_is_confirmation": false
+      },
+      "sequence_semantics": "Continuous local synthetic experiment only. Video labels identify selected source roles, never assert actual source-bar adjacency. Unmapped rows are invented context/warmup. No original full-chart replay.",
+      "mapping_input_to_algorithm": false
+    },
+    {
+      "id": "E24_11_12_important_23_24_minor",
+      "kind": "evidence_only",
+      "status": "unverified",
+      "sources": [
+        {
+          "review": "episode_reviews/E24.md",
+          "transcript": "video_transcripts/E24.jsonl",
+          "source_lines": [
+            660,
+            711
+          ],
+          "video_time_seconds": [
+            659,
+            710
+          ],
+          "quote_claim": "6 breakout initial stop below 2. 11 followed by strong new high 12 is important; 23 followed only by small new high 24 is minor",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            20,
+            21
+          ]
+        },
+        {
+          "review": "episode_reviews/E24.md",
+          "transcript": "video_transcripts/E24.jsonl",
+          "source_lines": [
+            737,
+            760
+          ],
+          "video_time_seconds": [
+            736,
+            759
+          ],
+          "quote_claim": "Do not move to breakeven early. Wait for entry-price test and 12 recovery to new high, then stop below 11",
+          "timestamp_basis": "nominal fps OCR sample_time, not exact source PTS",
+          "audio_verified": false,
+          "review_lines": [
+            20,
+            21
+          ]
+        }
+      ],
+      "unobserved_values": [
+        "All original OHLC prices and instrument tick size",
+        "Intrabar path and exact trigger time",
+        "Original chart timestamps, volume and execution fills",
+        "Exact strength threshold and original OHLC for 11/12/23/24"
+      ],
+      "observed_video_contract": {
+        "initial_stop_anchor_bar": 2,
+        "entry_bar": 6,
+        "pullback_bar": 11,
+        "important_after_bar": 12,
+        "minor_low_bar": 23,
+        "weak_new_high_bar": 24
+      },
+      "reason": "No auto-structural distinction between major/minor new-high magnitude is validated here. Evidence-only item is skipped, never counted as replay pass."
+    }
+  ],
+  "research_parameters": {
+    "attempt": {
+      "tick_size": 0.1,
+      "bar_duration": "1h",
+      "context_direction": 1,
+      "structure_anchor": 90,
+      "feature_periods": 2,
+      "setup_expiry_bars": 12
+    },
+    "structure": {
+      "atr_period": 2,
+      "reversal_atr": 0.5,
+      "min_pivot_bars": 1,
+      "break_atr": 0.05,
+      "test_tolerance_atr": 0.3,
+      "strong_body": 0.5,
+      "strong_close": 0.7
+    },
+    "management": "Default ManagementConfig strong_body=.60, strong_close=.75, stop_buffer_atr=.10. All numeric thresholds are research inputs."
+  }
+}

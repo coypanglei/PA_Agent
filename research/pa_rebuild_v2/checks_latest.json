@@ -1,0 +1,305 @@
+{
+  "interpreter": "C:\\Users\\Administrator\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+  "isolated": true,
+  "tests": [
+    {
+      "path": "pa_engine/price_action/selftest.py",
+      "source_sha256": "d66f4543a1e0818a21ffd28b6a5c64a349ba7729368b00e93b43d126d45beb25",
+      "exit_code": 0,
+      "stdout": "PASS next-bar fills, stop-before-target, long/short cost symmetry, initial R, gap fill above 1R and optional strict rejection, expiry, end-of-data opt-in\nPASS prefix features/states/signals/trades/journal, forbidden imports, parameter validation, empty input\nsignals 5 trades 1 journal 71\n",
+      "stderr": ""
+    },
+    {
+      "path": "pa_engine/price_action/selftest_structural.py",
+      "source_sha256": "09a435226d452c5a55c4bdf52bf244ed606e13e677eefecd54faf68304d6ad9b",
+      "exit_code": 0,
+      "stdout": "PASS all-prefix/suffix, alternating pivots, confirmation lag, protection delay, stage order, flat/equal/one-way, validation, empty\n[('initial_direction', 2), ('pivot_confirmed', 5), ('pivot_confirmed', 8), ('leg_confirmed', 8), ('pivot_protected', 10), ('pivot_confirmed', 13), ('leg_confirmed', 13), ('pivot_confirmed', 16), ('leg_confirmed', 16), ('pivot_protected', 18), ('pivot_confirmed', 20), ('leg_confirmed', 20), ('protected_structure_break', 22), ('mtr_armed', 22), ('pivot_protected', 22), ('pivot_confirmed', 24), ('leg_confirmed', 24), ('mtr_extreme_test', 26), ('pivot_confirmed', 28), ('leg_confirmed', 28), ('mtr_opposite_break', 31), ('pivot_protected', 31), ('mtr_candidate_confirmed', 32)]\n",
+      "stderr": ""
+    },
+    {
+      "path": "pa_engine/price_action/selftest_video_entries.py",
+      "source_sha256": "17e9af0bb16912cf3d728367aab30fd4eba3e9032b2baed30439716324f473bd",
+      "exit_code": 0,
+      "stdout": "PASS long/short, bearish signal and trigger, strict crossing, equal pause, continuous one count, H2 pre-trigger candidates, repeated replacement, next-bar fills, untriggered candidates\nPASS all-prefix and modified-suffix events/signals/states, execution prefix journals/features/decisions/trades\nPASS new extreme reset, timeout, structure/context reset, empty input, instrument metadata validation, PAConfig API\nPASS e19_attempts_v1 offline source-semantics tests, no profitability claim\n",
+      "stderr": ""
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_price_action.py",
+      "source_sha256": "c64c939790ea44c359e346ce9a03dda4846115d52677cd4c1a51b0142b8b88c6",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_core_imports_are_research_only (__main__.CausalityAndInputTests.test_core_imports_are_research_only) ... ok\ntest_invalid_input_rejected_and_input_unchanged (__main__.CausalityAndInputTests.test_invalid_input_rejected_and_input_unchanged) ... ok\ntest_raw_ohlc_prefix_and_suffix_features_states_signals_trades (__main__.CausalityAndInputTests.test_raw_ohlc_prefix_and_suffix_features_states_signals_trades) ... ok\ntest_strategy_invalid_numeric_type_has_clear_value_error (__main__.CausalityAndInputTests.test_strategy_invalid_numeric_type_has_clear_value_error) ... ok\ntest_strategy_numeric_string_rejected_at_configuration (__main__.CausalityAndInputTests.test_strategy_numeric_string_rejected_at_configuration) ... ok\ntest_cost_reward_and_min_size_rejection (__main__.ExecutionTests.test_cost_reward_and_min_size_rejection) ... ok\ntest_costs_accounting_both_sides (__main__.ExecutionTests.test_costs_accounting_both_sides) ... ok\ntest_daily_realized_lock_then_next_day_reset (__main__.ExecutionTests.test_daily_realized_lock_then_next_day_reset) ... ok\ntest_duplicate_orders_and_occupied_position_ignored (__main__.ExecutionTests.test_duplicate_orders_and_occupied_position_ignored) ... ok\ntest_entry_gap_beyond_target_is_filled_and_charged_conservatively (__main__.ExecutionTests.test_entry_gap_beyond_target_is_filled_and_charged_conservatively) ... ok\ntest_execution_prefix_suffix_with_filled_trade (__main__.ExecutionTests.test_execution_prefix_suffix_with_filled_trade) ... ok\ntest_existing_position_stop_before_target_both_sides (__main__.ExecutionTests.test_existing_position_stop_before_target_both_sides) ... ok\ntest_existing_stop_gap_uses_adverse_open (__main__.ExecutionTests.test_existing_stop_gap_uses_adverse_open) ... ok\ntest_expiry_inclusive_last_bar (__main__.ExecutionTests.test_expiry_inclusive_last_bar) ... ok\ntest_fill_bar_target_is_deferred (__main__.ExecutionTests.test_fill_bar_target_is_deferred) ... ok\ntest_gap_entry_keeps_initial_size_and_can_lose_beyond_one_r (__main__.ExecutionTests.test_gap_entry_keeps_initial_size_and_can_lose_beyond_one_r) ... ok\ntest_legacy_pending_without_premise_keeps_old_behaviour (__main__.ExecutionTests.test_legacy_pending_without_premise_keeps_old_behaviour) ... ok\ntest_marked_daily_loss_exits_next_bar (__main__.ExecutionTests.test_marked_daily_loss_exits_next_bar) ... ok\ntest_max_holding_and_end_opt_in (__main__.ExecutionTests.test_max_holding_and_end_opt_in) ... ok\ntest_next_bar_fill_and_fill_bar_stop (__main__.ExecutionTests.test_next_bar_fill_and_fill_bar_stop) ... ok\ntest_opposite_strong_exit_acts_next_bar (__main__.ExecutionTests.test_opposite_strong_exit_acts_next_bar) ... ok\ntest_pending_order_cancels_after_structural_stop_breach (__main__.ExecutionTests.test_pending_order_cancels_after_structural_stop_breach) ... ok\ntest_pending_premise_break_cancels_without_waiting_expiry (__main__.ExecutionTests.test_pending_premise_break_cancels_without_waiting_expiry) ... ok\ntest_pending_space_recheck_uses_latest_known_obstacle (__main__.ExecutionTests.test_pending_space_recheck_uses_latest_known_obstacle) ... ok\ntest_pending_space_sufficient_keeps_order_pending (__main__.ExecutionTests.test_pending_space_sufficient_keeps_order_pending) ... ok\ntest_short_pending_structural_invalidation_and_bid_domain (__main__.ExecutionTests.test_short_pending_structural_invalidation_and_bid_domain) ... ok\ntest_signal_bar_cannot_fill (__main__.ExecutionTests.test_signal_bar_cannot_fill) ... ok\ntest_spread_increase_at_trigger_keeps_resting_order (__main__.ExecutionTests.test_spread_increase_at_trigger_keeps_resting_order) ... ok\ntest_target_gap_no_windfall (__main__.ExecutionTests.test_target_gap_no_windfall) ... ok\ntest_trailing_stop_only_applies_following_bar (__main__.ExecutionTests.test_trailing_stop_only_applies_following_bar) ... ok\ntest_all_setups_disabled (__main__.StrategyTests.test_all_setups_disabled) ... ok\ntest_background_confirmation_and_direction_reversal (__main__.StrategyTests.test_background_confirmation_and_direction_reversal) ... ok\ntest_break_follow_test_strict_chronology (__main__.StrategyTests.test_break_follow_test_strict_chronology) ... ok\ntest_breakout_pullback_is_retest_stop_with_structure_target (__main__.StrategyTests.test_breakout_pullback_is_retest_stop_with_structure_target) ... ok\ntest_broad_channel_and_transition_confirmation (__main__.StrategyTests.test_broad_channel_and_transition_confirmation) ... ok\ntest_generate_prefix_suffix_nonempty_signals (__main__.StrategyTests.test_generate_prefix_suffix_nonempty_signals) ... ok\ntest_range_failed_break_and_midpoint (__main__.StrategyTests.test_range_failed_break_and_midpoint) ... ok\ntest_same_bar_setup_priority_is_fixed_membership_only (__main__.StrategyTests.test_same_bar_setup_priority_is_fixed_membership_only) ... ok\ntest_second_entry_expiry_and_invalidation (__main__.StrategyTests.test_second_entry_expiry_and_invalidation) ... ok\ntest_second_entry_is_pullback_stop_with_structure_target (__main__.StrategyTests.test_second_entry_is_pullback_stop_with_structure_target) ... ok\ntest_second_entry_requires_ordered_opposite_leg (__main__.StrategyTests.test_second_entry_requires_ordered_opposite_leg) ... ok\n\n----------------------------------------------------------------------\nRan 41 tests in 0.791s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_source_extensions.py",
+      "source_sha256": "db9bc48fd17695e500fc163aa6a0d5cf92379a990ef56172c0b3403e1d981144",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_attempt_trigger_need_not_reach_full_tick_candidate (__main__.EntryTests.test_attempt_trigger_need_not_reach_full_tick_candidate) ... ok\ntest_bearish_cross_and_continuation_is_one_attempt (__main__.EntryTests.test_bearish_cross_and_continuation_is_one_attempt) ... ok\ntest_candidates_exist_before_trigger_no_backfill_all_prefixes (__main__.EntryTests.test_candidates_exist_before_trigger_no_backfill_all_prefixes) ... ok\ntest_equal_high_pauses_and_candidate_is_prospective (__main__.EntryTests.test_equal_high_pauses_and_candidate_is_prospective) ... ok\ntest_execution_prefix_and_close_reset_does_not_cancel_prior_intrabar_event (__main__.EntryTests.test_execution_prefix_and_close_reset_does_not_cancel_prior_intrabar_event) ... ok\ntest_invalid_duration_and_boolean_direction_rejected (__main__.EntryTests.test_invalid_duration_and_boolean_direction_rejected) ... ok\ntest_short_mirror_and_bullish_down_cross (__main__.EntryTests.test_short_mirror_and_bullish_down_cross) ... ok\ntest_tick_metadata_close_time_and_actual_next_bar_fill (__main__.EntryTests.test_tick_metadata_close_time_and_actual_next_bar_fill) ... ok\ntest_unknown_close_time_is_not_inferred (__main__.EntryTests.test_unknown_close_time_is_not_inferred) ... ok\ntest_expiry_close_frees_consecutive_candidate_and_keeps_last_eligible (__main__.ExpiryReplacementTests.test_expiry_close_frees_consecutive_candidate_and_keeps_last_eligible) ... ok\ntest_all_prefixes_suffix_and_nonempty_events (__main__.StructuralTests.test_all_prefixes_suffix_and_nonempty_events) ... ok\ntest_gap_partial_complete_expiry_snapshot (__main__.StructuralTests.test_gap_partial_complete_expiry_snapshot) ... ok\ntest_mirror_flat_monotonic_and_configuration (__main__.StructuralTests.test_mirror_flat_monotonic_and_configuration) ... ok\ntest_mtr_requires_separate_later_stages_and_observation_only (__main__.StructuralTests.test_mtr_requires_separate_later_stages_and_observation_only) ... ok\ntest_pivots_protection_and_reference_availability (__main__.StructuralTests.test_pivots_protection_and_reference_availability) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 0.973s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_validation.py",
+      "source_sha256": "96eb5853200e5689c94544ba0d01db6102cc2089a1082c9838f6e953f3c0eacd",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.010s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_run_strategy.py",
+      "source_sha256": "d0616d3405ce513178bb7eec96a9948dabc4f3105c4973500e5ef9befd3f70e7",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ".\n----------------------------------------------------------------------\nRan 1 test in 4.331s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_microgaps.py",
+      "source_sha256": "15c3adc78e1a5f79cf0e4416e9136687c77509c56e4a0772cf1fd3193f1525d5",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.170s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_management_hook.py",
+      "source_sha256": "bb8f185fd8781c16b1160d8944a95d21d573d65085735edaa20cf9f46b15a8e5",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.088s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_multiscale_context.py",
+      "source_sha256": "9ed3b47ca2c3d35d27073da96ac1ba7e9112e17bb61fbfb50028147618e910b6",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 11.729s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_managed_execution.py",
+      "source_sha256": "8a0feeaf16b068d1a9b9ec2e04380f7c4db69c78a3960f710cb31ee8e4ed1985",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_execution_prefix_and_future_perturbation (__main__.ExecutionTests.test_execution_prefix_and_future_perturbation) ... ok\ntest_exit_next_open (__main__.ExecutionTests.test_exit_next_open) ... ok\ntest_expiry_structural_cancel_and_end_close (__main__.ExecutionTests.test_expiry_structural_cancel_and_end_close) ... ok\ntest_fixed_gap_costs_loss_beyond_one_r (__main__.ExecutionTests.test_fixed_gap_costs_loss_beyond_one_r) ... ok\ntest_phase_obstacle_already_crossed_exits_next_open (__main__.ExecutionTests.test_phase_obstacle_already_crossed_exits_next_open) ... ok\ntest_range_bounds_adapter_and_phase_restore (__main__.ExecutionTests.test_range_bounds_adapter_and_phase_restore) ... ok\ntest_range_target_next_bar_and_narrow_holds (__main__.ExecutionTests.test_range_target_next_bar_and_narrow_holds) ... ok\ntest_short_execution_spread_costs (__main__.ExecutionTests.test_short_execution_spread_costs) ... ok\ntest_stop_next_bar_and_original_denominator (__main__.ExecutionTests.test_stop_next_bar_and_original_denominator) ... ok\ntest_all_prefixes_and_future_perturbation (__main__.PlannerTests.test_all_prefixes_and_future_perturbation) ... ok\ntest_auto_structure_prefixes (__main__.PlannerTests.test_auto_structure_prefixes) ... ok\ntest_bad_confirmation_clock_and_backfilled_protection (__main__.PlannerTests.test_bad_confirmation_clock_and_backfilled_protection) ... ok\ntest_boolean_structural_clocks_rejected (__main__.PlannerTests.test_boolean_structural_clocks_rejected) ... ok\ntest_confirmation_and_next_bar_clock (__main__.PlannerTests.test_confirmation_and_next_bar_clock) ... ok\ntest_confirmed_slow_pivot_obstacle (__main__.PlannerTests.test_confirmed_slow_pivot_obstacle) ... ok\ntest_empty_validation (__main__.PlannerTests.test_empty_validation) ... ok\ntest_invalidated_protection_not_reused (__main__.PlannerTests.test_invalidated_protection_not_reused) ... ok\ntest_mirror_protection (__main__.PlannerTests.test_mirror_protection) ... ok\ntest_opposite_break_and_protection_failure_ids (__main__.PlannerTests.test_opposite_break_and_protection_failure_ids) ... ok\ntest_opposite_strong_break_requires_strength (__main__.PlannerTests.test_opposite_strong_break_requires_strength) ... ok\ntest_phase_obstacles_and_narrow_pullback (__main__.PlannerTests.test_phase_obstacles_and_narrow_pullback) ... ok\ntest_second_cycle_can_rebuild_lower_protection (__main__.PlannerTests.test_second_cycle_can_rebuild_lower_protection) ... ok\ntest_weak_break_waits_and_no_per_bar_trailing (__main__.PlannerTests.test_weak_break_waits_and_no_per_bar_trailing) ... ok\n\n----------------------------------------------------------------------\nRan 23 tests in 0.394s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_reconstructed.py",
+      "source_sha256": "961c9b2f2ba66fd83d93cdc83bec180ba84b9260ad04b8008bd0c1ba3c1f8c91",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "......\n----------------------------------------------------------------------\nRan 6 tests in 4.989s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_round1_review.py",
+      "source_sha256": "114da210154b978884dc21d070d7a8fa37565dff2339848c1287235e1b7e250d",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.116s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_alignment_page.py",
+      "source_sha256": "2c4cdceb0be84e0aef407ea6406bdf9ab7081c52201383abff797b38da4ce4b1",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ".\n----------------------------------------------------------------------\nRan 1 test in 0.073s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_chart_cases.py",
+      "source_sha256": "768e43178588750b74ebc1913dc122da79e5920fae6c336939ec3485c1d0cd30",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_E14_managed_stop_decision_and_next_bar_effective (__main__.ChartCases.test_E14_managed_stop_decision_and_next_bar_effective) ... ok\ntest_E14_protection_upgrade_after_new_high (__main__.ChartCases.test_E14_protection_upgrade_after_new_high) ... ok\ntest_E19_27_28_29 (__main__.ChartCases.test_E19_27_28_29) ... ok\ntest_E19_34_conditional_trigger (__main__.ChartCases.test_E19_34_conditional_trigger) ... ok\ntest_E19_34_no_trigger (__main__.ChartCases.test_E19_34_no_trigger) ... ok\ntest_E19_bearish_trigger_count (__main__.ChartCases.test_E19_bearish_trigger_count) ... ok\ntest_E19_candidate_is_not_future_trigger (__main__.ChartCases.test_E19_candidate_is_not_future_trigger) ... ok\ntest_E19_consecutive_crosses_not_H2_H3 (__main__.ChartCases.test_E19_consecutive_crosses_not_H2_H3) ... ok\ntest_E24_original_chart_11_12_vs_23_24 (__main__.ChartCases.test_E24_original_chart_11_12_vs_23_24) ... skipped 'unverified E24 major/minor distinction: original OHLC and quantified strength unavailable'\ntest_E31_MTR_proxy_stages_and_causality (__main__.ChartCases.test_E31_MTR_proxy_stages_and_causality) ... ok\ntest_E31_original_chart_52_setup_57_confirmation (__main__.ChartCases.test_E31_original_chart_52_setup_57_confirmation) ... skipped 'unverified original-chart alignment: structural proxy has no trendline/setup-52 detector'\ntest_import_isolation (__main__.ChartCases.test_import_isolation) ... ok\ntest_registry_sources_and_constraints (__main__.ChartCases.test_registry_sources_and_constraints) ... ok\ntest_video_number_mapping_is_not_local_i (__main__.ChartCases.test_video_number_mapping_is_not_local_i) ... ok\n\n----------------------------------------------------------------------\nRan 14 tests in 0.929s\n\nOK (skipped=2)\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_paired_diagnostics.py",
+      "source_sha256": "2e983ff04a1c98dbab7c8d75d5be03ed037553551693bf10173c586eb503c78d",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "............\n----------------------------------------------------------------------\nRan 12 tests in 2.057s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_opportunity.py",
+      "source_sha256": "e35d35b7699f7733d0aebf3bbf573949b92240a426926807b793066c69429c36",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.030s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_semantics_audit2.py",
+      "source_sha256": "c5955f9a2e65ebe56b7943c63d8373d941419036c178b2af210bfa9a5ed54adc",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_known_broad_obstacle_is_not_used_for_entry_admission (__main__.KnownObstacleAdmissionTest.test_known_broad_obstacle_is_not_used_for_entry_admission) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.015s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_qualified.py",
+      "source_sha256": "9170d7f339ab8bc07892811e205a550b4b8de50014757de7183699b81d0b37a0",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "......\n----------------------------------------------------------------------\nRan 6 tests in 2.169s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_qualified_review.py",
+      "source_sha256": "f83c94da2cad8d334206f112830d82b36e5e34c94767f2b0ee9cc9d52d25d797",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_does_not_mutate_inputs_or_change_unqualified_execution (__main__.QualifiedReview.test_does_not_mutate_inputs_or_change_unqualified_execution) ... ok\ntest_failed_premise_at_signal_close (__main__.QualifiedReview.test_failed_premise_at_signal_close) ... ok\ntest_gap_beyond_planned_risk_remains_real_fill (__main__.QualifiedReview.test_gap_beyond_planned_risk_remains_real_fill) ... ok\ntest_nonempty_prefix_and_changed_future_keep_closed_past (__main__.QualifiedReview.test_nonempty_prefix_and_changed_future_keep_closed_past) ... ok\ntest_nonempty_real_fill_and_candidate_journal_evidence (__main__.QualifiedReview.test_nonempty_real_fill_and_candidate_journal_evidence) ... ok\ntest_nonfinite_and_config_scalar_bool_validation (__main__.QualifiedReview.test_nonfinite_and_config_scalar_bool_validation) ... ok\ntest_rejected_real_pipeline_retains_all_candidates (__main__.QualifiedReview.test_rejected_real_pipeline_retains_all_candidates) ... ok\ntest_remote_and_obstacle_nearest_both_sides_and_cost_symmetry (__main__.QualifiedReview.test_remote_and_obstacle_nearest_both_sides_and_cost_symmetry) ... ok\ntest_review_bug_bool_price_must_be_rejected (__main__.QualifiedReview.test_review_bug_bool_price_must_be_rejected) ... ok\ntest_review_bug_returned_nested_evidence_independent_of_input (__main__.QualifiedReview.test_review_bug_returned_nested_evidence_independent_of_input) ... ok\ntest_unknown_policy_is_explicit_and_rejects (__main__.QualifiedReview.test_unknown_policy_is_explicit_and_rejects) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.269s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_structural_fast.py",
+      "source_sha256": "aaeece7c397901e79a9b736d3efa968e34221213a7562a078b845c4516a0276a",
+      "exit_code": 0,
+      "stdout": "{\"source_sha256\": {\"reference\": \"1f0fec6fadc1b1cecee594b7f0d716b90ce93bcc550e97cdb42594418d0a283f\", \"fast\": \"0b44cb411dcb2091ee08694b58c599f96b13765a35cd49a571d67cba3ec05266\"}, \"python\": \"3.12.14 (main, Sep  1 2026, 14:17:39) [MSC v.1944 64 bit (AMD64)]\", \"numpy\": \"2.3.5\", \"pandas\": \"3.0.1\"}\nPASS all-prefix/suffix, alternating pivots, confirmation lag, protection delay, stage order, flat/equal/one-way, validation, empty\n[('initial_direction', 2), ('pivot_confirmed', 5), ('pivot_confirmed', 8), ('leg_confirmed', 8), ('pivot_protected', 10), ('pivot_confirmed', 13), ('leg_confirmed', 13), ('pivot_confirmed', 16), ('leg_confirmed', 16), ('pivot_protected', 18), ('pivot_confirmed', 20), ('leg_confirmed', 20), ('protected_structure_break', 22), ('mtr_armed', 22), ('pivot_protected', 22), ('pivot_confirmed', 24), ('leg_confirmed', 24), ('mtr_extreme_test', 26), ('pivot_confirmed', 28), ('leg_confirmed', 28), ('mtr_opposite_break', 31), ('pivot_protected', 31), ('mtr_candidate_confirmed', 32)]\nPASS all-prefix/suffix, alternating pivots, confirmation lag, protection delay, stage order, flat/equal/one-way, validation, empty\n[('initial_direction', 2), ('pivot_confirmed', 5), ('pivot_confirmed', 8), ('leg_confirmed', 8), ('pivot_protected', 10), ('pivot_confirmed', 13), ('leg_confirmed', 13), ('pivot_confirmed', 16), ('leg_confirmed', 16), ('pivot_protected', 18), ('pivot_confirmed', 20), ('leg_confirmed', 20), ('protected_structure_break', 22), ('mtr_armed', 22), ('pivot_protected', 22), ('pivot_confirmed', 24), ('leg_confirmed', 24), ('mtr_extreme_test', 26), ('pivot_confirmed', 28), ('leg_confirmed', 28), ('mtr_opposite_break', 31), ('pivot_protected', 31), ('mtr_candidate_confirmed', 32)]\n",
+      "stderr": "test_additional_configuration_edges (__main__.StructuralFastTests.test_additional_configuration_edges) ... ok\ntest_chart_registry_fixtures (__main__.StructuralFastTests.test_chart_registry_fixtures) ... ok\ntest_config_identity (__main__.StructuralFastTests.test_config_identity) ... ok\ntest_original_selftests_unchanged_on_both_implementations (__main__.StructuralFastTests.test_original_selftests_unchanged_on_both_implementations) ... ok\ntest_prefix_suffix_mirror_equal_and_snapshots (__main__.StructuralFastTests.test_prefix_suffix_mirror_equal_and_snapshots) ... ok\ntest_random_10k_multiseed_multiconfig (__main__.StructuralFastTests.test_random_10k_multiseed_multiconfig) ... ok\ntest_validation_parity (__main__.StructuralFastTests.test_validation_parity) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 32.358s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_validate_qualified.py",
+      "source_sha256": "9d96f3023267d2ed9a671253b567b3133f2c06683f9bbadd443cd4ba2cc95a96",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.157s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_rule_traceability.py",
+      "source_sha256": "f4ee4430c4222713f7ccc49da86f63525b54a42d9b34153ffcb1c6601c6923a5",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_exactly_33_unique_episodes (__main__.TraceabilityTests.test_exactly_33_unique_episodes) ... ok\ntest_implementation_files_and_tests_exist (__main__.TraceabilityTests.test_implementation_files_and_tests_exist) ... ok\ntest_reviews_and_raw_source_ranges (__main__.TraceabilityTests.test_reviews_and_raw_source_ranges) ... ok\ntest_uncertainty_flags_never_claim_audio_or_ohlc_verified (__main__.TraceabilityTests.test_uncertainty_flags_never_claim_audio_or_ohlc_verified) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.356s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_legacy_pa_overlay.py",
+      "source_sha256": "4d26738491c9a4720e0f4b8326202eaecd1751f222ccb6b1adf1ddaba0b96bdc",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_both_channel_sides_are_checked (__main__.FilterTests.test_both_channel_sides_are_checked) ... ok\ntest_cash_metric_config_is_serializable (__main__.FilterTests.test_cash_metric_config_is_serializable) ... ok\ntest_context_prefix_is_causal (__main__.FilterTests.test_context_prefix_is_causal) ... ok\ntest_index_alignment_is_required (__main__.FilterTests.test_index_alignment_is_required) ... ok\ntest_lagged_tier_gap_ignores_current_bar_atr (__main__.FilterTests.test_lagged_tier_gap_ignores_current_bar_atr) ... ok\ntest_neutral_default_is_nonrestrictive (__main__.FilterTests.test_neutral_default_is_nonrestrictive) ... ok\ntest_opposing_protected_structure_is_vetoed (__main__.FilterTests.test_opposing_protected_structure_is_vetoed) ... ok\ntest_phase_risk_multiplier_composes_with_legacy_always_in (__main__.FilterTests.test_phase_risk_multiplier_composes_with_legacy_always_in) ... ok\ntest_phase_risk_writes_only_multiplier_metadata (__main__.FilterTests.test_phase_risk_writes_only_multiplier_metadata) ... ok\ntest_policy_switches_are_explicit (__main__.FilterTests.test_policy_switches_are_explicit) ... ok\ntest_range_fade_remains_permitted (__main__.FilterTests.test_range_fade_remains_permitted) ... ok\ntest_range_midpoint_target_changes_runner_only_when_known_and_after_tp1 (__main__.FilterTests.test_range_midpoint_target_changes_runner_only_when_known_and_after_tp1) ... ok\ntest_space_gate_uses_cost_and_known_obstacle (__main__.FilterTests.test_space_gate_uses_cost_and_known_obstacle) ... ok\ntest_spread_points_convert_once_fill_missing_and_cap (__main__.FilterTests.test_spread_points_convert_once_fill_missing_and_cap) ... ok\ntest_structure_target_uses_only_confirmed_obstacle_and_keeps_risk (__main__.FilterTests.test_structure_target_uses_only_confirmed_obstacle_and_keeps_risk) ... ok\ntest_veto_records_close_time_evidence (__main__.FilterTests.test_veto_records_close_time_evidence) ... ok\n\n----------------------------------------------------------------------\nRan 16 tests in 0.039s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_legacy_semantic_overlay.py",
+      "source_sha256": "60c35c1d3ef6b162c2be5710f41082c4b7dbae097ab9925212ebc017cc611ccc",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_breakout_and_pullback_kinds_are_separate (__main__.SemanticTests.test_breakout_and_pullback_kinds_are_separate) ... ok\ntest_expected_fill_uses_spread_and_lagged_slippage (__main__.SemanticTests.test_expected_fill_uses_spread_and_lagged_slippage) ... ok\ntest_pending_premise_recheck_cancels_after_close_break (__main__.SemanticTests.test_pending_premise_recheck_cancels_after_close_break) ... ok\ntest_pending_space_recheck_cancels_when_latest_obstacle_shrinks (__main__.SemanticTests.test_pending_space_recheck_cancels_when_latest_obstacle_shrinks) ... ok\ntest_short_target_converts_ask_to_bid_coordinate (__main__.SemanticTests.test_short_target_converts_ask_to_bid_coordinate) ... ok\ntest_space_uses_expected_fill_and_known_obstacle (__main__.SemanticTests.test_space_uses_expected_fill_and_known_obstacle) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.039s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_setup_combinations.py",
+      "source_sha256": "5c0e8ac3e6b5852ec0a26e9288d208b49b2a06cb0e9cb6652d8627ec2acd095d",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_all_31_nonempty_subsets_are_unique (__main__.SetupTests.test_all_31_nonempty_subsets_are_unique) ... ok\ntest_config_objects_are_independent (__main__.SetupTests.test_config_objects_are_independent) ... ok\ntest_only_enabled_switches_change (__main__.SetupTests.test_only_enabled_switches_change) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.012s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_pa_definition_trials.py",
+      "source_sha256": "64674e56794cc210493b2e7f1e9ca6c79c61140ab2f57f4246bf4adfca36a8cf",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_color_quality_is_separate_from_event (__main__.DefinitionTests.test_color_quality_is_separate_from_event) ... ok\ntest_outside_close_then_reclaim_is_ordered (__main__.DefinitionTests.test_outside_close_then_reclaim_is_ordered) ... ok\ntest_range_position_uses_entry_not_signal_close (__main__.DefinitionTests.test_range_position_uses_entry_not_signal_close) ... ok\ntest_wick_only_is_not_close_break (__main__.DefinitionTests.test_wick_only_is_not_close_break) ... ok\ntest_zone_born_after_event_cannot_qualify (__main__.DefinitionTests.test_zone_born_after_event_cannot_qualify) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.001s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_structural_range_trials.py",
+      "source_sha256": "bf5b31ec7c878654920239f7e2fc704d632bd5a0526cd3878a3ac2b10bf710cb",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_channel_range_is_uncovered (__main__.Tests.test_channel_range_is_uncovered) ... ok\ntest_expected_fill_drives_position (__main__.Tests.test_expected_fill_drives_position) ... ok\ntest_future_range_is_uncovered (__main__.Tests.test_future_range_is_uncovered) ... ok\ntest_midpoint_space_cannot_use_remote_target (__main__.Tests.test_midpoint_space_cannot_use_remote_target) ... ok\ntest_space_can_pass (__main__.Tests.test_space_can_pass) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.006s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_event_subtype_trials.py",
+      "source_sha256": "8b60737857c1fa11f858ef15da56be5b04b25a19036d542b79eff7735d9e2cd7",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_current_reclaim_bar_is_not_follow_bar (__main__.Tests.test_current_reclaim_bar_is_not_follow_bar) ... ok\ntest_follow_is_separate_completed_bar (__main__.Tests.test_follow_is_separate_completed_bar) ... ok\ntest_future_suffix_never_changes_past (__main__.Tests.test_future_suffix_never_changes_past) ... ok\ntest_single_close_break_has_no_follow (__main__.Tests.test_single_close_break_has_no_follow) ... ok\ntest_unknown_zone_remains_explicit (__main__.Tests.test_unknown_zone_remains_explicit) ... ok\ntest_wick_only_has_no_prior_outside_close (__main__.Tests.test_wick_only_has_no_prior_outside_close) ... ok\ntest_zone_birth_excludes_older_outside_closes (__main__.Tests.test_zone_birth_excludes_older_outside_closes) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.000s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_episode_subtype_trials.py",
+      "source_sha256": "4314bec49f4738991c9b799fc5d487c27f058c093135afdc231a40d4ec6bf32b",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_current_reclaim_bar_is_not_follow_bar (__main__.Tests.test_current_reclaim_bar_is_not_follow_bar) ... ok\ntest_follow_is_separate_completed_bar (__main__.Tests.test_follow_is_separate_completed_bar) ... ok\ntest_future_suffix_never_changes_past (__main__.Tests.test_future_suffix_never_changes_past) ... ok\ntest_left_censored_episode_is_recorded (__main__.Tests.test_left_censored_episode_is_recorded) ... ok\ntest_old_followed_episode_cannot_pollute_new_single_close (__main__.Tests.test_old_followed_episode_cannot_pollute_new_single_close) ... ok\ntest_old_followed_episode_cannot_pollute_new_wick (__main__.Tests.test_old_followed_episode_cannot_pollute_new_wick) ... ok\ntest_single_close_break_has_no_follow (__main__.Tests.test_single_close_break_has_no_follow) ... ok\ntest_unknown_zone_remains_explicit (__main__.Tests.test_unknown_zone_remains_explicit) ... ok\ntest_wick_only_has_no_prior_outside_close (__main__.Tests.test_wick_only_has_no_prior_outside_close) ... ok\ntest_zone_birth_excludes_older_outside_closes (__main__.Tests.test_zone_birth_excludes_older_outside_closes) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.000s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_followed_candidate_trials.py",
+      "source_sha256": "3b473d9f81e7abc92dda0632536e70acaaf133b66472eda62eaf13e122c479c6",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_late_zone_rejected (__main__.Tests.test_late_zone_rejected) ... ok\ntest_missing_inside_origin_rejected (__main__.Tests.test_missing_inside_origin_rejected) ... ok\ntest_old_episode_cannot_qualify_new_wick (__main__.Tests.test_old_episode_cannot_qualify_new_wick) ... ok\ntest_single_outside_is_insufficient (__main__.Tests.test_single_outside_is_insufficient) ... ok\ntest_three_stage_episode (__main__.Tests.test_three_stage_episode) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.000s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_frozen_followed_trials.py",
+      "source_sha256": "97bcc9fed5f7e015645ea13e14a2d7e10ab73a0e7e9d0384d8b53e5c656db28a",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_inside_close_terminates_episode (__main__.Tests.test_inside_close_terminates_episode) ... ok\ntest_no_snapshot_from_after_break (__main__.Tests.test_no_snapshot_from_after_break) ... ok\ntest_original_candidate_preserved_and_no_duplicate_zone_side (__main__.Tests.test_original_candidate_preserved_and_no_duplicate_zone_side) ... ok\ntest_uses_prebreak_snapshot_even_when_current_zone_changes (__main__.Tests.test_uses_prebreak_snapshot_even_when_current_zone_changes) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_followed_candidate_trials.py",
+      "source_sha256": "3b473d9f81e7abc92dda0632536e70acaaf133b66472eda62eaf13e122c479c6",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_late_zone_rejected (__main__.Tests.test_late_zone_rejected) ... ok\ntest_missing_inside_origin_rejected (__main__.Tests.test_missing_inside_origin_rejected) ... ok\ntest_old_episode_cannot_qualify_new_wick (__main__.Tests.test_old_episode_cannot_qualify_new_wick) ... ok\ntest_single_outside_is_insufficient (__main__.Tests.test_single_outside_is_insufficient) ... ok\ntest_three_stage_episode (__main__.Tests.test_three_stage_episode) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.000s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_event_subtype_trials.py",
+      "source_sha256": "8b60737857c1fa11f858ef15da56be5b04b25a19036d542b79eff7735d9e2cd7",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_current_reclaim_bar_is_not_follow_bar (__main__.Tests.test_current_reclaim_bar_is_not_follow_bar) ... ok\ntest_follow_is_separate_completed_bar (__main__.Tests.test_follow_is_separate_completed_bar) ... ok\ntest_future_suffix_never_changes_past (__main__.Tests.test_future_suffix_never_changes_past) ... ok\ntest_single_close_break_has_no_follow (__main__.Tests.test_single_close_break_has_no_follow) ... ok\ntest_unknown_zone_remains_explicit (__main__.Tests.test_unknown_zone_remains_explicit) ... ok\ntest_wick_only_has_no_prior_outside_close (__main__.Tests.test_wick_only_has_no_prior_outside_close) ... ok\ntest_zone_birth_excludes_older_outside_closes (__main__.Tests.test_zone_birth_excludes_older_outside_closes) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.000s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_episode_subtype_trials.py",
+      "source_sha256": "4314bec49f4738991c9b799fc5d487c27f058c093135afdc231a40d4ec6bf32b",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_current_reclaim_bar_is_not_follow_bar (__main__.Tests.test_current_reclaim_bar_is_not_follow_bar) ... ok\ntest_follow_is_separate_completed_bar (__main__.Tests.test_follow_is_separate_completed_bar) ... ok\ntest_future_suffix_never_changes_past (__main__.Tests.test_future_suffix_never_changes_past) ... ok\ntest_left_censored_episode_is_recorded (__main__.Tests.test_left_censored_episode_is_recorded) ... ok\ntest_old_followed_episode_cannot_pollute_new_single_close (__main__.Tests.test_old_followed_episode_cannot_pollute_new_single_close) ... ok\ntest_old_followed_episode_cannot_pollute_new_wick (__main__.Tests.test_old_followed_episode_cannot_pollute_new_wick) ... ok\ntest_single_close_break_has_no_follow (__main__.Tests.test_single_close_break_has_no_follow) ... ok\ntest_unknown_zone_remains_explicit (__main__.Tests.test_unknown_zone_remains_explicit) ... ok\ntest_wick_only_has_no_prior_outside_close (__main__.Tests.test_wick_only_has_no_prior_outside_close) ... ok\ntest_zone_birth_excludes_older_outside_closes (__main__.Tests.test_zone_birth_excludes_older_outside_closes) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.000s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_structural_range_trials.py",
+      "source_sha256": "bf5b31ec7c878654920239f7e2fc704d632bd5a0526cd3878a3ac2b10bf710cb",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_channel_range_is_uncovered (__main__.Tests.test_channel_range_is_uncovered) ... ok\ntest_expected_fill_drives_position (__main__.Tests.test_expected_fill_drives_position) ... ok\ntest_future_range_is_uncovered (__main__.Tests.test_future_range_is_uncovered) ... ok\ntest_midpoint_space_cannot_use_remote_target (__main__.Tests.test_midpoint_space_cannot_use_remote_target) ... ok\ntest_space_can_pass (__main__.Tests.test_space_can_pass) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.005s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_pa_definition_trials.py",
+      "source_sha256": "64674e56794cc210493b2e7f1e9ca6c79c61140ab2f57f4246bf4adfca36a8cf",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_color_quality_is_separate_from_event (__main__.DefinitionTests.test_color_quality_is_separate_from_event) ... ok\ntest_outside_close_then_reclaim_is_ordered (__main__.DefinitionTests.test_outside_close_then_reclaim_is_ordered) ... ok\ntest_range_position_uses_entry_not_signal_close (__main__.DefinitionTests.test_range_position_uses_entry_not_signal_close) ... ok\ntest_wick_only_is_not_close_break (__main__.DefinitionTests.test_wick_only_is_not_close_break) ... ok\ntest_zone_born_after_event_cannot_qualify (__main__.DefinitionTests.test_zone_born_after_event_cannot_qualify) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.001s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_e19_legacy_adapter.py",
+      "source_sha256": "a2bc15625c81b1f712f303d7c22436d56ddac67752ddc9ec17c3ea39a6b15140",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_candidate_maps_close_to_next_bar_only_legacy_signal (__main__.AdapterTests.test_candidate_maps_close_to_next_bar_only_legacy_signal) ... ok\ntest_first_attempt_is_audit_only (__main__.AdapterTests.test_first_attempt_is_audit_only) ... ok\ntest_longer_expiry_is_unsupported (__main__.AdapterTests.test_longer_expiry_is_unsupported) ... ok\ntest_prefix_has_no_future_annotation_input (__main__.AdapterTests.test_prefix_has_no_future_annotation_input) ... ok\ntest_unknown_or_misaligned_close_never_submits (__main__.AdapterTests.test_unknown_or_misaligned_close_never_submits) ... ok\ntest_native_does_not_apply_old_max_stop_cap (__main__.NativeAdapterTests.test_native_does_not_apply_old_max_stop_cap) ... ok\ntest_native_prefix_stability (__main__.NativeAdapterTests.test_native_prefix_stability) ... ok\ntest_native_preserves_e19_stop_and_uses_legacy_targets (__main__.NativeAdapterTests.test_native_preserves_e19_stop_and_uses_legacy_targets) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.070s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/test_e19_scan_wrapper.py",
+      "source_sha256": "e5c2ae890f633f30619c6a32c8cbe4a8e10f1854f99343b8d264b22271285e24",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_native_wrapper_includes_candidates_without_legacy_setup_prefilters (__main__.NativeScanTests.test_native_wrapper_includes_candidates_without_legacy_setup_prefilters) ... ok\ntest_native_wrapper_keeps_audit_and_rejects_other_pa_background (__main__.NativeScanTests.test_native_wrapper_keeps_audit_and_rejects_other_pa_background) ... ok\ntest_wrapper_appends_candidate_when_legacy_gates_allow (__main__.NativeScanTests.test_wrapper_appends_candidate_when_legacy_gates_allow) ... ok\ntest_wrapper_applies_legacy_regime_sides_and_always_in_gates (__main__.NativeScanTests.test_wrapper_applies_legacy_regime_sides_and_always_in_gates) ... ok\ntest_wrapper_does_not_append_without_candidates (__main__.NativeScanTests.test_wrapper_does_not_append_without_candidates) ... ok\ntest_wrapper_does_not_modify_base_params (__main__.NativeScanTests.test_wrapper_does_not_modify_base_params) ... ok\ntest_wrapper_preserves_existing_scan_signals (__main__.NativeScanTests.test_wrapper_preserves_existing_scan_signals) ... ok\ntest_wrapper_rejects_legacy_regime_not_allowed (__main__.NativeScanTests.test_wrapper_rejects_legacy_regime_not_allowed) ... ok\ntest_wrapper_appends_candidate_when_legacy_gates_allow (__main__.ScanWrapperTests.test_wrapper_appends_candidate_when_legacy_gates_allow) ... ok\ntest_wrapper_applies_legacy_regime_sides_and_always_in_gates (__main__.ScanWrapperTests.test_wrapper_applies_legacy_regime_sides_and_always_in_gates) ... ok\ntest_wrapper_does_not_append_without_candidates (__main__.ScanWrapperTests.test_wrapper_does_not_append_without_candidates) ... ok\ntest_wrapper_does_not_modify_base_params (__main__.ScanWrapperTests.test_wrapper_does_not_modify_base_params) ... ok\ntest_wrapper_preserves_existing_scan_signals (__main__.ScanWrapperTests.test_wrapper_preserves_existing_scan_signals) ... ok\ntest_wrapper_rejects_legacy_regime_not_allowed (__main__.ScanWrapperTests.test_wrapper_rejects_legacy_regime_not_allowed) ... ok\n\n----------------------------------------------------------------------\nRan 14 tests in 0.117s\n\nOK\n"
+    },
+    {
+      "path": "research/pa_rebuild_v2/check_evidence.py",
+      "source_sha256": "ceababed2172d66617a493a7e29f30382abbf61416ceb79cec96c09d160a12b2",
+      "exit_code": 0,
+      "stdout": "{\n  \"episodes\": 33,\n  \"samples\": 32125,\n  \"reviews\": 33,\n  \"markdown_checked\": 90,\n  \"errors\": []\n}\n",
+      "stderr": ""
+    }
+  ],
+  "production_sha256": {
+    "__init__.py": "0a553ce7c24b84162e3018816eb2f7a65a3a810950840869675b1eab5beab860",
+    "config.py": "1cd850bd1c2f0c2aa57424d0ac6751527536b0af4c664a80862f328b6f606002",
+    "context.py": "5aafb245bfe27dd50e0f264542fc60131ca62b3f2d279fe584dc437a10bef740",
+    "execution.py": "06b6c5f4c6cf2598d77d2e7a43081397671f690cd9188e2ce5e99f889e2944a0",
+    "features.py": "4bbd8bc573f97155875544e521abe65fcb7cddba95e623f1c1eb8eb32360b26c",
+    "gaps.py": "af886a98a88a68c2bf3ea529f1524607ce30d18895152c32cbc529879433f26f",
+    "managed_execution.py": "652d114b95965ad39723d338ab845b0312c367e1a62bd043a79d52bc0b4dbba8",
+    "opportunity.py": "a8dd9b5cdc80634c5032a63100002f1805123447808b88c6db463da43f414653",
+    "qualified.py": "48f25cf8f7e927f02fc93885a219582a33af7a37b0dbd1c479e8de5598ef18a9",
+    "reconstructed.py": "5272418300d0836e3107da2e9243a55eef5181f14729a4be5c5eebad6032f250",
+    "strategy.py": "647c944e0c504aa581d7d8f549ee5a3a02020a2627a1a829f7bcafc256540a57",
+    "structural.py": "1f0fec6fadc1b1cecee594b7f0d716b90ce93bcc550e97cdb42594418d0a283f",
+    "structural_fast.py": "0b44cb411dcb2091ee08694b58c599f96b13765a35cd49a571d67cba3ec05266",
+    "types.py": "ccd2406523d7be5d085abb035380699f33d4dd7a0043280213234d0e1ac6768a",
+    "video_entries.py": "d83603e888301f1da428940c793126718a5ee115ca72f4786e20ba9e34840d00"
+  },
+  "passed": true,
+  "scope": "Offline synthetic and evidence tests only, no profitability claim or actual video-label accuracy measurement"
+}

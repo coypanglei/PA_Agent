@@ -1,0 +1,170 @@
+[
+  {
+    "case": "ema_fixed",
+    "split": "full",
+    "trades": 97,
+    "sum_r": 2.623441519905791,
+    "mean_r": 0.027045788865008153,
+    "win_rate": 0.4329896907216495,
+    "profit_factor": 1.0706007181799164,
+    "closed_trade_max_drawdown_r": -15.615404773324093,
+    "weeks": 12,
+    "zero_net_weeks": 0,
+    "mean_r_per_week": 0.21862012665881578,
+    "bootstrap_ci95": [
+      -2.0583796048479774,
+      2.6812225949732027
+    ],
+    "bootstrap_seed": 42,
+    "bootstrap_repetitions": 3000,
+    "coverage_start": "2024-01-01 23:00:00+00:00",
+    "coverage_end_exclusive": "2024-03-18 11:00:00+00:00"
+  },
+  {
+    "case": "ema_fixed",
+    "split": "test",
+    "trades": 97,
+    "sum_r": 2.623441519905791,
+    "mean_r": 0.027045788865008153,
+    "win_rate": 0.4329896907216495,
+    "profit_factor": 1.0706007181799164,
+    "closed_trade_max_drawdown_r": -15.615404773324093,
+    "weeks": 12,
+    "zero_net_weeks": 0,
+    "mean_r_per_week": 0.21862012665881578,
+    "bootstrap_ci95": [
+      -2.0583796048479774,
+      2.6812225949732027
+    ],
+    "bootstrap_seed": 42,
+    "bootstrap_repetitions": 3000,
+    "coverage_start": "2024-01-01 23:00:00+00:00",
+    "coverage_end_exclusive": "2024-03-18 11:00:00+00:00"
+  },
+  {
+    "case": "context_fixed",
+    "split": "full",
+    "trades": 77,
+    "sum_r": -4.334642449373774,
+    "mean_r": -0.056294057784074994,
+    "win_rate": 0.4805194805194805,
+    "profit_factor": 0.802573985506878,
+    "closed_trade_max_drawdown_r": -9.8183754912026,
+    "weeks": 12,
+    "zero_net_weeks": 0,
+    "mean_r_per_week": -0.36122020411448125,
+    "bootstrap_ci95": [
+      -1.4746650636020848,
+      0.7246797542731621
+    ],
+    "bootstrap_seed": 42,
+    "bootstrap_repetitions": 3000,
+    "coverage_start": "2024-01-01 23:00:00+00:00",
+    "coverage_end_exclusive": "2024-03-18 11:00:00+00:00"
+  },
+  {
+    "case": "context_fixed",
+    "split": "test",
+    "trades": 77,
+    "sum_r": -4.334642449373774,
+    "mean_r": -0.056294057784074994,
+    "win_rate": 0.4805194805194805,
+    "profit_factor": 0.802573985506878,
+    "closed_trade_max_drawdown_r": -9.8183754912026,
+    "weeks": 12,
+    "zero_net_weeks": 0,
+    "mean_r_per_week": -0.36122020411448125,
+    "bootstrap_ci95": [
+      -1.4746650636020848,
+      0.7246797542731621
+    ],
+    "bootstrap_seed": 42,
+    "bootstrap_repetitions": 3000,
+    "coverage_start": "2024-01-01 23:00:00+00:00",
+    "coverage_end_exclusive": "2024-03-18 11:00:00+00:00"
+  },
+  {
+    "case": "context_managed",
+    "split": "full",
+    "trades": 97,
+    "sum_r": -7.333696594303801,
+    "mean_r": -0.07560511952890515,
+    "win_rate": 0.5154639175257731,
+    "profit_factor": 0.6835159774026505,
+    "closed_trade_max_drawdown_r": -9.280631542524343,
+    "weeks": 12,
+    "zero_net_weeks": 0,
+    "mean_r_per_week": -0.6111413828586503,
+    "bootstrap_ci95": [
+      -1.3816005032689505,
+      0.17877910558641952
+    ],
+    "bootstrap_seed": 42,
+    "bootstrap_repetitions": 3000,
+    "coverage_start": "2024-01-01 23:00:00+00:00",
+    "coverage_end_exclusive": "2024-03-18 11:00:00+00:00"
+  },
+  {
+    "case": "context_managed",
+    "split": "test",
+    "trades": 97,
+    "sum_r": -7.333696594303801,
+    "mean_r": -0.07560511952890515,
+    "win_rate": 0.5154639175257731,
+    "profit_factor": 0.6835159774026505,
+    "closed_trade_max_drawdown_r": -9.280631542524343,
+    "weeks": 12,
+    "zero_net_weeks": 0,
+    "mean_r_per_week": -0.6111413828586503,
+    "bootstrap_ci95": [
+      -1.3816005032689505,
+      0.17877910558641952
+    ],
+    "bootstrap_seed": 42,
+    "bootstrap_repetitions": 3000,
+    "coverage_start": "2024-01-01 23:00:00+00:00",
+    "coverage_end_exclusive": "2024-03-18 11:00:00+00:00"
+  },
+  {
+    "case": "context_managed_2x",
+    "split": "full",
+    "trades": 97,
+    "sum_r": -9.405449941420747,
+    "mean_r": -0.09696340145794584,
+    "win_rate": 0.5051546391752577,
+    "profit_factor": 0.6029111946898875,
+    "closed_trade_max_drawdown_r": -10.876846184908509,
+    "weeks": 12,
+    "zero_net_weeks": 0,
+    "mean_r_per_week": -0.7837874951183954,
+    "bootstrap_ci95": [
+      -1.5510725248495478,
+      0.0019648801043425698
+    ],
+    "bootstrap_seed": 42,
+    "bootstrap_repetitions": 3000,
+    "coverage_start": "2024-01-01 23:00:00+00:00",
+    "coverage_end_exclusive": "2024-03-18 11:00:00+00:00"
+  },
+  {
+    "case": "context_managed_2x",
+    "split": "test",
+    "trades": 97,
+    "sum_r": -9.405449941420747,
+    "mean_r": -0.09696340145794584,
+    "win_rate": 0.5051546391752577,
+    "profit_factor": 0.6029111946898875,
+    "closed_trade_max_drawdown_r": -10.876846184908509,
+    "weeks": 12,
+    "zero_net_weeks": 0,
+    "mean_r_per_week": -0.7837874951183954,
+    "bootstrap_ci95": [
+      -1.5510725248495478,
+      0.0019648801043425698
+    ],
+    "bootstrap_seed": 42,
+    "bootstrap_repetitions": 3000,
+    "coverage_start": "2024-01-01 23:00:00+00:00",
+    "coverage_end_exclusive": "2024-03-18 11:00:00+00:00"
+  }
+]

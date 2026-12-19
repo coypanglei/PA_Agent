@@ -1,0 +1,167 @@
+{
+  "mask": 15,
+  "setups": [
+    "squeeze_breakout",
+    "trend_pullback",
+    "range_fade",
+    "failed_breakout"
+  ],
+  "n": 1128,
+  "sum_r": 222.1328380061185,
+  "mean_r": 0.19692627482811925,
+  "profit_factor": 1.623583963426239,
+  "closed_trade_dd_r": -13.904340990243554,
+  "cash": {
+    "start_equity": 4000.0,
+    "end_equity": 32703.46,
+    "net_profit": 28703.46,
+    "return_pct": 717.59,
+    "max_dd_money": 1167.14,
+    "max_dd_pct": 4.12,
+    "trades": 1128,
+    "skipped": 0,
+    "skipped_margin": 0,
+    "win_rate": 0.5496,
+    "avg_win": 90.53,
+    "avg_loss": -53.99,
+    "payoff_ratio": 1.677,
+    "profit_factor": 2.047,
+    "largest_win": 1390.35,
+    "largest_loss": -451.29,
+    "max_consecutive_losses": 10,
+    "avg_lots": 0.088,
+    "avg_risk_money": 84.69,
+    "avg_risk_pct": 0.776,
+    "split_share": 1.0,
+    "risk_pct_p99": 1.508,
+    "risk_pct_max": 1.556,
+    "risk_over_1_5x": 23,
+    "max_open_risk_pct": 5.889,
+    "profit_per_week": 31.01,
+    "leverage": 100.0,
+    "avg_notional": 21729.93,
+    "avg_margin": 217.3,
+    "max_margin_used": 3772.33,
+    "max_margin_pct": 19.7,
+    "min_margin_level": 507.6,
+    "avg_eff_leverage": 3.2,
+    "max_eff_leverage": 19.7
+  },
+  "years": {
+    "2009": {
+      "n": 39,
+      "r": 2.3973495338796895
+    },
+    "2010": {
+      "n": 65,
+      "r": -6.1156011371332815
+    },
+    "2011": {
+      "n": 90,
+      "r": 43.48815581993039
+    },
+    "2012": {
+      "n": 42,
+      "r": 4.116312001874103
+    },
+    "2013": {
+      "n": 19,
+      "r": -2.7006753007515014
+    },
+    "2014": {
+      "n": 27,
+      "r": -3.532531211673232
+    },
+    "2015": {
+      "n": 33,
+      "r": 0.32877502874927644
+    },
+    "2016": {
+      "n": 56,
+      "r": 14.47415233531705
+    },
+    "2017": {
+      "n": 28,
+      "r": 1.5397494165777244
+    },
+    "2018": {
+      "n": 30,
+      "r": -5.52098192878001
+    },
+    "2019": {
+      "n": 67,
+      "r": 0.17831971220649528
+    },
+    "2020": {
+      "n": 71,
+      "r": 16.193988423530687
+    },
+    "2021": {
+      "n": 36,
+      "r": 8.96509988080156
+    },
+    "2022": {
+      "n": 38,
+      "r": -0.3803638794188358
+    },
+    "2023": {
+      "n": 42,
+      "r": -3.26356763504414
+    },
+    "2024": {
+      "n": 78,
+      "r": -5.179263154839308
+    },
+    "2025": {
+      "n": 242,
+      "r": 111.16912203448723
+    },
+    "2026": {
+      "n": 125,
+      "r": 45.974798066404595
+    }
+  },
+  "placed": 1388,
+  "cancelled": {
+    "expired": 203,
+    "replaced": 54,
+    "invalidated": 3
+  },
+  "blocked": {
+    "total_risk_limit": 25,
+    "max_concurrent": 4,
+    "consecutive_losses": 4
+  },
+  "vetoed": {
+    "dw_no_slope": 67,
+    "below_floor_side_skew": 1106,
+    "atr_below_floor": 1584,
+    "vr_too_low": 6651,
+    "pa_bars_overlap": 1427,
+    "h1_counter_trend": 1673,
+    "dw_long_only": 5263,
+    "stop_too_wide": 488
+  },
+  "seconds": 30.172968499944545,
+  "m1_coverage": 0.03781433836179791,
+  "bars": 421401,
+  "params_sha": "562ccf1913989d58",
+  "setup_contribution": {
+    "failed_breakout": {
+      "count": 421,
+      "sum": 77.94729812051887
+    },
+    "range_fade": {
+      "count": 657,
+      "sum": 150.30011311100924
+    },
+    "squeeze_breakout": {
+      "count": 35,
+      "sum": -8.794295953994803
+    },
+    "trend_pullback": {
+      "count": 15,
+      "sum": 2.679722728585197
+    }
+  }
+}

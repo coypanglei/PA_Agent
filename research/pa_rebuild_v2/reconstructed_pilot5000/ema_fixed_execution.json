@@ -1,0 +1,46 @@
+{
+  "summary": {
+    "final_equity": 1000000262.3441517,
+    "realized_pnl": 262.3441517353058,
+    "closed_trades": 97,
+    "open_position": null,
+    "pending_order": null,
+    "close_at_end": true,
+    "reconstruction_version": "reconstructed_v1",
+    "background_mode": "ema",
+    "management_mode": "fixed",
+    "remote_target_r": 10.0,
+    "all_candidate_count": 2231,
+    "submitted_candidate_count": 467,
+    "observation_only_setups": [
+      "MTR"
+    ],
+    "complete_pa_system": false,
+    "no_trade_reason": null
+  },
+  "execution_seconds": 0.2830914000514895,
+  "prepare_seconds": 0.7426965000340715,
+  "status_counts": {
+    "rejected": 1764,
+    "ignored": 242,
+    "expired": 127,
+    "filled": 97,
+    "cancelled": 1
+  },
+  "status_reason_counts": {
+    "RECONSTRUCTED.NOT_SECOND_ATTEMPT": 1764,
+    "EX.ONE_POSITION_OR_ORDER": 242,
+    "EX.ORDER_EXPIRED": 127,
+    "EX.NEXT_BAR_STOP": 97,
+    "EX.STRUCTURE_INVALIDATED": 1
+  },
+  "event_counts": {
+    "candidate": 2231,
+    "reset": 1722,
+    "candidate_expired": 1263,
+    "attempt_trigger": 971,
+    "candidate_trigger": 968,
+    "pullback_start": 744,
+    "pause": 492
+  }
+}

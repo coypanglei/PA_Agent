@@ -1,0 +1,421 @@
+{
+  "first_attempt": {
+    "job": "bash-3c479600ee7348d7",
+    "exit_code": 1,
+    "error": "ValueError finite OHLC and nonnegative finite spread required",
+    "reason": "281155 missing spread rows in warmup history",
+    "evaluation_missing_spread": 0
+  },
+  "superseded_policy": {
+    "job": "bash-aebca781d63e4b59",
+    "exit_code": 0,
+    "policy": "missing only .10 price; superseded by lead frozen .20 price floor",
+    "summary": {
+      "scope": "legacy main setup statefree research, not production replica",
+      "evaluation_bars": 5000,
+      "prehistory_bars": 352015,
+      "warmup_bars": 300,
+      "first": "2024-01-01 23:00:00+00:00",
+      "last": "2024-03-18 10:45:00+00:00",
+      "input_rows": 357015,
+      "raw_candidates": 825,
+      "filtered_stop_signals": 17,
+      "extraction_status_counts": {
+        "session": 559,
+        "veto": 234,
+        "pass": 17,
+        "stopcap": 9,
+        "duplicate": 6
+      },
+      "veto_reasons": {
+        "vr_too_low": 98,
+        "dw_long_only": 54,
+        "atr_below_floor": 37,
+        "pa_bars_overlap": 26,
+        "h1_counter_trend": 12,
+        "below_floor_side_skew": 7
+      },
+      "filters": [
+        "DowntrendWideLongFilter",
+        "VarianceRatioFilter",
+        "PaRangeTradeGate",
+        "AtrFloorGate",
+        "RegimeSwitch",
+        "H1AlignGate"
+      ],
+      "prefix_checks": [
+        {
+          "cut": 354502,
+          "rows": 416,
+          "equal": true
+        },
+        {
+          "cut": 357010,
+          "rows": 825,
+          "equal": true
+        }
+      ],
+      "target_r": 10,
+      "execution_run": false,
+      "normalization": {
+        "spread_normalized": true,
+        "source_spread_unit": "points",
+        "spread_unit": "price",
+        "point": 0.01,
+        "tf_ms": 900000
+      },
+      "missing_spread_policy": {
+        "source_missing_rows": 281155,
+        "evaluation_missing_rows": 0,
+        "fixed_price_fallback": 0.1
+      },
+      "source_hashes_before": {
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\library.py": "418a3a90731b88a9d738420dc3ccc72d53bb9d8bec0d31220849076ebba316eb",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\base.py": "21cc25d01c0d269fac0810ccf0844cc94d144a48de9add81310090a1fcb336ac",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\engine\\core.py": "fe442c39971427bbc64c43029e8306e4dc8338a08af1ac94e789681c95be6b1e",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\features\\compute.py": "bbcf43c26cb86bad113cb9eeecaf7f2e6fe3c72e3e395cbf81754c4f96416972",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\execution.py": "61866dbb6bf7b48cda79cf3c6f3dcf5611aaf718f81129654e30d4d2186dee52",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\downtrend_wide.py": "9c3b64b85a24e8d7a64e1d6418ef5d6c9f764b4909da59ad104807f5f2433919",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\vr_state.py": "8be5750d9913c5e1f33de3757f9431c83c56f220caaafedd378547a427976a91",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\pa_range_gate.py": "477551f0e520744c392f35ed6b0b587df84253918b817dc6edcd22d1968c0f56",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\pa_atr_floor.py": "501aa91ff0c89206180665fe402791352a02a790ed698ed350161e3d34a915e5",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\regime_switch.py": "9e7ffacab19a851b4b9c9cff1b2184806790270d99ed68016f74778dcb97907f",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\h1_align.py": "a64dcff4a362993dc36091c769083c7736f636e26205c6448d764c3f9d9dfa0d"
+      },
+      "source_hashes_after": {
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\library.py": "418a3a90731b88a9d738420dc3ccc72d53bb9d8bec0d31220849076ebba316eb",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\base.py": "21cc25d01c0d269fac0810ccf0844cc94d144a48de9add81310090a1fcb336ac",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\engine\\core.py": "fe442c39971427bbc64c43029e8306e4dc8338a08af1ac94e789681c95be6b1e",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\features\\compute.py": "bbcf43c26cb86bad113cb9eeecaf7f2e6fe3c72e3e395cbf81754c4f96416972",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\execution.py": "61866dbb6bf7b48cda79cf3c6f3dcf5611aaf718f81129654e30d4d2186dee52",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\downtrend_wide.py": "9c3b64b85a24e8d7a64e1d6418ef5d6c9f764b4909da59ad104807f5f2433919",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\vr_state.py": "8be5750d9913c5e1f33de3757f9431c83c56f220caaafedd378547a427976a91",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\pa_range_gate.py": "477551f0e520744c392f35ed6b0b587df84253918b817dc6edcd22d1968c0f56",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\pa_atr_floor.py": "501aa91ff0c89206180665fe402791352a02a790ed698ed350161e3d34a915e5",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\regime_switch.py": "9e7ffacab19a851b4b9c9cff1b2184806790270d99ed68016f74778dcb97907f",
+        "D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\setups\\h1_align.py": "a64dcff4a362993dc36091c769083c7736f636e26205c6448d764c3f9d9dfa0d"
+      },
+      "legacy_compute_spread_use": "compute_features does not consume spread; filters receive normalized price spread",
+      "params": {
+        "version": "v064",
+        "parent": "v063",
+        "note": "v064: v063 plus a rotation/balance requirement on the below-floor admission path. A low-ATR range only pays when price is rotating around the EMA (two-sided market): the share of the last 20 bars closing above the EMA must sit in [0.2, 0.8]. A low-ATR range that spends almost all its time on one side of the EMA is a one-sided drift, where fading is a skunk stop (p13/p36). Above-floor trades are untouched. 2009-2026: 1051 trades, 254.8R, exp 0.242, +868.2%, DD 4.00%; 2025 R share 44.0%, effective years 4.22. Weekly paired bootstrap vs v062: +0.1601 R/wk, CI [+0.0319,+0.2914], P=0.7%; vs v063: +0.0322 R/wk, CI [-0.0305,+0.0964], P=15.6%. Band is a plateau (0.15-0.30 all give 248-256R). Caveat: the feature was selected after screening ~12 features on the same sample, so this is in-sample selection without a holdout.",
+        "symbol": "XAUUSD",
+        "timeframe": "M15",
+        "features": {
+          "atr_period": 14,
+          "ema_period": 20,
+          "median_range_period": 14,
+          "swing_n": 3,
+          "signal_close_pos": 0.72,
+          "signal_body_ratio": 0.4,
+          "signal_min_range_med": 0.6,
+          "trend_bar_body_ratio": 0.5,
+          "slope_lookback": 10,
+          "side_lookback": 20,
+          "spike_bars": 3,
+          "spike_atr": 2.5,
+          "range_lookback": 20,
+          "overlap_lookback": 10,
+          "vol_rank_window": 480,
+          "hl_reset_bars": 30
+        },
+        "regime": {
+          "trend_slope_atr": 0.15,
+          "trend_side_frac": 0.7,
+          "range_height_atr": 4,
+          "range_min_crosses": 4,
+          "range_overlap": 0.6,
+          "spike_hold_bars": 3
+        },
+        "zones": {
+          "swing_lookback": 60,
+          "min_width_atr": 0.3,
+          "merge_atr": 0.25,
+          "max_per_side": 4,
+          "use_swings": true,
+          "use_prev_day": true
+        },
+        "setups": {
+          "entry_valid_bars": 2,
+          "min_stop_atr": 2,
+          "min_stop_action": "widen",
+          "max_stop_atr": 3,
+          "squeeze_breakout": {
+            "enabled": false,
+            "regimes": [],
+            "entry_valid_bars": null,
+            "sides": [
+              1,
+              -1
+            ],
+            "always_in": "any",
+            "box_bars": 4,
+            "box_max_atr": 0.65,
+            "target_box_mult": 1.5,
+            "sl_buffer_atr": 0.05
+          },
+          "trend_pullback": {
+            "enabled": false,
+            "regimes": [
+              "trend_up",
+              "trend_down",
+              "spike_up",
+              "spike_down"
+            ],
+            "entry_valid_bars": null,
+            "sides": [
+              1,
+              -1
+            ],
+            "always_in": "not_against",
+            "min_count": 2,
+            "require_ema_touch": true,
+            "ema_touch_atr": 0.3
+          },
+          "range_fade": {
+            "enabled": true,
+            "regimes": [
+              "range"
+            ],
+            "entry_valid_bars": null,
+            "sides": [
+              1,
+              -1
+            ],
+            "always_in": "not_against",
+            "entry_mode": "stop",
+            "sl_buffer_atr": 0.2
+          },
+          "failed_breakout": {
+            "enabled": true,
+            "regimes": [
+              "range",
+              "transition"
+            ],
+            "entry_valid_bars": null,
+            "sides": [
+              1,
+              -1
+            ],
+            "always_in": "not_against",
+            "min_pierce_atr": 0.2,
+            "max_bars": 2,
+            "sl_buffer_atr": 0.1
+          },
+          "breakout_retest": {
+            "enabled": false,
+            "regimes": [
+              "trend_up",
+              "trend_down",
+              "transition",
+              "spike_up",
+              "spike_down"
+            ],
+            "entry_valid_bars": null,
+            "sides": [
+              1,
+              -1
+            ],
+            "always_in": "not_against",
+            "breakout_body_atr": 1,
+            "lookback": 10,
+            "retest_atr": 0.2
+          }
+        },
+        "exits": {
+          "tp1_r": 1,
+          "tp1_frac": 0.2,
+          "tp_remote_r": 3,
+          "tp2_r": 0,
+          "tp2_frac": 0,
+          "tp3_r": 0,
+          "tp3_frac": 0,
+          "be_after_tp1": true,
+          "be_offset_r": 0,
+          "pre_be": "price",
+          "pre_be_trigger": 4.5,
+          "pre_be_lock_r": -0.325,
+          "pre_be_lock_atr": 0,
+          "pre_be_skip_stop_atr": 3,
+          "pre_trail_gap": 0,
+          "post_trail_gap": 0.95,
+          "trail_min_step": 0.05,
+          "trail_tier2_r": 2,
+          "trail_tier3_r": 3,
+          "post_trail_gap_tp2": 0.7,
+          "post_trail_gap_tp3": 0.5,
+          "trail": "none",
+          "trail_atr_mult": 2,
+          "trail_buffer_atr": 0.1,
+          "chandelier_atr": 0,
+          "mfe_arm_r": 0,
+          "mfe_giveback_frac": 0,
+          "trail_gap_atr_scale": 100,
+          "trail_gap_scale_lo": 0.7,
+          "trail_gap_scale_hi": 1.5,
+          "max_bars_in_trade": 40,
+          "no_progress_bars": 0,
+          "no_progress_mfe_r": 0.5,
+          "second_attempt_max": 0,
+          "pre_be_struct": 0,
+          "struct_arm_r": 0.5,
+          "struct_buffer_atr": 0.2
+        },
+        "reentry": {
+          "enabled": true,
+          "after_trail": false,
+          "offset_r": 0.1,
+          "max_count": 1,
+          "valid_bars": 4,
+          "risk_mult": 1.5
+        },
+        "session": {
+          "tz_offset_hours": 8,
+          "entry_start": "09:00",
+          "entry_end": "16:00",
+          "flat_at": "21:00",
+          "skip_events": [],
+          "min_session_mult": null
+        },
+        "risk": {
+          "risk_pct": 1,
+          "max_total_risk_pct": 3,
+          "max_daily_loss_pct": 4,
+          "max_consecutive_losses": 4,
+          "max_risk_overshoot_ratio": 2,
+          "max_concurrent": 4,
+          "pa_sizing": {
+            "enabled": false,
+            "min_mult": 0.5,
+            "max_mult": 1.5
+          },
+          "always_in_sizing": {
+            "enabled": true,
+            "neutral_mult": 1.5,
+            "with_mult": 0.7,
+            "against_mult": 0.5
+          },
+          "risk_basis": "money"
+        },
+        "costs": {
+          "default_spread": 0.1,
+          "slippage_atr": 0.02,
+          "spread_add": 0
+        },
+        "llm": {
+          "context": "off",
+          "veto": "off",
+          "tp1": "off",
+          "prompt_version": "v2",
+          "use": []
+        },
+        "big_cycle": {
+          "enabled": false,
+          "lookback_days": 30,
+          "min_samples": 30,
+          "min_expectancy_r": 0,
+          "htf_enabled": true,
+          "htf_slope_min": 0.0095,
+          "htf_range_max": null,
+          "htf_setups": [
+            "range_fade",
+            "failed_breakout"
+          ],
+          "htf_symmetric": false,
+          "htf_block_short_in_down": false,
+          "daily_strength_min": null,
+          "daily_ema_span": 20,
+          "htf_slope_min_long": 0.02,
+          "htf_slope_min_short": 0.0095,
+          "downtrend_wide_long": true,
+          "dw_stop_atr": 6,
+          "dw_slope_max": null,
+          "dw_slope_min": null
+        },
+        "vol_state": {
+          "enabled": false,
+          "min_vol_rank": 0.25,
+          "setups": [
+            "range_fade",
+            "failed_breakout"
+          ]
+        },
+        "pa_gate": {
+          "enabled": false,
+          "max_overlap": 1,
+          "min_range_atr": 0,
+          "min_ema_spread_atr": 0
+        },
+        "pa_range_gate": {
+          "enabled": true,
+          "max_overlap": 0.69,
+          "exempt_vol_rank": 0.7,
+          "min_range_atr": 0
+        },
+        "atr_floor": {
+          "enabled": true,
+          "min_atr": 3,
+          "spread_mult": 0,
+          "or_vol_rank": 0.15,
+          "below_risk_lo": 0.5,
+          "below_ema_crosses_min": 0,
+          "below_above_ema_min": 0.2,
+          "below_above_ema_max": 0.8
+        },
+        "vr_state": {
+          "enabled": true,
+          "k": 8,
+          "window": 200,
+          "min_vr": 0.86
+        },
+        "h1_align": {
+          "enabled": true,
+          "ma_span": 20,
+          "ma_type": "ema",
+          "mode": "with_trend",
+          "setups": [
+            "range_fade",
+            "failed_breakout"
+          ],
+          "rsi_span": 14,
+          "rsi_lo_long": null,
+          "rsi_hi_long": null,
+          "rsi_lo_short": null,
+          "rsi_hi_short": null,
+          "max_abs_z": 0,
+          "exempt_regimes": []
+        },
+        "bos_state": {
+          "enabled": false,
+          "max_bars_since": 5
+        },
+        "kelly_gate": {
+          "enabled": false,
+          "window": 80,
+          "min_kelly": 0.03,
+          "min_samples": 40
+        },
+        "regime_switch": {
+          "enabled": true,
+          "bull_slope_min": 0.04,
+          "bull_slope_span": 20,
+          "relax_atr_floor": true,
+          "relax_h1_align": false,
+          "relax_vr": false,
+          "bull_atr_floor": 0,
+          "bull_h1_mode": "either"
+        },
+        "pattern_gate": {
+          "enabled": false,
+          "block": [],
+          "lookback": 60,
+          "swing_n": 3,
+          "tol_atr": 0.5
+        }
+      },
+      "time_policy": "source UTC ms; index bar OPEN; available close=OPEN+900000; expiry OPEN<expires",
+      "caveat": "retrospective short candidate pilot only; no full performance comparison"
+    }
+  }
+}

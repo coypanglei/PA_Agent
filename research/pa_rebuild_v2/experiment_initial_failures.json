@@ -1,0 +1,56 @@
+[
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_multiplier": 1,
+    "error": "Traceback (most recent call last):\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\research\\pa_rebuild_v2\\validate_strategy.py\", line 76, in experiments\n    result=run(f,config,close_at_end=True)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\__init__.py\", line 19, in run\n    features=build_features(frame,config.features)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\features.py\", line 16, in build_features\n    raise ValueError('OHLC/spread values must be finite')\nValueError: OHLC/spread values must be finite\n"
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "default",
+    "cost_multiplier": 2,
+    "error": "Traceback (most recent call last):\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\research\\pa_rebuild_v2\\validate_strategy.py\", line 76, in experiments\n    result=run(f,config,close_at_end=True)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\__init__.py\", line 19, in run\n    features=build_features(frame,config.features)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\features.py\", line 16, in build_features\n    raise ValueError('OHLC/spread values must be finite')\nValueError: OHLC/spread values must be finite\n"
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "without_breakout_pullback",
+    "cost_multiplier": 1,
+    "error": "Traceback (most recent call last):\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\research\\pa_rebuild_v2\\validate_strategy.py\", line 76, in experiments\n    result=run(f,config,close_at_end=True)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\__init__.py\", line 19, in run\n    features=build_features(frame,config.features)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\features.py\", line 16, in build_features\n    raise ValueError('OHLC/spread values must be finite')\nValueError: OHLC/spread values must be finite\n"
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "without_second_entry",
+    "cost_multiplier": 1,
+    "error": "Traceback (most recent call last):\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\research\\pa_rebuild_v2\\validate_strategy.py\", line 76, in experiments\n    result=run(f,config,close_at_end=True)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\__init__.py\", line 19, in run\n    features=build_features(frame,config.features)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\features.py\", line 16, in build_features\n    raise ValueError('OHLC/spread values must be finite')\nValueError: OHLC/spread values must be finite\n"
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "without_range_rejection",
+    "cost_multiplier": 1,
+    "error": "Traceback (most recent call last):\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\research\\pa_rebuild_v2\\validate_strategy.py\", line 76, in experiments\n    result=run(f,config,close_at_end=True)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\__init__.py\", line 19, in run\n    features=build_features(frame,config.features)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\features.py\", line 16, in build_features\n    raise ValueError('OHLC/spread values must be finite')\nValueError: OHLC/spread values must be finite\n"
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "strong_body_0.55",
+    "cost_multiplier": 1,
+    "error": "Traceback (most recent call last):\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\research\\pa_rebuild_v2\\validate_strategy.py\", line 76, in experiments\n    result=run(f,config,close_at_end=True)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\__init__.py\", line 19, in run\n    features=build_features(frame,config.features)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\features.py\", line 16, in build_features\n    raise ValueError('OHLC/spread values must be finite')\nValueError: OHLC/spread values must be finite\n"
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "strong_body_0.65",
+    "cost_multiplier": 1,
+    "error": "Traceback (most recent call last):\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\research\\pa_rebuild_v2\\validate_strategy.py\", line 76, in experiments\n    result=run(f,config,close_at_end=True)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\__init__.py\", line 19, in run\n    features=build_features(frame,config.features)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\features.py\", line 16, in build_features\n    raise ValueError('OHLC/spread values must be finite')\nValueError: OHLC/spread values must be finite\n"
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "breakout_atr_0.08",
+    "cost_multiplier": 1,
+    "error": "Traceback (most recent call last):\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\research\\pa_rebuild_v2\\validate_strategy.py\", line 76, in experiments\n    result=run(f,config,close_at_end=True)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\__init__.py\", line 19, in run\n    features=build_features(frame,config.features)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\features.py\", line 16, in build_features\n    raise ValueError('OHLC/spread values must be finite')\nValueError: OHLC/spread values must be finite\n"
+  },
+  {
+    "symbol": "XAUUSD",
+    "candidate": "breakout_atr_0.12",
+    "cost_multiplier": 1,
+    "error": "Traceback (most recent call last):\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\research\\pa_rebuild_v2\\validate_strategy.py\", line 76, in experiments\n    result=run(f,config,close_at_end=True)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\__init__.py\", line 19, in run\n    features=build_features(frame,config.features)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\project\\2026\\PA_Agent\\PA_Agent\\pa_engine\\price_action\\features.py\", line 16, in build_features\n    raise ValueError('OHLC/spread values must be finite')\nValueError: OHLC/spread values must be finite\n"
+  }
+]

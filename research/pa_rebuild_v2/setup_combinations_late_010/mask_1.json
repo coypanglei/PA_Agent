@@ -1,0 +1,87 @@
+{
+  "mask": 1,
+  "setups": [
+    "squeeze_breakout"
+  ],
+  "n": 9,
+  "sum_r": -1.7293813626591221,
+  "mean_r": -0.19215348473990246,
+  "profit_factor": 0.5710171991055543,
+  "closed_trade_dd_r": -2.4145758633732237,
+  "cash": {
+    "start_equity": 4000.0,
+    "end_equity": 3967.5,
+    "net_profit": -32.5,
+    "return_pct": -0.81,
+    "max_dd_money": 66.87,
+    "max_dd_pct": 1.67,
+    "trades": 9,
+    "skipped": 0,
+    "skipped_margin": 0,
+    "win_rate": 0.5556,
+    "avg_win": 16.54,
+    "avg_loss": -28.8,
+    "payoff_ratio": 0.574,
+    "profit_factor": 0.718,
+    "largest_win": 31.87,
+    "largest_loss": -43.32,
+    "max_consecutive_losses": 2,
+    "avg_lots": 0.07,
+    "avg_risk_money": 34.03,
+    "avg_risk_pct": 0.86,
+    "split_share": 1.0,
+    "risk_pct_p99": 1.432,
+    "risk_pct_max": 1.444,
+    "risk_over_1_5x": 0,
+    "max_open_risk_pct": 1.444,
+    "profit_per_week": -0.07,
+    "leverage": 100.0,
+    "avg_notional": 11236.87,
+    "avg_margin": 112.37,
+    "max_margin_used": 224.27,
+    "max_margin_pct": 5.7,
+    "min_margin_level": 1753.8,
+    "avg_eff_leverage": 3.05,
+    "max_eff_leverage": 5.7
+  },
+  "years": {
+    "2018": {
+      "n": 1,
+      "r": -1.0080967570239843
+    },
+    "2019": {
+      "n": 3,
+      "r": -1.4064791063492394
+    },
+    "2020": {
+      "n": 4,
+      "r": 0.12457515519028095
+    },
+    "2025": {
+      "n": 1,
+      "r": 0.5606193455238209
+    }
+  },
+  "placed": 21,
+  "cancelled": {
+    "replaced": 5,
+    "expired": 7
+  },
+  "blocked": {},
+  "vetoed": {
+    "vr_too_low": 148,
+    "atr_below_floor": 6,
+    "pa_bars_overlap": 54,
+    "below_floor_side_skew": 18
+  },
+  "seconds": 0.9708333999151364,
+  "m1_coverage": 0.0003451993644548687,
+  "bars": 211472,
+  "params_sha": "353c37840c9bd5bd",
+  "setup_contribution": {
+    "squeeze_breakout": {
+      "count": 9,
+      "sum": -1.7293813626591221
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "pa_engine\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "pa_engine\\price_action\\__init__.py": "0a553ce7c24b84162e3018816eb2f7a65a3a810950840869675b1eab5beab860",
+  "pa_engine\\price_action\\config.py": "1cd850bd1c2f0c2aa57424d0ac6751527536b0af4c664a80862f328b6f606002",
+  "pa_engine\\price_action\\types.py": "ccd2406523d7be5d085abb035380699f33d4dd7a0043280213234d0e1ac6768a",
+  "pa_engine\\price_action\\features.py": "4bbd8bc573f97155875544e521abe65fcb7cddba95e623f1c1eb8eb32360b26c",
+  "pa_engine\\price_action\\strategy.py": "613f05ec965f771ae10af240086868c8e7d0a2fd28e24360b8efdcff1c90bb41",
+  "pa_engine\\price_action\\execution.py": "61866dbb6bf7b48cda79cf3c6f3dcf5611aaf718f81129654e30d4d2186dee52",
+  "pa_engine\\price_action\\structural.py": "1f0fec6fadc1b1cecee594b7f0d716b90ce93bcc550e97cdb42594418d0a283f",
+  "pa_engine\\price_action\\context.py": "5aafb245bfe27dd50e0f264542fc60131ca62b3f2d279fe584dc437a10bef740",
+  "pa_engine\\price_action\\video_entries.py": "9ab75d468d8db89906f7fd41c064d4c8cd6a92082eee1ee423c4bbd813d8e0d7",
+  "pa_engine\\price_action\\managed_execution.py": "652d114b95965ad39723d338ab845b0312c367e1a62bd043a79d52bc0b4dbba8",
+  "pa_engine\\price_action\\reconstructed.py": "5272418300d0836e3107da2e9243a55eef5181f14729a4be5c5eebad6032f250",
+  "pa_engine\\price_action\\qualified.py": "d4b632a852c455a23ea9f93595bebca548ee63f226f9e8e0a47a0681ff59bcf2",
+  "pa_engine\\price_action\\opportunity.py": "675699b4d2866b9ca9d4650027eee4ac5fb62567474d767463f59655596e22c9",
+  "research\\pa_rebuild_v2\\validate_qualified.py": "1a80641741efc252add5ddf5eb4a8b46724701dc90440e8a7fc5fe5db6a2d6ba",
+  "research\\pa_rebuild_v2\\test_validate_qualified.py": "2c08792556998b7c6ead75b5bfa2a096956e4f926a5bbfaa9df872f840ef5f43",
+  "research\\pa_rebuild_v2\\paired_diagnostics.py": "6135b42501062b1f2f6aa683a9aaba7758ad0c9eb27d01cb0730a5ba0f147bb7",
+  "pa_engine\\price_action\\structural_fast.py": "0b44cb411dcb2091ee08694b58c599f96b13765a35cd49a571d67cba3ec05266",
+  "research\\pa_rebuild_v2\\test_structural_fast.py": "aaeece7c397901e79a9b736d3efa968e34221213a7562a078b845c4516a0276a",
+  "STRUCTURAL_FAST.md": "fc5e27c4b7214205bb96bc27d9901f40a166b190591ec52e3a46ebfa18797807"
+}

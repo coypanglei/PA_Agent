@@ -1,0 +1,83 @@
+[
+  {
+    "bar": 1808,
+    "signal_id": "24545c645152",
+    "side": -1,
+    "level": 880.5364604979047,
+    "outside_bar": 1807,
+    "reason": "candidate",
+    "disposition": "setup_scan_rejected_or_output_limit"
+  },
+  {
+    "bar": 1819,
+    "signal_id": "6c396e81fdba",
+    "side": 1,
+    "level": 879.4629117639458,
+    "outside_bar": 1818,
+    "reason": "candidate",
+    "disposition": "dw_no_slope"
+  },
+  {
+    "bar": 8067,
+    "signal_id": "c670c7546277",
+    "side": -1,
+    "level": 918.5770558348146,
+    "outside_bar": 8066,
+    "reason": "candidate",
+    "disposition": "dw_long_only"
+  },
+  {
+    "bar": 46124,
+    "signal_id": "34a02504fd41",
+    "side": 1,
+    "level": 1350.8,
+    "outside_bar": 46123,
+    "reason": "candidate",
+    "disposition": "vr_too_low"
+  },
+  {
+    "bar": 68114,
+    "signal_id": "dce1789b1bb8",
+    "side": -1,
+    "level": 1625.41,
+    "outside_bar": 68113,
+    "reason": "candidate",
+    "disposition": "dw_long_only"
+  },
+  {
+    "bar": 86765,
+    "signal_id": "d9c3a975021d",
+    "side": -1,
+    "level": 1744.86,
+    "outside_bar": 86764,
+    "reason": "candidate",
+    "disposition": "pa_bars_overlap"
+  },
+  {
+    "bar": 127813,
+    "signal_id": "76918960c44e",
+    "side": -1,
+    "level": 1318.1433627198917,
+    "outside_bar": 127812,
+    "reason": "candidate",
+    "disposition": "dw_long_only"
+  },
+  {
+    "bar": 335092,
+    "signal_id": "08428effa116",
+    "side": 1,
+    "level": 2043.055,
+    "outside_bar": 335091,
+    "reason": "candidate",
+    "disposition": "setup_scan_rejected_or_output_limit"
+  },
+  {
+    "bar": 366442,
+    "signal_id": "2f696c06ef7a",
+    "side": -1,
+    "level": 2418.27,
+    "outside_bar": 366441,
+    "reason": "candidate",
+    "disposition": "vr_too_low"
+  }
+]

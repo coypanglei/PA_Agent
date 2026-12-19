@@ -1,0 +1,12 @@
+{
+  "seconds": 1.2215108000091277,
+  "rows": 5000,
+  "candidates": 1781,
+  "fast_prep": true,
+  "patch_scope": "context.annotate_structure only during prepare; finally restored",
+  "source_hashes": {
+    "pa_engine\\price_action\\structural_fast.py": "0b44cb411dcb2091ee08694b58c599f96b13765a35cd49a571d67cba3ec05266",
+    "research\\pa_rebuild_v2\\test_structural_fast.py": "aaeece7c397901e79a9b736d3efa968e34221213a7562a078b845c4516a0276a",
+    "STRUCTURAL_FAST.md": "fc5e27c4b7214205bb96bc27d9901f40a166b190591ec52e3a46ebfa18797807"
+  }
+}

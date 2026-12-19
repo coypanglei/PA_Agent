@@ -1,0 +1,2652 @@
+{
+  "schema_version": "1.0",
+  "title": "PA课程逐集规则可追溯索引",
+  "repository_root": "PA_Agent",
+  "evidence_basis": {
+    "episodes": 33,
+    "raw_samples": 32125,
+    "source_line_convention": "JSONL行号为1起，sample_time_seconds=line-1；只采用review明确给出的原始行范围。",
+    "limitations": [
+      "OCR不是音频转录，未做全片音画核验。",
+      "概率不是经验校准胜率。",
+      "无精确图表OHLC盲标集，不能测量规则忠实度百分比。"
+    ]
+  },
+  "status_enum": [
+    "exact_limited",
+    "proxy",
+    "observation_only",
+    "unimplemented"
+  ],
+  "episodes": [
+    {
+      "episode": "E01",
+      "title": "K线形态与背景",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E01.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "K线几何、影线/反转线、左侧背景、EMA20与信号/入场术语"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E01.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E01.jsonl",
+          "source_lines": [
+            41,
+            101
+          ],
+          "sample_time_seconds": [
+            40,
+            100
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "bar_geometry",
+          "status": "exact_limited",
+          "production_files": [
+            "pa_engine/price_action/features.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "仅实体比例、收盘位置、方向等几何特征。趋势K线/十字星/影线反转的完整分类未实现。 对应selftest检查features前缀一致性，未逐项断言课程50%与影线定义。"
+        },
+        {
+          "concept": "ema_background",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/features.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "EMA20被编码，ATR标准化斜率与sticky方向是研究代理，不能代表完整背景。"
+        },
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "趋势棒50%与短影定义不等于strong .60/.75，未独立输出完整十字/影线反转类别。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "趋势棒50%与短影定义不等于strong .60/.75，未独立输出完整十字/影线反转类别。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E02",
+      "title": "趋势、结构与H1/H2",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E02.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "趋势/区间、高低点结构、重要与次要保护点、H1/H2相邻越界尝试"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E02.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E02.jsonl",
+          "source_lines": [
+            199,
+            331
+          ],
+          "sample_time_seconds": [
+            198,
+            330
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "bar_geometry",
+          "status": "exact_limited",
+          "production_files": [
+            "pa_engine/price_action/features.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "仅实体比例、收盘位置、方向等几何特征。趋势K线/十字星/影线反转的完整分类未实现。 对应selftest检查features前缀一致性，未逐项断言课程50%与影线定义。"
+        },
+        {
+          "concept": "ema_background",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/features.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "EMA20被编码，ATR标准化斜率与sticky方向是研究代理，不能代表完整背景。"
+        },
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "没有完整人工重要点树、50%顺势限价与全部H3/H4嵌套计数。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "没有完整人工重要点树、50%顺势限价与全部H3/H4嵌套计数。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E03",
+      "title": "Setup、订单与风险",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E03.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "背景加信号、止损与风险、stop/limit、收盘决策次开执行"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E03.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E03.jsonl",
+          "source_lines": [
+            28,
+            98
+          ],
+          "sample_time_seconds": [
+            27,
+            97
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "bar_geometry",
+          "status": "exact_limited",
+          "production_files": [
+            "pa_engine/price_action/features.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "仅实体比例、收盘位置、方向等几何特征。趋势K线/十字星/影线反转的完整分类未实现。 对应selftest检查features前缀一致性，未逐项断言课程50%与影线定义。"
+        },
+        {
+          "concept": "ema_background",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/features.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "EMA20被编码，ATR标准化斜率与sticky方向是研究代理，不能代表完整背景。"
+        },
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "没有next-open市价入场和limit入场，也没有经校准的交易者方程胜率。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "没有next-open市价入场和limit入场，也没有经校准的交易者方程胜率。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E04",
+      "title": "背景优先与买卖压",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E04.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "背景优先、反转后跟随、连续买卖压、EMA20"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E04.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E04.jsonl",
+          "source_lines": [
+            168,
+            266
+          ],
+          "sample_time_seconds": [
+            167,
+            265
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "bar_geometry",
+          "status": "exact_limited",
+          "production_files": [
+            "pa_engine/price_action/features.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "仅实体比例、收盘位置、方向等几何特征。趋势K线/十字星/影线反转的完整分类未实现。 对应selftest检查features前缀一致性，未逐项断言课程50%与影线定义。"
+        },
+        {
+          "concept": "ema_background",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/features.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "EMA20被编码，ATR标准化斜率与sticky方向是研究代理，不能代表完整背景。"
+        },
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "没有真实被套成本与机构持仓观测，没有完整吞没后跟随/失败状态链。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "没有真实被套成本与机构持仓观测，没有完整吞没后跟随/失败状态链。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E05",
+      "title": "支撑阻力区域",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E05.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "支撑阻力为区域、价位测试、磁吸与角色反转"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E05.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E05.jsonl",
+          "source_lines": [
+            1,
+            108
+          ],
+          "sample_time_seconds": [
+            0,
+            107
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无通用支撑阻力角色互换、磁吸真空与可交易反应空间检验。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无通用支撑阻力角色互换、磁吸真空与可交易反应空间检验。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E06",
+      "title": "多尺度价位",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E06.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "多尺度趋势线/通道与水平价位、重画因果性、支撑阻力来源"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E06.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E06.jsonl",
+          "source_lines": [
+            27,
+            91
+          ],
+          "sample_time_seconds": [
+            26,
+            90
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无因果趋势线重画、历史最高最低收盘/大周期收官价磁吸全套价位。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无因果趋势线重画、历史最高最低收盘/大周期收官价磁吸全套价位。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E07",
+      "title": "区间辨认与时间尺度",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E07.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "回调与区间的预期差异、二十根近似时间、周期嵌套"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E07.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E07.jsonl",
+          "source_lines": [
+            161,
+            252
+          ],
+          "sample_time_seconds": [
+            160,
+            251
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "二十根不是状态硬开关，双结构尺度不等于真实多周期OHLC。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "二十根不是状态硬开关，双结构尺度不等于真实多周期OHLC。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E08",
+      "title": "区间交易与陷阱",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E08.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "区间双向交易、边缘反转、突破失败与宽窄差异"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E08.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E08.jsonl",
+          "source_lines": [
+            545,
+            662
+          ],
+          "sample_time_seconds": [
+            544,
+            661
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "旧range_rejection边缘20%不是课程三分法，未实现所有区间订单。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "旧range_rejection边缘20%不是课程三分法，未实现所有区间订单。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E09",
+      "title": "区间订单与失效",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E09.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "区间三分法、订单选择、窄区间不交易、事先风险计划"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E09.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E09.jsonl",
+          "source_lines": [
+            122,
+            188
+          ],
+          "sample_time_seconds": [
+            121,
+            187
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无区间两次失败停手、事先计划两笔、均价退出与加仓总风险管理。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无区间两次失败停手、事先计划两笔、均价退出与加仓总风险管理。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E10",
+      "title": "突破、背景与跟随",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E10.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "突破对象层次、力度与背景、跟随确认及延迟跟随"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E10.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E10.jsonl",
+          "source_lines": [
+            570,
+            653
+          ],
+          "sample_time_seconds": [
+            569,
+            652
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无多层阻力突破全链和完整时间累积力度，后续跟随不能回填当下。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无多层阻力突破全链和完整时间累积力度，后续跟随不能回填当下。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E11",
+      "title": "突破强弱与第二段",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E11.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "八类突破强度证据、第二段、持续方向改变条件"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E11.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E11.jsonl",
+          "source_lines": [
+            84,
+            144
+          ],
+          "sample_time_seconds": [
+            83,
+            143
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无八类强度统一校准，第二段不等于固定R或保证新高。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无八类强度统一校准，第二段不等于固定R或保证新高。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E12",
+      "title": "假突破与陷阱",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E12.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "假突破不等于反转、被套价位解释、陷阱与结构破坏"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E12.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E12.jsonl",
+          "source_lines": [
+            202,
+            258
+          ],
+          "sample_time_seconds": [
+            201,
+            257
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无投降/痛苦交易专用事件和真实被套仓位，假突破后反向趋势尚需另证。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无投降/痛苦交易专用事件和真实被套仓位，假突破后反向趋势尚需另证。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E13",
+      "title": "突破测试与目标",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E13.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "突破回测区域、支撑阻力角色互换、测量目标近似"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E13.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E13.jsonl",
+          "source_lines": [
+            187,
+            285
+          ],
+          "sample_time_seconds": [
+            186,
+            284
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "只有旧固定区间高度目标代理，无三种测量法、多个起点最近优先和目标失效全链。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "只有旧固定区间高度目标代理，无三种测量法、多个起点最近优先和目标失效全链。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E14",
+      "title": "突破执行与结构管理",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E14.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "强突破入场选择、结构止损、强弱阶段管理"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E14.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E14.jsonl",
+          "source_lines": [
+            545,
+            605
+          ],
+          "sample_time_seconds": [
+            544,
+            604
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "有确认后结构管理，但无所有强突破买点、分批留波段和全部提前退出。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "有确认后结构管理，但无所有强突破买点、分批留波段和全部提前退出。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E15",
+      "title": "缺口与保留",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E15.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "缺口类别、微型缺口第三棒确认、保留/填补"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E15.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E15.jsonl",
+          "source_lines": [
+            397,
+            508
+          ],
+          "sample_time_seconds": [
+            396,
+            507
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "microgap_observer",
+          "status": "exact_limited",
+          "production_files": [
+            "pa_engine/price_action/gaps.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_microgaps.py"
+          ],
+          "note": "专用gaps支持第三棒等值接触。中棒质量、严格穿越和80棒寿命为研究定义。context目前复用structural的严格正宽gap，未自动接入此扩展。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "等值微gap观察已新增，但全类别实体/负/开收gap与测量中点目标未覆盖。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "等值微gap观察已新增，但全类别实体/负/开收gap与测量中点目标未覆盖。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E16",
+      "title": "三角形与中性背景",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E16.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "三角形五个反转点、收敛/扩张、横向中性背景"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E16.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E16.jsonl",
+          "source_lines": [
+            1,
+            110
+          ],
+          "sample_time_seconds": [
+            0,
+            109
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无三角形专用五点/多腿、比例、收敛或扩张识别和交易。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无三角形专用五点/多腿、比例、收敛或扩张识别和交易。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E17",
+      "title": "窄区间与铁丝网",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E17.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "铁丝网、死钱与窄区间空间、内部形态从属于背景"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E17.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E17.jsonl",
+          "source_lines": [
+            1,
+            74
+          ],
+          "sample_time_seconds": [
+            0,
+            73
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无铁丝网/ii/iii/i-o-i及平台精确同价专用检测；资格空间代理不能代替形态。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无铁丝网/ii/iii/i-o-i及平台精确同价专用检测；资格空间代理不能代替形态。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E18",
+      "title": "尖峰、通道与周期",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E18.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "突破/窄通道/宽通道/区间周期、宽窄切换、三推可能分叉"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E18.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E18.jsonl",
+          "source_lines": [
+            997,
+            1063
+          ],
+          "sample_time_seconds": [
+            996,
+            1062
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "managed_exit",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/managed_execution.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "确认后强突破授予保护点，下一棒止损/退出及阶段障碍目标已接执行。全仓管理，无分批、加仓和完整高潮退出。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无真实limit到stop逆势获利逐层模拟，三推返起点与重启不是强制周期。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无真实limit到stop逆势获利逐层模拟，三推返起点与重启不是强制周期。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E19",
+      "title": "牛旗、熊旗与尝试计数",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E19.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "H1/H2按前高低严格越界计数、候选与实际触发分离"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E19.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E19.jsonl",
+          "source_lines": [
+            148,
+            218
+          ],
+          "sample_time_seconds": [
+            147,
+            217
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "video_attempts",
+          "status": "exact_limited",
+          "production_files": [
+            "pa_engine/price_action/video_entries.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_reconstructed.py"
+          ],
+          "note": "严格相邻high/low越界及连续越界计一次，候选、attempt、触价和fill分离。等高暂停、次棒订单寿命和复位规则仍含研究选择。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "计数有限语义实现，背景、趋势起点、有效期与完整课程资格仍属代理。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "计数有限语义实现，背景、趋势起点、有效期与完整课程资格仍属代理。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E20",
+      "title": "旗形续段与方向",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E20.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "每轮回调重计趋势尝试、强趋势H1例外、背景约束"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E20.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E20.jsonl",
+          "source_lines": [
+            50,
+            177
+          ],
+          "sample_time_seconds": [
+            49,
+            176
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "video_attempts",
+          "status": "exact_limited",
+          "production_files": [
+            "pa_engine/price_action/video_entries.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_reconstructed.py"
+          ],
+          "note": "严格相邻high/low越界及连续越界计一次，候选、attempt、触价和fill分离。等高暂停、次棒订单寿命和复位规则仍含研究选择。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无人工嵌套H3/H4完整语义和强趋势H1专用交易入口。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无人工嵌套H3/H4完整语义和强趋势H1专用交易入口。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E21",
+      "title": "通道与层级",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E21.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "通道多尺度与因果画线、趋势线/平行通道"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E21.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E21.jsonl",
+          "source_lines": [
+            5,
+            65
+          ],
+          "sample_time_seconds": [
+            4,
+            64
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "managed_exit",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/managed_execution.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "确认后强突破授予保护点，下一棒止损/退出及阶段障碍目标已接执行。全仓管理，无分批、加仓和完整高潮退出。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无趋势线和平行通道轨道，结构尺度不能代替画线规则。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无趋势线和平行通道轨道，结构尺度不能代替画线规则。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E22",
+      "title": "窄通道与回调",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E22.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "窄通道顺势、浅回调与突破缺口保留"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E22.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E22.jsonl",
+          "source_lines": [
+            47,
+            104
+          ],
+          "sample_time_seconds": [
+            46,
+            103
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "managed_exit",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/managed_execution.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "确认后强突破授予保护点，下一棒止损/退出及阶段障碍目标已接执行。全仓管理，无分批、加仓和完整高潮退出。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "窄通道四项不是全部硬门槛，算法尺度和深浅阈值尚未图例校准。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "窄通道四项不是全部硬门槛，算法尺度和深浅阈值尚未图例校准。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E23",
+      "title": "小回调趋势与缺口",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E23.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "小回调趋势、微型缺口持续、不可仅凭重叠反做"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E23.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E23.jsonl",
+          "source_lines": [
+            5,
+            70
+          ],
+          "sample_time_seconds": [
+            4,
+            69
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "microgap_observer",
+          "status": "exact_limited",
+          "production_files": [
+            "pa_engine/price_action/gaps.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_microgaps.py"
+          ],
+          "note": "专用gaps支持第三棒等值接触。中棒质量、严格穿越和80棒寿命为研究定义。context目前复用structural的严格正宽gap，未自动接入此扩展。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "context仍复用严格正宽microgap，等值扩展尚未自动用于背景；实体gap缺失。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "context仍复用严格正宽microgap，等值扩展尚未自动用于背景；实体gap缺失。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E24",
+      "title": "窄通道执行",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E24.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "先定结构止损再算仓位、重要点确认后升级、避免机械保本"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E24.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E24.jsonl",
+          "source_lines": [
+            5,
+            86
+          ],
+          "sample_time_seconds": [
+            4,
+            85
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "已支持强保护后次根管理，未实现全部止损级别和课程高潮退出。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "已支持强保护后次根管理，未实现全部止损级别和课程高潮退出。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E25",
+      "title": "通道结局",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E25.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "通道转区间/新突破/高潮三种结局、阶段状态切换"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E25.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E25.jsonl",
+          "source_lines": [
+            5,
+            75
+          ],
+          "sample_time_seconds": [
+            4,
+            74
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "managed_exit",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/managed_execution.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "确认后强突破授予保护点，下一棒止损/退出及阶段障碍目标已接执行。全仓管理，无分批、加仓和完整高潮退出。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无高潮与通道线破坏专用检测，阶段代理只覆盖部分分叉。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无高潮与通道线破坏专用检测，阶段代理只覆盖部分分叉。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E26",
+      "title": "宽通道管理",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E26.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "宽通道有条件双向交易、深回调与对手获利证据、两笔风险限定"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E26.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E26.jsonl",
+          "source_lines": [
+            574,
+            617
+          ],
+          "sample_time_seconds": [
+            573,
+            616
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "managed_exit",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/managed_execution.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "确认后强突破授予保护点，下一棒止损/退出及阶段障碍目标已接执行。全仓管理，无分批、加仓和完整高潮退出。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "双向逆势获利未模拟，老手两笔与分批目标仍无实现。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "双向逆势获利未模拟，老手两笔与分批目标仍无实现。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E27",
+      "title": "主要趋势反转",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E27.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "主要趋势反转三步、早进与确认分离、反转失败不抹历史"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E27.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E27.jsonl",
+          "source_lines": [
+            74,
+            217
+          ],
+          "sample_time_seconds": [
+            73,
+            216
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "mtr_observer",
+          "status": "observation_only",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "MTR仅结构观察代理。保护点破坏替代趋势线破坏、测试最后确认极点，再反向强破和跟随。无完整MTR新入场，部分事件被管理层用于持仓退出。"
+        },
+        {
+          "concept": "managed_exit",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/managed_execution.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "确认后强突破授予保护点，下一棒止损/退出及阶段障碍目标已接执行。全仓管理，无分批、加仓和完整高潮退出。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "MTR仅代理观察与已有持仓退出，早进和确认后新入场未实现。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "MTR仅代理观察与已有持仓退出，早进和确认后新入场未实现。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E28",
+      "title": "楔形与三推",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E28.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "楔形为三推通道、背景与第三推不必创新极值"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E28.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E28.jsonl",
+          "source_lines": [
+            5,
+            71
+          ],
+          "sample_time_seconds": [
+            4,
+            70
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无楔形三推、第三推不创新极值、四五推及推间比例专用状态。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无楔形三推、第三推不创新极值、四五推及推间比例专用状态。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E29",
+      "title": "楔形续篇",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E29.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "楔形非僵硬几何、双顶/三推形态与背景条件"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E29.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E29.jsonl",
+          "source_lines": [
+            5,
+            96
+          ],
+          "sample_time_seconds": [
+            4,
+            95
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无多类型楔形与顺逆势旗形的专用资格，不用pivot冒充楔形。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无多类型楔形与顺逆势旗形的专用资格，不用pivot冒充楔形。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E30",
+      "title": "最终旗形",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E30.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "最终旗候选只能前瞻标记、最终命名事后确认"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E30.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E30.jsonl",
+          "source_lines": [
+            5,
+            126
+          ],
+          "sample_time_seconds": [
+            4,
+            125
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无最终旗候选、失败确认与晚期高潮专用状态，不能事后补标签。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无最终旗候选、失败确认与晚期高潮专用状态，不能事后补标签。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E31",
+      "title": "主要趋势反转时序",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E31.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "趋势线破坏、原极点测试、反向强破与跟随确认的MTR阶段"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E31.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E31.jsonl",
+          "source_lines": [
+            95,
+            179
+          ],
+          "sample_time_seconds": [
+            94,
+            178
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "structural_pivots",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "ATR方向变化pivot及后续收盘突破授予保护点，确认时点因果。多尺度由context调用两次实现，仍无完整人工结构层级。"
+        },
+        {
+          "concept": "mtr_observer",
+          "status": "observation_only",
+          "production_files": [
+            "pa_engine/price_action/structural.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest_structural.py"
+          ],
+          "note": "MTR仅结构观察代理。保护点破坏替代趋势线破坏、测试最后确认极点，再反向强破和跟随。无完整MTR新入场，部分事件被管理层用于持仓退出。"
+        },
+        {
+          "concept": "managed_exit",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/managed_execution.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "确认后强突破授予保护点，下一棒止损/退出及阶段障碍目标已接执行。全仓管理，无分批、加仓和完整高潮退出。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "MTR以保护结构替代趋势线、固定确认极点，完整视频三步及新入场未复现。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "MTR以保护结构替代趋势线、固定确认极点，完整视频三步及新入场未复现。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E32",
+      "title": "双顶双底",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E32.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "宽松双顶底、第二次测试不预知结果、重复形态不重复计证据"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E32.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E32.jsonl",
+          "source_lines": [
+            93,
+            191
+          ],
+          "sample_time_seconds": [
+            92,
+            190
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "legacy_setups",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/strategy.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py"
+          ],
+          "note": "旧generate只实现突破回踩、受限二次入场与区间拒绝代理。未覆盖所有课程订单与形态。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "context_states",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/context.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_multiscale_context.py"
+          ],
+          "note": "双ATR结构尺度、固定慢区间、慢保护与接受、回调深度/时间代理五阶段。非真实高周期重采样，未模拟逆势订单盈亏。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "无双顶底宽松配对、大小尺度比较与微双结构确认交易。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "无双顶底宽松配对、大小尺度比较与微双结构确认交易。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    },
+    {
+      "episode": "E33",
+      "title": "交易者纪律与概率",
+      "review_file": "research/pa_rebuild_v2/episode_reviews/E33.md",
+      "review_status": "reviewed_full_ocr_report",
+      "primary_concepts": [
+        "课程概率非样本校准、交易者方程、纪律与不交易"
+      ],
+      "source_references": [
+        {
+          "review": "research/pa_rebuild_v2/episode_reviews/E33.md",
+          "transcript": "research/pa_rebuild_v2/video_transcripts/E33.jsonl",
+          "source_lines": [
+            5,
+            61
+          ],
+          "sample_time_seconds": [
+            4,
+            60
+          ],
+          "basis": "review明确引用范围，OCR每行对应名义sample_time+1。该范围用于定位，不代表音频或精确PTS核验。"
+        }
+      ],
+      "implementations": [
+        {
+          "concept": "qualified_filter",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/qualified.py"
+          ],
+          "tests": [
+            "research/pa_rebuild_v2/test_qualified_review.py"
+          ],
+          "note": "当前资格版使用已知障碍、费用后RR和平均棒空间。未知空间拒绝为显式研究政策，无校准胜率或真实心理输入。"
+        },
+        {
+          "concept": "shared_execution",
+          "status": "proxy",
+          "production_files": [
+            "pa_engine/price_action/execution.py"
+          ],
+          "tests": [
+            "pa_engine/price_action/selftest.py",
+            "research/pa_rebuild_v2/test_managed_execution.py"
+          ],
+          "note": "单挂单单仓stop模拟、风险预算、成本与不利跳空、次根管理。未实现next-open市价入场、limit入场、加仓或分批。"
+        },
+        {
+          "concept": "uncovered",
+          "status": "unimplemented",
+          "production_files": [],
+          "tests": [],
+          "note": "没有心理状态观测、情绪暂停或校准胜率，费用后RR只是风险/空间代理。"
+        }
+      ],
+      "uncertainty": {
+        "audio_verified": false,
+        "precise_chart_ohlc": false,
+        "author_probability_non_empirical": true,
+        "assumptions": [
+          "OCR为每秒画面文字，可能误识、漏字或混入图示。",
+          "作者概率和交易经验陈述未由本项目样本校准。",
+          "生产模块中的ATR/EMA/根数/阈值均按其规则契约标为代理或研究选择。"
+        ]
+      },
+      "uncovered_specific": "没有心理状态观测、情绪暂停或校准胜率，费用后RR只是风险/空间代理。",
+      "research_assumptions": [
+        "原片定性强弱/近远需研究阈值，未经图例盲标。",
+        "测试路径是实际文件，证明相应算法/时序检查存在，不代表原图语义忠实度通过。"
+      ]
+    }
+  ],
+  "actual_read_scope": {
+    "reviews": "全部33份review全文",
+    "current_sources": [
+      "pa_engine/price_action/features.py",
+      "pa_engine/price_action/strategy.py",
+      "pa_engine/price_action/execution.py",
+      "pa_engine/price_action/video_entries.py",
+      "pa_engine/price_action/structural.py",
+      "pa_engine/price_action/context.py",
+      "pa_engine/price_action/gaps.py",
+      "pa_engine/price_action/managed_execution.py",
+      "pa_engine/price_action/reconstructed.py",
+      "pa_engine/price_action/qualified.py",
+      "pa_engine/price_action/opportunity.py"
+    ],
+    "limitations": "只读列明的相关模块与测试，不主张审阅全仓库所有模块。"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "label": "legacy_m1_reference",
+  "params_version": "v064",
+  "params_hash": "73b3332968a4a67a",
+  "llm": "all off",
+  "filters": [
+    "DowntrendWideLongFilter",
+    "VarianceRatioFilter",
+    "PaRangeTradeGate",
+    "AtrFloorGate",
+    "RegimeSwitch",
+    "H1AlignGate"
+  ],
+  "period": "2009-01-01..2026-12-11",
+  "bars": 421401,
+  "trades": 1052,
+  "sum_r": 255.8588333315294,
+  "mean_r": 0.24321181875620668,
+  "m1_coverage": 0.036236269016922125,
+  "seconds": 11.831264700042084,
+  "caution": "M15 and M1 raw scaled ratchet may read the current incomplete M15 ATR. Lag-ATR reference changes only this access; other current-bar feature uses remain unaudited. Backtest and live scaled trails differ; execution is not equivalent to the new engine."
+}

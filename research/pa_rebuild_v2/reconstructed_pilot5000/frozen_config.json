@@ -1,0 +1,257 @@
+{
+  "config": {
+    "pa_config": {
+      "features": {
+        "atr_period": 14,
+        "ema_period": 20,
+        "range_lookback": 20,
+        "efficiency_period": 10,
+        "overlap_period": 5
+      },
+      "strategy": {
+        "enabled_setups": [
+          "breakout_pullback",
+          "second_entry",
+          "range_rejection"
+        ],
+        "strong_body": 0.6,
+        "strong_close": 0.75,
+        "breakout_atr": 0.1,
+        "follow_body": 0.4,
+        "narrow_efficiency": 0.55,
+        "broad_efficiency": 0.25,
+        "range_overlap": 0.55,
+        "narrow_overlap": 0.45,
+        "ema_slope_atr": 0.05,
+        "state_confirm_bars": 2,
+        "breakout_memory_bars": 12,
+        "setup_expiry_bars": 12,
+        "order_lifetime_bars": 3,
+        "level_tolerance_atr": 0.35,
+        "stop_buffer_atr": 0.1,
+        "entry_buffer_atr": 0.02,
+        "min_risk_atr": 0.1,
+        "max_risk_atr": 4.0,
+        "range_edge_fraction": 0.2,
+        "range_target": "midpoint",
+        "trend_target_r": 2.0,
+        "channel_target_r": 1.5,
+        "measured_move_fraction": 1.0,
+        "second_entry_leg_atr": 0.25,
+        "second_entry_invalidation_atr": 0.5,
+        "min_reward_risk": 0.5
+      },
+      "execution": {
+        "initial_equity": 1000000000.0,
+        "risk_fraction": 0.01,
+        "risk_cash": 100.0,
+        "point_value": 1.0,
+        "spread": 0.0,
+        "slippage": 0.029318859692205983,
+        "commission_per_unit": 0.0,
+        "max_units": 1000000000.0,
+        "min_units": 1e-08,
+        "unit_step": 1e-08,
+        "max_holding_bars": 40,
+        "daily_loss_fraction": 0.03,
+        "exit_on_opposite_strong": false,
+        "trail_structure": false,
+        "fill_risk_policy": "resting_stop"
+      }
+    },
+    "context_config": {
+      "fast": {
+        "atr_period": 14,
+        "reversal_atr": 0.8,
+        "min_pivot_bars": 1,
+        "break_atr": 0.1,
+        "gap_min_atr": 0.05,
+        "gap_lifetime_bars": 80,
+        "test_tolerance_atr": 0.5,
+        "mtr_expiry_bars": 40,
+        "strong_body": 0.6,
+        "strong_close": 0.75
+      },
+      "slow": {
+        "atr_period": 14,
+        "reversal_atr": 2.5,
+        "min_pivot_bars": 3,
+        "break_atr": 0.1,
+        "gap_min_atr": 0.05,
+        "gap_lifetime_bars": 80,
+        "test_tolerance_atr": 0.5,
+        "mtr_expiry_bars": 40,
+        "strong_body": 0.6,
+        "strong_close": 0.75
+      },
+      "acceptance_bars": 2,
+      "boundary_buffer_atr": 0.1,
+      "broad_depth": 0.33,
+      "neutral_depth": 0.7,
+      "broad_bars": 4,
+      "neutral_opposite_legs": 2
+    },
+    "entry_config": {
+      "tick_size": 0.01,
+      "bar_duration": "15min",
+      "setup_expiry_bars": 12,
+      "structure_lookback": 20,
+      "stop_buffer_atr": 0.1,
+      "ema_slope_atr": 0.05,
+      "order_lifetime_bars": 1,
+      "pa_config": {
+        "features": {
+          "atr_period": 14,
+          "ema_period": 20,
+          "range_lookback": 20,
+          "efficiency_period": 10,
+          "overlap_period": 5
+        },
+        "strategy": {
+          "enabled_setups": [
+            "breakout_pullback",
+            "second_entry",
+            "range_rejection"
+          ],
+          "strong_body": 0.6,
+          "strong_close": 0.75,
+          "breakout_atr": 0.1,
+          "follow_body": 0.4,
+          "narrow_efficiency": 0.55,
+          "broad_efficiency": 0.25,
+          "range_overlap": 0.55,
+          "narrow_overlap": 0.45,
+          "ema_slope_atr": 0.05,
+          "state_confirm_bars": 2,
+          "breakout_memory_bars": 12,
+          "setup_expiry_bars": 12,
+          "order_lifetime_bars": 3,
+          "level_tolerance_atr": 0.35,
+          "stop_buffer_atr": 0.1,
+          "entry_buffer_atr": 0.02,
+          "min_risk_atr": 0.1,
+          "max_risk_atr": 4.0,
+          "range_edge_fraction": 0.2,
+          "range_target": "midpoint",
+          "trend_target_r": 2.0,
+          "channel_target_r": 1.5,
+          "measured_move_fraction": 1.0,
+          "second_entry_leg_atr": 0.25,
+          "second_entry_invalidation_atr": 0.5,
+          "min_reward_risk": 0.5
+        },
+        "execution": {
+          "initial_equity": 10000.0,
+          "risk_fraction": 0.01,
+          "risk_cash": null,
+          "point_value": 1.0,
+          "spread": 0.0,
+          "slippage": 0.0,
+          "commission_per_unit": 0.0,
+          "max_units": 1000000000.0,
+          "min_units": 1e-08,
+          "unit_step": 1e-08,
+          "max_holding_bars": 40,
+          "daily_loss_fraction": 0.03,
+          "exit_on_opposite_strong": false,
+          "trail_structure": false,
+          "fill_risk_policy": "resting_stop"
+        }
+      }
+    },
+    "management_config": {
+      "pa_config": {
+        "features": {
+          "atr_period": 14,
+          "ema_period": 20,
+          "range_lookback": 20,
+          "efficiency_period": 10,
+          "overlap_period": 5
+        },
+        "strategy": {
+          "enabled_setups": [
+            "breakout_pullback",
+            "second_entry",
+            "range_rejection"
+          ],
+          "strong_body": 0.6,
+          "strong_close": 0.75,
+          "breakout_atr": 0.1,
+          "follow_body": 0.4,
+          "narrow_efficiency": 0.55,
+          "broad_efficiency": 0.25,
+          "range_overlap": 0.55,
+          "narrow_overlap": 0.45,
+          "ema_slope_atr": 0.05,
+          "state_confirm_bars": 2,
+          "breakout_memory_bars": 12,
+          "setup_expiry_bars": 12,
+          "order_lifetime_bars": 3,
+          "level_tolerance_atr": 0.35,
+          "stop_buffer_atr": 0.1,
+          "entry_buffer_atr": 0.02,
+          "min_risk_atr": 0.1,
+          "max_risk_atr": 4.0,
+          "range_edge_fraction": 0.2,
+          "range_target": "midpoint",
+          "trend_target_r": 2.0,
+          "channel_target_r": 1.5,
+          "measured_move_fraction": 1.0,
+          "second_entry_leg_atr": 0.25,
+          "second_entry_invalidation_atr": 0.5,
+          "min_reward_risk": 0.5
+        },
+        "execution": {
+          "initial_equity": 10000.0,
+          "risk_fraction": 0.01,
+          "risk_cash": null,
+          "point_value": 1.0,
+          "spread": 0.0,
+          "slippage": 0.0,
+          "commission_per_unit": 0.0,
+          "max_units": 1000000000.0,
+          "min_units": 1e-08,
+          "unit_step": 1e-08,
+          "max_holding_bars": 40,
+          "daily_loss_fraction": 0.03,
+          "exit_on_opposite_strong": false,
+          "trail_structure": false,
+          "fill_risk_policy": "resting_stop"
+        }
+      },
+      "stop_buffer_atr": 0.1,
+      "protection_break_atr": 0.1,
+      "strong_body": 0.6,
+      "strong_close": 0.75,
+      "remote_target_r": 10.0,
+      "mode": "managed"
+    },
+    "managed": true,
+    "background_mode": "context",
+    "close_at_end": true
+  },
+  "splits": {
+    "train": [
+      "2009-01-01",
+      "2021-01-01"
+    ],
+    "validation": [
+      "2021-01-01",
+      "2024-01-01"
+    ],
+    "test": [
+      "2024-01-01",
+      "2027-01-01"
+    ]
+  },
+  "warning": "All historical data previously inspected. Retrospective, not blind. No parameter selection.",
+  "cases": [
+    "ema_fixed",
+    "context_fixed",
+    "context_managed",
+    "context_managed_2x"
+  ],
+  "costs": "spread floor .20 and training ATR median*.02 per fill, doubled together for managed_2x",
+  "entry_configuration_source": "outer pa_config explicitly overrides nested entry/management pa_config",
+  "fixed_target": "10R for all cases, max holding bars identical"
+}

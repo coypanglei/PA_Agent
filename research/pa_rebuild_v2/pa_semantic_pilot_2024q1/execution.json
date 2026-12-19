@@ -1,0 +1,39 @@
+{
+  "context_managed_current": {
+    "seconds": 1.5669000999769196,
+    "trades": 97,
+    "sum_r": -7.333696594303801,
+    "status_counts": {
+      "rejected": 1379,
+      "ignored": 180,
+      "cancelled": 125,
+      "filled": 97
+    },
+    "status_reason_counts": {
+      "RECONSTRUCTED.NOT_SECOND_ATTEMPT": 1379,
+      "EX.ONE_POSITION_OR_ORDER": 180,
+      "EX.PREMISE_BREAK_LEVEL_FAILED": 125,
+      "EX.NEXT_BAR_STOP": 97
+    }
+  },
+  "qualified_current": {
+    "seconds": 4.601013600011356,
+    "trades": 32,
+    "sum_r": -2.9824151225518563,
+    "status_counts": {
+      "rejected": 1683,
+      "ignored": 34,
+      "cancelled": 32,
+      "filled": 32
+    },
+    "status_reason_counts": {
+      "RECONSTRUCTED.NOT_SECOND_ATTEMPT": 1379,
+      "OPPORTUNITY.INSUFFICIENT_NET_REWARD_RISK": 161,
+      "OPPORTUNITY.KNOWN_OBSTACLE_UNAVAILABLE": 128,
+      "EX.ONE_POSITION_OR_ORDER": 34,
+      "EX.PREMISE_BREAK_LEVEL_FAILED": 32,
+      "EX.NEXT_BAR_STOP": 32,
+      "OPPORTUNITY.OBSTACLE_AT_OR_BEFORE_ENTRY": 15
+    }
+  }
+}

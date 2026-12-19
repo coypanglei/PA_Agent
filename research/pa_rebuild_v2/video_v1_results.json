@@ -1,0 +1,194 @@
+[
+  {
+    "mode": "fixed",
+    "split": "full",
+    "trades": 9135,
+    "sum_r": 22.761954866929564,
+    "mean_r": 0.002491730144163061,
+    "max_drawdown_r": -113.18802838364519,
+    "profit_factor": 1.006512727798722,
+    "final_equity": 1000002276.1954373,
+    "bootstrap": {
+      "weeks": 927,
+      "zero_trade_or_net_zero_weeks": 1,
+      "mean_r_per_week": 0.024554428119665087,
+      "ci95": [
+        -0.1668652415309546,
+        0.2142749752269021
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    },
+    "slippage": 0.029318859692205983,
+    "spread_floor": 0.2,
+    "tick": 0.01
+  },
+  {
+    "mode": "fixed",
+    "split": "train",
+    "trades": 6229,
+    "sum_r": -67.14049978408414,
+    "mean_r": -0.010778696385308099,
+    "max_drawdown_r": -104.71220838053765,
+    "profit_factor": 0.9721627364755169,
+    "final_equity": null,
+    "bootstrap": {
+      "weeks": 617,
+      "zero_trade_or_net_zero_weeks": 1,
+      "mean_r_per_week": -0.10881766577647353,
+      "ci95": [
+        -0.3344067561207538,
+        0.12112784246057202
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    },
+    "slippage": 0.029318859692205983,
+    "spread_floor": 0.2,
+    "tick": 0.01
+  },
+  {
+    "mode": "fixed",
+    "split": "validation",
+    "trades": 1463,
+    "sum_r": 6.3606385541912625,
+    "mean_r": 0.004347668184683023,
+    "max_drawdown_r": -45.42915747621902,
+    "profit_factor": 1.0115755576914318,
+    "final_equity": null,
+    "bootstrap": {
+      "weeks": 157,
+      "zero_trade_or_net_zero_weeks": 0,
+      "mean_r_per_week": 0.04051362136427559,
+      "ci95": [
+        -0.4527315866268133,
+        0.5388333944529732
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    },
+    "slippage": 0.029318859692205983,
+    "spread_floor": 0.2,
+    "tick": 0.01
+  },
+  {
+    "mode": "fixed",
+    "split": "test",
+    "trades": 1443,
+    "sum_r": 83.54181609682246,
+    "mean_r": 0.057894536449634416,
+    "max_drawdown_r": -14.79332978825892,
+    "profit_factor": 1.1565585487526258,
+    "final_equity": null,
+    "bootstrap": {
+      "weeks": 154,
+      "zero_trade_or_net_zero_weeks": 0,
+      "mean_r_per_week": 0.5424793253040421,
+      "ci95": [
+        0.08544611550725237,
+        0.999623743841858
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    },
+    "slippage": 0.029318859692205983,
+    "spread_floor": 0.2,
+    "tick": 0.01
+  },
+  {
+    "mode": "compound",
+    "split": "full",
+    "trades": 9134,
+    "sum_r": 24.931218105421976,
+    "mean_r": 0.0027294961797046176,
+    "max_drawdown_r": -111.02751813651815,
+    "profit_factor": 1.0071364122856037,
+    "final_equity": 8527.080589137675,
+    "bootstrap": {
+      "weeks": 927,
+      "zero_trade_or_net_zero_weeks": 1,
+      "mean_r_per_week": 0.02689451791307658,
+      "ci95": [
+        -0.16498828040056968,
+        0.21516214145752263
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    },
+    "slippage": 0.029318859692205983,
+    "spread_floor": 0.2,
+    "tick": 0.01
+  },
+  {
+    "mode": "compound",
+    "split": "train",
+    "trades": 6228,
+    "sum_r": -68.81665087454647,
+    "mean_r": -0.011049558586150685,
+    "max_drawdown_r": -106.38835947099992,
+    "profit_factor": 0.9714731196657441,
+    "final_equity": null,
+    "bootstrap": {
+      "weeks": 617,
+      "zero_trade_or_net_zero_weeks": 1,
+      "mean_r_per_week": -0.11153428018565073,
+      "ci95": [
+        -0.3387377490129694,
+        0.11802349020936774
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    },
+    "slippage": 0.029318859692205983,
+    "spread_floor": 0.2,
+    "tick": 0.01
+  },
+  {
+    "mode": "compound",
+    "split": "validation",
+    "trades": 1463,
+    "sum_r": 10.19729989178059,
+    "mean_r": 0.006970129796158982,
+    "max_drawdown_r": -41.59249613862971,
+    "profit_factor": 1.0186227067810854,
+    "final_equity": null,
+    "bootstrap": {
+      "weeks": 157,
+      "zero_trade_or_net_zero_weeks": 0,
+      "mean_r_per_week": 0.06495095472471706,
+      "ci95": [
+        -0.4235839111543092,
+        0.562292131895584
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    },
+    "slippage": 0.029318859692205983,
+    "spread_floor": 0.2,
+    "tick": 0.01
+  },
+  {
+    "mode": "compound",
+    "split": "test",
+    "trades": 1443,
+    "sum_r": 83.5505690881879,
+    "mean_r": 0.05790060227871649,
+    "max_drawdown_r": -14.793329788258916,
+    "profit_factor": 1.156577520359724,
+    "final_equity": null,
+    "bootstrap": {
+      "weeks": 154,
+      "zero_trade_or_net_zero_weeks": 0,
+      "mean_r_per_week": 0.542536162910311,
+      "ci95": [
+        0.08550153217336479,
+        0.9996251647820146
+      ],
+      "seed": 42,
+      "repetitions": 5000
+    },
+    "slippage": 0.029318859692205983,
+    "spread_floor": 0.2,
+    "tick": 0.01
+  }
+]

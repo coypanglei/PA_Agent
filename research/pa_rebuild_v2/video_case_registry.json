@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "purpose": "将字幕图例与规则测试关联。没有从原片重建精确OHLC，不能当图例盲标注集或计算覆盖率。",
+  "cases": [
+    {
+      "id": "E19_H1_SIGNAL27_ENTRY28",
+      "episode": 19,
+      "nominal_seconds": [
+        147,
+        181
+      ],
+      "source": "video_transcripts/E19.jsonl#L148-L182",
+      "observed": "27为信号根，28越过前高为H1入场根，连续越高仍是同一次",
+      "implementation": "video_entries.annotate_attempts",
+      "test": "test_source_extensions.EntryTests.test_bearish_cross_and_continuation_is_one_attempt",
+      "validation_kind": "语义驱动的合成OHLC，不是原图OHLC",
+      "chart_prices_digitized": false
+    },
+    {
+      "id": "E19_BEARISH_SIGNAL34_H2",
+      "episode": 19,
+      "nominal_seconds": [
+        196,
+        218
+      ],
+      "source": "video_transcripts/E19.jsonl#L197-L219",
+      "observed": "34阴线收盘挂其高点上方1tick，下一根触发才H2入场",
+      "implementation": "video_entries.run_video_entries",
+      "test": "test_source_extensions.EntryTests.test_tick_metadata_close_time_and_actual_next_bar_fill",
+      "validation_kind": "语义驱动合成反例，非原图逐点复现",
+      "chart_prices_digitized": false
+    },
+    {
+      "id": "E31_BREAK_TEST_OPPOSITE",
+      "episode": 31,
+      "nominal_seconds": [
+        180,
+        254
+      ],
+      "source": "video_transcripts/E31.jsonl#L181-L255",
+      "observed": "原趋势通道破坏只是警告，之后测试极点，再反向强破并跟随",
+      "implementation": "structural.annotate_structure",
+      "test": "test_source_extensions.StructuralTests.test_mtr_requires_separate_later_stages_and_observation_only",
+      "validation_kind": "研究代理，保护结构破坏替代趋势线破坏，未交易",
+      "chart_prices_digitized": false
+    },
+    {
+      "id": "E08_LOCAL_BREAK_INSIDE_RANGE",
+      "episode": 8,
+      "nominal_seconds": [
+        629,
+        647
+      ],
+      "source": "video_transcripts/E08.jsonl#L630-L648",
+      "observed": "突破最近20根高低仍可能未突破更大区间",
+      "implementation": null,
+      "test": null,
+      "validation_kind": "已识别规则缺口，缺多尺度结构验收",
+      "chart_prices_digitized": false
+    },
+    {
+      "id": "E24_MAJOR_MINOR_STRUCTURE_STOP",
+      "episode": 24,
+      "nominal_seconds": [
+        655,
+        776
+      ],
+      "source": "video_transcripts/E24.jsonl#L656-L777",
+      "observed": "重要低点和次要低点不应等同，避免过早移保本",
+      "implementation": "structural保护结构为部分观察近似",
+      "test": null,
+      "validation_kind": "尚未与原图止损迁移序列对齐",
+      "chart_prices_digitized": false
+    }
+  ]
+}

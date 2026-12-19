@@ -1,0 +1,80 @@
+{
+  "mask": 2,
+  "setups": [
+    "trend_pullback"
+  ],
+  "n": 4,
+  "sum_r": 1.8543752535697098,
+  "mean_r": 0.46359381339242745,
+  "profit_factor": 2.839771209009434,
+  "closed_trade_dd_r": -1.0079379677694484,
+  "cash": {
+    "start_equity": 4000.0,
+    "end_equity": 4041.71,
+    "net_profit": 41.71,
+    "return_pct": 1.04,
+    "max_dd_money": 26.72,
+    "max_dd_pct": 0.67,
+    "trades": 4,
+    "skipped": 0,
+    "skipped_margin": 0,
+    "win_rate": 0.75,
+    "avg_win": 22.81,
+    "avg_loss": -26.72,
+    "payoff_ratio": 0.854,
+    "profit_factor": 2.561,
+    "largest_win": 54.92,
+    "largest_loss": -26.72,
+    "max_consecutive_losses": 1,
+    "avg_lots": 0.035,
+    "avg_risk_money": 22.18,
+    "avg_risk_pct": 0.554,
+    "split_share": 1.0,
+    "risk_pct_p99": 0.701,
+    "risk_pct_max": 0.702,
+    "risk_over_1_5x": 0,
+    "max_open_risk_pct": 0.702,
+    "profit_per_week": 0.09,
+    "leverage": 100.0,
+    "avg_notional": 4387.85,
+    "avg_margin": 43.88,
+    "max_margin_used": 58.2,
+    "max_margin_pct": 1.46,
+    "min_margin_level": 6872.3,
+    "avg_eff_leverage": 1.09,
+    "max_eff_leverage": 1.46
+  },
+  "years": {
+    "2009": {
+      "n": 1,
+      "r": -1.0079379677694484
+    },
+    "2013": {
+      "n": 1,
+      "r": 1.970297155083454
+    },
+    "2016": {
+      "n": 2,
+      "r": 0.8920160662557042
+    }
+  },
+  "placed": 4,
+  "cancelled": {},
+  "blocked": {},
+  "vetoed": {
+    "vr_too_low": 27,
+    "below_floor_side_skew": 22,
+    "pa_bars_overlap": 6,
+    "atr_below_floor": 4
+  },
+  "seconds": 0.40677109989337623,
+  "m1_coverage": 0.0004001352838340582,
+  "bars": 209929,
+  "params_sha": "38b0257524f68609",
+  "setup_contribution": {
+    "trend_pullback": {
+      "count": 4,
+      "sum": 1.8543752535697098
+    }
+  }
+}

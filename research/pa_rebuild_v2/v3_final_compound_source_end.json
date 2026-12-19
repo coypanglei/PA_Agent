@@ -1,0 +1,12 @@
+{
+  "hashes": {
+    "__init__.py": "0a553ce7c24b84162e3018816eb2f7a65a3a810950840869675b1eab5beab860",
+    "config.py": "1cd850bd1c2f0c2aa57424d0ac6751527536b0af4c664a80862f328b6f606002",
+    "execution.py": "6f372b47b0cd165da3308311112943a2d309793ce247a5ca5757a988e7cd2383",
+    "features.py": "4bbd8bc573f97155875544e521abe65fcb7cddba95e623f1c1eb8eb32360b26c",
+    "selftest.py": "96815a8590837341791243961ebf9b9a6ac7b451b8cb900e4a5c5469db732c0e",
+    "strategy.py": "613f05ec965f771ae10af240086868c8e7d0a2fd28e24360b8efdcff1c90bb41",
+    "types.py": "ccd2406523d7be5d085abb035380699f33d4dd7a0043280213234d0e1ac6768a"
+  },
+  "matches_start": true
+}

@@ -1,0 +1,15 @@
+﻿{
+    "requested_first":  1,
+    "requested_last":  1,
+    "failed":  1,
+    "episodes":  [
+                     {
+                         "episode":  "E01",
+                         "status":  "ffmpeg_failed",
+                         "ffmpeg_exit":  -13,
+                         "frames":  0,
+                         "errors":  0
+                     }
+                 ],
+    "note":  "OCR samples only, timing and speech not verified"
+}

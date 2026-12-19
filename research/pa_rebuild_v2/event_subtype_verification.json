@@ -1,0 +1,222 @@
+{
+  "checks": [
+    {
+      "label": "full",
+      "arms": 5,
+      "source_files": 58,
+      "hashes_verified": true,
+      "csv_sums_verified": true
+    },
+    {
+      "label": "early",
+      "arms": 5,
+      "source_files": 58,
+      "hashes_verified": true,
+      "csv_sums_verified": true
+    },
+    {
+      "label": "late",
+      "arms": 5,
+      "source_files": 58,
+      "hashes_verified": true,
+      "csv_sums_verified": true
+    },
+    {
+      "label": "stress",
+      "arms": 5,
+      "source_files": 58,
+      "hashes_verified": true,
+      "csv_sums_verified": true
+    }
+  ],
+  "baseline_exact": true,
+  "baseline_candidate_counts": {
+    "close_without_follow": 310,
+    "followed_reclaim": 303,
+    "wick_only": 147
+  },
+  "baseline_failed_breakout_contribution": {
+    "close_without_follow": {
+      "count": 164,
+      "sum": 45.76887676762364,
+      "mean": 0.2790785168757539
+    },
+    "followed_reclaim": {
+      "count": 154,
+      "sum": 25.589596908688744,
+      "mean": 0.16616621369278406
+    },
+    "unmapped_or_reentry": {
+      "count": 19,
+      "sum": 9.878401591188272,
+      "mean": 0.5199158732204353
+    },
+    "wick_only": {
+      "count": 71,
+      "sum": 8.915599358524688,
+      "mean": 0.12557182195105193
+    }
+  },
+  "results": [
+    {
+      "label": "full",
+      "mode": "baseline",
+      "n": 1051,
+      "r": 254.8277522135068,
+      "net": 34929.34,
+      "dd": 3.95
+    },
+    {
+      "label": "full",
+      "mode": "wick_only",
+      "n": 735,
+      "r": 176.5877747149726,
+      "net": 16094.32,
+      "dd": 9.26
+    },
+    {
+      "label": "full",
+      "mode": "close_without_follow_only",
+      "n": 836,
+      "r": 219.50979776323476,
+      "net": 24036.76,
+      "dd": 2.49
+    },
+    {
+      "label": "full",
+      "mode": "followed_reclaim_only",
+      "n": 810,
+      "r": 192.2427994682668,
+      "net": 16362.49,
+      "dd": 8.7
+    },
+    {
+      "label": "full",
+      "mode": "avoid_followed_reclaim",
+      "n": 908,
+      "r": 233.65607317748695,
+      "net": 29396.78,
+      "dd": 2.76
+    },
+    {
+      "label": "early",
+      "mode": "baseline",
+      "n": 361,
+      "r": 68.87841856610754,
+      "net": 2986.25,
+      "dd": 4.64
+    },
+    {
+      "label": "early",
+      "mode": "wick_only",
+      "n": 247,
+      "r": 47.013445942992945,
+      "net": 1984.36,
+      "dd": 5.66
+    },
+    {
+      "label": "early",
+      "mode": "close_without_follow_only",
+      "n": 285,
+      "r": 61.49737423045174,
+      "net": 2816.18,
+      "dd": 4.02
+    },
+    {
+      "label": "early",
+      "mode": "followed_reclaim_only",
+      "n": 274,
+      "r": 56.64590898764193,
+      "net": 2244.07,
+      "dd": 3.95
+    },
+    {
+      "label": "early",
+      "mode": "avoid_followed_reclaim",
+      "n": 310,
+      "r": 61.712851280540065,
+      "net": 2820.59,
+      "dd": 4.78
+    },
+    {
+      "label": "late",
+      "mode": "baseline",
+      "n": 688,
+      "r": 184.0206169913545,
+      "net": 17049.56,
+      "dd": 3.76
+    },
+    {
+      "label": "late",
+      "mode": "wick_only",
+      "n": 486,
+      "r": 127.66881529833321,
+      "net": 9741.8,
+      "dd": 8.75
+    },
+    {
+      "label": "late",
+      "mode": "close_without_follow_only",
+      "n": 548,
+      "r": 156.67156374465023,
+      "net": 12042.17,
+      "dd": 2.81
+    },
+    {
+      "label": "late",
+      "mode": "followed_reclaim_only",
+      "n": 534,
+      "r": 130.62417528245697,
+      "net": 8893.76,
+      "dd": 3.46
+    },
+    {
+      "label": "late",
+      "mode": "avoid_followed_reclaim",
+      "n": 596,
+      "r": 169.3562276543776,
+      "net": 14747.7,
+      "dd": 2.41
+    },
+    {
+      "label": "stress",
+      "mode": "baseline",
+      "n": 1077,
+      "r": 228.6792108668741,
+      "net": 29271.52,
+      "dd": 4.08
+    },
+    {
+      "label": "stress",
+      "mode": "wick_only",
+      "n": 752,
+      "r": 162.07410248191636,
+      "net": 15266.16,
+      "dd": 10.64
+    },
+    {
+      "label": "stress",
+      "mode": "close_without_follow_only",
+      "n": 853,
+      "r": 201.80724052072264,
+      "net": 20607.77,
+      "dd": 6.29
+    },
+    {
+      "label": "stress",
+      "mode": "followed_reclaim_only",
+      "n": 830,
+      "r": 168.94383915656155,
+      "net": 14304.13,
+      "dd": 10.62
+    },
+    {
+      "label": "stress",
+      "mode": "avoid_followed_reclaim",
+      "n": 928,
+      "r": 215.456587284235,
+      "net": 26460.47,
+      "dd": 2.49
+    }
+  ]
+}

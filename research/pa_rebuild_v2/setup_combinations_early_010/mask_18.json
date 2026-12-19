@@ -1,0 +1,111 @@
+{
+  "mask": 18,
+  "setups": [
+    "trend_pullback",
+    "breakout_retest"
+  ],
+  "n": 127,
+  "sum_r": -2.674017776359262,
+  "mean_r": -0.02105525808156899,
+  "profit_factor": 0.9553071411163571,
+  "closed_trade_dd_r": -13.519202335374487,
+  "cash": {
+    "start_equity": 4000.0,
+    "end_equity": 3947.32,
+    "net_profit": -52.68,
+    "return_pct": -1.32,
+    "max_dd_money": 348.16,
+    "max_dd_pct": 8.47,
+    "trades": 127,
+    "skipped": 0,
+    "skipped_margin": 0,
+    "win_rate": 0.5039,
+    "avg_win": 20.42,
+    "avg_loss": -21.58,
+    "payoff_ratio": 0.946,
+    "profit_factor": 0.961,
+    "largest_win": 98.28,
+    "largest_loss": -60.07,
+    "max_consecutive_losses": 8,
+    "avg_lots": 0.069,
+    "avg_risk_money": 22.52,
+    "avg_risk_pct": 0.569,
+    "split_share": 1.0,
+    "risk_pct_p99": 1.468,
+    "risk_pct_max": 1.48,
+    "risk_over_1_5x": 0,
+    "max_open_risk_pct": 2.749,
+    "profit_per_week": -0.11,
+    "leverage": 100.0,
+    "avg_notional": 9285.39,
+    "avg_margin": 92.85,
+    "max_margin_used": 337.65,
+    "max_margin_pct": 8.57,
+    "min_margin_level": 1166.3,
+    "avg_eff_leverage": 2.56,
+    "max_eff_leverage": 8.57
+  },
+  "years": {
+    "2009": {
+      "n": 13,
+      "r": 1.1859897219954638
+    },
+    "2010": {
+      "n": 13,
+      "r": -4.092370521785201
+    },
+    "2011": {
+      "n": 20,
+      "r": -5.243515947857244
+    },
+    "2012": {
+      "n": 17,
+      "r": -0.36670114695870193
+    },
+    "2013": {
+      "n": 12,
+      "r": 6.6119968703397385
+    },
+    "2014": {
+      "n": 16,
+      "r": -1.0578127811239804
+    },
+    "2015": {
+      "n": 4,
+      "r": -1.2151208508185913
+    },
+    "2016": {
+      "n": 17,
+      "r": -3.1240430409843065
+    },
+    "2017": {
+      "n": 15,
+      "r": 4.627559920833558
+    }
+  },
+  "placed": 140,
+  "cancelled": {
+    "expired": 13
+  },
+  "blocked": {},
+  "vetoed": {
+    "vr_too_low": 330,
+    "below_floor_side_skew": 122,
+    "atr_below_floor": 65,
+    "pa_bars_overlap": 13
+  },
+  "seconds": 6.60326400003396,
+  "m1_coverage": 0.007669259606819448,
+  "bars": 209929,
+  "params_sha": "3f036e3625fa37b1",
+  "setup_contribution": {
+    "breakout_retest": {
+      "count": 123,
+      "sum": -4.528393029928971
+    },
+    "trend_pullback": {
+      "count": 4,
+      "sum": 1.8543752535697098
+    }
+  }
+}

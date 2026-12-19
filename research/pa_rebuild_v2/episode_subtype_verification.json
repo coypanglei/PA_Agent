@@ -1,0 +1,46 @@
+{
+  "source_hashes_verified": 58,
+  "baseline_exact": true,
+  "avoid_arm_exact": true,
+  "candidate_categories": {
+    "close_without_follow": 362,
+    "wick_only": 398
+  },
+  "results": [
+    {
+      "mode": "baseline",
+      "n": 1051,
+      "r": 254.8277522135068,
+      "cash": 34929.34,
+      "dd": 3.95
+    },
+    {
+      "mode": "wick_only",
+      "n": 848,
+      "r": 207.9838947001139,
+      "cash": 23129.88,
+      "dd": 8.48
+    },
+    {
+      "mode": "close_without_follow_only",
+      "n": 878,
+      "r": 212.3036702716978,
+      "cash": 21562.67,
+      "dd": 4.12
+    },
+    {
+      "mode": "followed_reclaim_only",
+      "n": 657,
+      "r": 165.76507784557444,
+      "cash": 13275.68,
+      "dd": 7.47
+    },
+    {
+      "mode": "avoid_followed_reclaim",
+      "n": 1051,
+      "r": 254.8277522135068,
+      "cash": 34929.34,
+      "dd": 3.95
+    }
+  ]
+}

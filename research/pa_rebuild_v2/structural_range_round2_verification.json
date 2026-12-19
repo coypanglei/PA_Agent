@@ -1,0 +1,33 @@
+{
+  "checks": [
+    {
+      "label": "full_frozen",
+      "source_files": 76,
+      "arms": 4,
+      "hashes_verified": true,
+      "csv_sums_verified": true
+    },
+    {
+      "label": "early",
+      "source_files": 76,
+      "arms": 4,
+      "hashes_verified": true,
+      "csv_sums_verified": true
+    },
+    {
+      "label": "late",
+      "source_files": 76,
+      "arms": 4,
+      "hashes_verified": true,
+      "csv_sums_verified": true
+    },
+    {
+      "label": "stress",
+      "source_files": 76,
+      "arms": 4,
+      "hashes_verified": true,
+      "csv_sums_verified": true
+    }
+  ],
+  "full_repeat_exact": true
+}

@@ -1,0 +1,14 @@
+{
+  "first_failure": "pandas nested evidence raw-dict NaN inequality",
+  "signal_id": 98,
+  "bar": 330,
+  "path": "signals[signal_id=98].evidence.opportunity_audit.known_obstacle",
+  "left_type": "float",
+  "right_type": "float",
+  "left_value": "NaN",
+  "right_value": "NaN",
+  "independent_slow_fast_prepared_exact": true,
+  "all_finite_numbers_and_types_strict": true,
+  "resolution": "Recursive same-type paired NaN missing-equality only. Strict finite float differences and Python type differences still fail tests.",
+  "evidence": "../qualified_pilot5000_frozen/pilot_exact.json"
+}

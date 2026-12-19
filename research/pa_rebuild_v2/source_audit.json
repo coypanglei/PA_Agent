@@ -1,0 +1,1511 @@
+{
+  "scope": "来源盘点与原片逐秒字幕区域OCR，非完整音画理解",
+  "total_seconds": 32143,
+  "episodes": [
+    {
+      "no": 1,
+      "title": "【价格行为学·基础】看懂一根K线",
+      "bvid": "BV1H4xq66Es2",
+      "cid": 43181016040,
+      "duration_seconds": 599,
+      "video": "bili_downloads\\collection\\01_【价格行为学·基础】看懂一根K线.mp4",
+      "docx": "E01_基础看懂一根K线_图文笔记.docx",
+      "captions": "notes/E01/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E01",
+        "metadata_duration_seconds": 599,
+        "samples": 598,
+        "first_sample": 0,
+        "last_sample": 597,
+        "nonempty": 585,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 274,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "6fe8eaaa97146412024ff09820358dd11493bd0bb5dd0968ceaaf1bce86d7398",
+          "transcript": "56a39cbff350db3e17cf32508c4aeda3655e202eb94e68ee24b172eb676c10ba"
+        },
+        "video_path": "bili_downloads\\collection\\01_【价格行为学·基础】看懂一根K线.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E01.jsonl",
+        "sampled_output_frames": 598,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 2,
+      "title": "【价格行为学·基础】看懂一段走势",
+      "bvid": "BV1kVxk69Eno",
+      "cid": 43197272011,
+      "duration_seconds": 884,
+      "video": "bili_downloads\\collection\\02_【价格行为学·基础】看懂一段走势.mp4",
+      "docx": "E02_基础看懂一段走势_图文笔记.docx",
+      "captions": "notes/E02/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E02",
+        "metadata_duration_seconds": 884,
+        "samples": 884,
+        "first_sample": 0,
+        "last_sample": 883,
+        "nonempty": 870,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 424,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "e6f785d95404efdd159577cd8b2b0ebf404031ceb6dc3e06a1c04046c537434f",
+          "transcript": "30d505b43f478f99ab36c8fe64690d0e544e61d47e56d4b28172f3b2d9008c32"
+        },
+        "video_path": "bili_downloads\\collection\\02_【价格行为学·基础】看懂一段走势.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E02.jsonl",
+        "sampled_output_frames": 884,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 3,
+      "title": "【价格行为学·基础】交易里常说的几个词",
+      "bvid": "BV1T3xW65EUT",
+      "cid": 43223613907,
+      "duration_seconds": 624,
+      "video": "bili_downloads\\collection\\03_【价格行为学·基础】交易里常说的几个词.mp4",
+      "docx": "E03_基础交易里常说的几个词_图文笔记.docx",
+      "captions": "notes/E03/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E03",
+        "metadata_duration_seconds": 624,
+        "samples": 623,
+        "first_sample": 0,
+        "last_sample": 622,
+        "nonempty": 614,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 284,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "901005934fb3da404d7ab24e642b45ae6125864316b011065b1b5c6e435e28b5",
+          "transcript": "88f4018b9130ed8c8acf396db69c3068ffec10cf0c2c90b32ad612b50dad8cb1"
+        },
+        "video_path": "bili_downloads\\collection\\03_【价格行为学·基础】交易里常说的几个词.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E03.jsonl",
+        "sampled_output_frames": 623,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 4,
+      "title": "【价格行为学·基础】什么是价格行为学",
+      "bvid": "BV1fGx46uEZH",
+      "cid": 43236525097,
+      "duration_seconds": 957,
+      "video": "bili_downloads\\collection\\04_【价格行为学·基础】什么是价格行为学.mp4",
+      "docx": "E04_基础什么是价格行为学_图文笔记.docx",
+      "captions": "notes/E04/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E04",
+        "metadata_duration_seconds": 957,
+        "samples": 956,
+        "first_sample": 0,
+        "last_sample": 955,
+        "nonempty": 941,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 440,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "8f6afe7033234f1d1b8ae0314ec63cc770b0c9b98bde76b0779cbaf2834241c6",
+          "transcript": "7d27e2582bed10bbd34acf96535469da0d71e71b175666af0ca2dd508978747b"
+        },
+        "video_path": "bili_downloads\\collection\\04_【价格行为学·基础】什么是价格行为学.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E04.jsonl",
+        "sampled_output_frames": 956,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 5,
+      "title": "【价格行为学·形态】支撑和阻力（上）",
+      "bvid": "BV13M436DEEp",
+      "cid": 43287053365,
+      "duration_seconds": 745,
+      "video": "bili_downloads\\collection\\05_【价格行为学·形态】支撑和阻力（上）.mp4",
+      "docx": "E05_形态支撑和阻力（上）_图文笔记.docx",
+      "captions": "notes/E05/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E05",
+        "metadata_duration_seconds": 745,
+        "samples": 744,
+        "first_sample": 0,
+        "last_sample": 743,
+        "nonempty": 727,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 315,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "89213d69c2fe1664a9b7aab53a3322c2d96147c3892ddaf18fcde0805bd24601",
+          "transcript": "c7000c976f8efbf428c32ad76f690c669edb1ecf3b9044627ab51cd64b801bf5"
+        },
+        "video_path": "bili_downloads\\collection\\05_【价格行为学·形态】支撑和阻力（上）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E05.jsonl",
+        "sampled_output_frames": 744,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 6,
+      "title": "【价格行为学·形态】支撑和阻力（下）",
+      "bvid": "BV1a9xX6TEDD",
+      "cid": 43326572876,
+      "duration_seconds": 962,
+      "video": "bili_downloads\\collection\\06_【价格行为学·形态】支撑和阻力（下）.mp4",
+      "docx": "E06_形态支撑和阻力（下）_图文笔记.docx",
+      "captions": "notes/E06/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E06",
+        "metadata_duration_seconds": 962,
+        "samples": 961,
+        "first_sample": 0,
+        "last_sample": 960,
+        "nonempty": 946,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 408,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "6678210d3c5e577df4800e6ea37b9459788400a3ab8854e53577f8c66f61998a",
+          "transcript": "0a2d00906aa1ed660172da5fb616ba26a513026f9dec3244c45b389717d65a0c"
+        },
+        "video_path": "bili_downloads\\collection\\06_【价格行为学·形态】支撑和阻力（下）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E06.jsonl",
+        "sampled_output_frames": 961,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 7,
+      "title": "【价格行为学·形态】震荡区间（上）",
+      "bvid": "BV1RV4b6gEKA",
+      "cid": 43355145414,
+      "duration_seconds": 705,
+      "video": "bili_downloads\\collection\\07_【价格行为学·形态】震荡区间（上）.mp4",
+      "docx": "E07_形态震荡区间（上）_图文笔记.docx",
+      "captions": "notes/E07/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E07",
+        "metadata_duration_seconds": 705,
+        "samples": 705,
+        "first_sample": 0,
+        "last_sample": 704,
+        "nonempty": 695,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 315,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "62c4a43f193b3cd16b2223d2d6987aa911219c52bc5da80a9807a417087c42c2",
+          "transcript": "785bff1ad3b9c04fdaa586bd1b82e215217b1e7e84367ec037adda92aa187592"
+        },
+        "video_path": "bili_downloads\\collection\\07_【价格行为学·形态】震荡区间（上）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E07.jsonl",
+        "sampled_output_frames": 705,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 8,
+      "title": "【价格行为学·形态】震荡区间（中）",
+      "bvid": "BV17A4L66Exx",
+      "cid": 43394795586,
+      "duration_seconds": 847,
+      "video": "bili_downloads\\collection\\08_【价格行为学·形态】震荡区间（中）.mp4",
+      "docx": "E08_形态震荡区间（中）_图文笔记.docx",
+      "captions": "notes/E08/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E08",
+        "metadata_duration_seconds": 847,
+        "samples": 846,
+        "first_sample": 0,
+        "last_sample": 845,
+        "nonempty": 839,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 362,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "11b34d9650497b58fe60eee39643393a90ec2c69766e4add4ac700da402a9a7d",
+          "transcript": "cee33bf779c827f570ee85b24e9d4a5fdd7086c411eb47445d70f1ae74c066af"
+        },
+        "video_path": "bili_downloads\\collection\\08_【价格行为学·形态】震荡区间（中）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E08.jsonl",
+        "sampled_output_frames": 846,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 9,
+      "title": "【价格行为学·形态】震荡区间（下）",
+      "bvid": "BV11vWH6wEsD",
+      "cid": 43440671226,
+      "duration_seconds": 1194,
+      "video": "bili_downloads\\collection\\09_【价格行为学·形态】震荡区间（下）.mp4",
+      "docx": "E09_形态震荡区间（下）_图文笔记.docx",
+      "captions": "notes/E09/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E09",
+        "metadata_duration_seconds": 1194,
+        "samples": 1193,
+        "first_sample": 0,
+        "last_sample": 1192,
+        "nonempty": 1180,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 529,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "e8440f9ed543df5b0509c9cd38a9255b075eacdca6722426cea7b9bc5689a717",
+          "transcript": "e3c98f387025e4fdbf8c405737feca8f023a17f15ee680edce71f8c94c311325"
+        },
+        "video_path": "bili_downloads\\collection\\09_【价格行为学·形态】震荡区间（下）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E09.jsonl",
+        "sampled_output_frames": 1193,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 10,
+      "title": "【价格行为学·形态】突破（上）",
+      "bvid": "BV1t9W16TEco",
+      "cid": 43520232884,
+      "duration_seconds": 757,
+      "video": "bili_downloads\\collection\\10_【价格行为学·形态】突破（上）.mp4",
+      "docx": "E10_形态突破（上）_图文笔记.docx",
+      "captions": "notes/E10/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E10",
+        "metadata_duration_seconds": 757,
+        "samples": 756,
+        "first_sample": 0,
+        "last_sample": 755,
+        "nonempty": 746,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 370,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "2aa3577de5c0c1b84fff8826c10586f9de0ed54ebf85b6de5f10f8e23d420127",
+          "transcript": "972cc23bd3a5a1078ade7238fe3c3129c98003f14b09914d7adc5a45e0c53101"
+        },
+        "video_path": "bili_downloads\\collection\\10_【价格行为学·形态】突破（上）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E10.jsonl",
+        "sampled_output_frames": 756,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 11,
+      "title": "【价格行为学·形态】突破（中）",
+      "bvid": "BV13kWR6iEUr",
+      "cid": 43545265751,
+      "duration_seconds": 832,
+      "video": "bili_downloads\\collection\\11_【价格行为学·形态】突破（中）.mp4",
+      "docx": "E11_形态突破（中）_图文笔记.docx",
+      "captions": "notes/E11/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E11",
+        "metadata_duration_seconds": 832,
+        "samples": 832,
+        "first_sample": 0,
+        "last_sample": 831,
+        "nonempty": 817,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 401,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "9bf899c5e538d23b6423d3e813cb6ca7a45b261990d30e22cf5d16b8728f689a",
+          "transcript": "008ce4d8ecaa7845c3ff550bf7e2e6a944d90112f38637da93d47fd97f590b1b"
+        },
+        "video_path": "bili_downloads\\collection\\11_【价格行为学·形态】突破（中）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E11.jsonl",
+        "sampled_output_frames": 832,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 12,
+      "title": "【价格行为学·形态】假突破和陷阱",
+      "bvid": "BV1wJWR6HEtE",
+      "cid": 43547165257,
+      "duration_seconds": 1034,
+      "video": "bili_downloads\\collection\\12_【价格行为学·形态】假突破和陷阱.mp4",
+      "docx": "E12_形态假突破和陷阱_图文笔记.docx",
+      "captions": "notes/E12/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E12",
+        "metadata_duration_seconds": 1034,
+        "samples": 1033,
+        "first_sample": 0,
+        "last_sample": 1032,
+        "nonempty": 1024,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 504,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "38f161382ef5f828c78876d0490d602b7af1538243c30a3f50ce445e0acae11c",
+          "transcript": "48576ed6c90a0b39fd5b119fd7288aafb799dee57387f67073ae329be46ad0ab"
+        },
+        "video_path": "bili_downloads\\collection\\12_【价格行为学·形态】假突破和陷阱.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E12.jsonl",
+        "sampled_output_frames": 1033,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 13,
+      "title": "【价格行为学·形态】突破测试和等距目标",
+      "bvid": "BV1KdWo6vERf",
+      "cid": 43548082193,
+      "duration_seconds": 856,
+      "video": "bili_downloads\\collection\\13_【价格行为学·形态】突破测试和等距目标.mp4",
+      "docx": "E13_形态突破测试和等距目标_图文笔记.docx",
+      "captions": "notes/E13/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E13",
+        "metadata_duration_seconds": 856,
+        "samples": 855,
+        "first_sample": 0,
+        "last_sample": 854,
+        "nonempty": 842,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 439,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "c27650aa07f990870e973fca48b0886991b01693e3a2a9cffb8163970399253e",
+          "transcript": "2d3d82e85e571372cd259d019b1b4e0cf7edb4bc71c378081e8985f3e0c4af43"
+        },
+        "video_path": "bili_downloads\\collection\\13_【价格行为学·形态】突破测试和等距目标.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E13.jsonl",
+        "sampled_output_frames": 855,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 14,
+      "title": "【价格行为学·形态】突破（下）",
+      "bvid": "BV1rVsp6FEVK",
+      "cid": 43629481154,
+      "duration_seconds": 1040,
+      "video": "bili_downloads\\collection\\14_【价格行为学·形态】突破（下）.mp4",
+      "docx": "E14_形态突破（下）_图文笔记.docx",
+      "captions": "notes/E14/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E14",
+        "metadata_duration_seconds": 1040,
+        "samples": 1040,
+        "first_sample": 0,
+        "last_sample": 1039,
+        "nonempty": 1029,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 521,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "e769886980dc0a2545cb00a5903aa2d7ae75a1858b5956d7a7710581a9c9809e",
+          "transcript": "3225f13d5656eea2932993543eae8efd587b117610e3633ab791abcd0a1bf16c"
+        },
+        "video_path": "bili_downloads\\collection\\14_【价格行为学·形态】突破（下）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E14.jsonl",
+        "sampled_output_frames": 1040,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 15,
+      "title": "【价格行为学·形态】缺口",
+      "bvid": "BV1FVsp6FE1M",
+      "cid": 43629545746,
+      "duration_seconds": 1037,
+      "video": "bili_downloads\\collection\\15_【价格行为学·形态】缺口.mp4",
+      "docx": "E15_形态缺口_图文笔记.docx",
+      "captions": "notes/E15/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E15",
+        "metadata_duration_seconds": 1037,
+        "samples": 1037,
+        "first_sample": 0,
+        "last_sample": 1036,
+        "nonempty": 1016,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 479,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "68b8e363f080cbb5fe6c382a73ae7e49244e768ae62e2c86a6c3e7e7c8733e18",
+          "transcript": "acc843c8ab0ecc631f097699f75d0318c4ae60b30885252bea387932f4eb3b25"
+        },
+        "video_path": "bili_downloads\\collection\\15_【价格行为学·形态】缺口.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E15.jsonl",
+        "sampled_output_frames": 1037,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 16,
+      "title": "【价格行为学·形态】三角形",
+      "bvid": "BV1d6sH6QEdJ",
+      "cid": 43629609709,
+      "duration_seconds": 809,
+      "video": "bili_downloads\\collection\\16_【价格行为学·形态】三角形.mp4",
+      "docx": "E16_形态三角形_图文笔记.docx",
+      "captions": "notes/E16/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E16",
+        "metadata_duration_seconds": 809,
+        "samples": 809,
+        "first_sample": 0,
+        "last_sample": 808,
+        "nonempty": 793,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 387,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "3b2e5b23b0ecdcc365de04ab8f74f15aab305fd019379af75320ea16bb287b5f",
+          "transcript": "3f5b884a52c15431ee725cc3cf834311fd3a0b0b75cc77797bbf0258502b68f6"
+        },
+        "video_path": "bili_downloads\\collection\\16_【价格行为学·形态】三角形.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E16.jsonl",
+        "sampled_output_frames": 809,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 17,
+      "title": "【价格行为学·形态】铁丝网",
+      "bvid": "BV1j6sH6QEn5",
+      "cid": 43629612098,
+      "duration_seconds": 646,
+      "video": "bili_downloads\\collection\\17_【价格行为学·形态】铁丝网.mp4",
+      "docx": "E17_形态铁丝网_图文笔记.docx",
+      "captions": "notes/E17/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E17",
+        "metadata_duration_seconds": 646,
+        "samples": 646,
+        "first_sample": 0,
+        "last_sample": 645,
+        "nonempty": 633,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 301,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "158496da00a8cdc3332dd0365e1fea0b403259524b1a35fa3f8ffc61a5f589fe",
+          "transcript": "bdb229a01632ca0adfc9cb503a9aa2b1d20cfef1552951fe59891c22c5e7cb68"
+        },
+        "video_path": "bili_downloads\\collection\\17_【价格行为学·形态】铁丝网.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E17.jsonl",
+        "sampled_output_frames": 646,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 18,
+      "title": "【价格行为学·形态】尖峰和通道",
+      "bvid": "BV1xCy5zLEDD",
+      "cid": 43830479867,
+      "duration_seconds": 1148,
+      "video": "bili_downloads\\collection\\18_【价格行为学·形态】尖峰和通道.mp4",
+      "docx": "E18_形态尖峰和通道_图文笔记.docx",
+      "captions": "notes/E18/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E18",
+        "metadata_duration_seconds": 1148,
+        "samples": 1147,
+        "first_sample": 0,
+        "last_sample": 1146,
+        "nonempty": 1138,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 520,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "b5c8a2d37b5bf754350e00e1fba5c7d245f345b7c5daebfbbb2e2775ed258487",
+          "transcript": "01da41e8c3b56716ae5fad975574592be98a872323bc48227f00308c476f16b4"
+        },
+        "video_path": "bili_downloads\\collection\\18_【价格行为学·形态】尖峰和通道.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E18.jsonl",
+        "sampled_output_frames": 1147,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 19,
+      "title": "【价格行为学·形态】牛旗和熊旗（上）",
+      "bvid": "BV1xry5z2EoG",
+      "cid": 43830675653,
+      "duration_seconds": 1042,
+      "video": "bili_downloads\\collection\\19_【价格行为学·形态】牛旗和熊旗（上）.mp4",
+      "docx": "E19_形态牛旗和熊旗（上）_图文笔记.docx",
+      "captions": "notes/E19/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E19",
+        "metadata_duration_seconds": 1042,
+        "samples": 1041,
+        "first_sample": 0,
+        "last_sample": 1040,
+        "nonempty": 1024,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 496,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "3b4ae7431a45601ad17a9db188ad355449c2bb724fdcee364b23022247b56375",
+          "transcript": "610d624d7e93bd63d60528a2f3e34b1797438cd3c96b40ac8cd996c7469e6a51"
+        },
+        "video_path": "bili_downloads\\collection\\19_【价格行为学·形态】牛旗和熊旗（上）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E19.jsonl",
+        "sampled_output_frames": 1041,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 20,
+      "title": "【价格行为学·形态】牛旗和熊旗（下）",
+      "bvid": "BV18ey5zHEoe",
+      "cid": 43830740130,
+      "duration_seconds": 947,
+      "video": "bili_downloads\\collection\\20_【价格行为学·形态】牛旗和熊旗（下）.mp4",
+      "docx": "E20_形态牛旗和熊旗（下）_图文笔记.docx",
+      "captions": "notes/E20/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E20",
+        "metadata_duration_seconds": 947,
+        "samples": 946,
+        "first_sample": 0,
+        "last_sample": 945,
+        "nonempty": 933,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 453,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "7a1b974af0c00d99818f1b44658b44d5924f3ec7e10dfb8a681ccfd7aa7a81dc",
+          "transcript": "450855d41e31bbd14aac515996de3f8bc04a4a2d9a7f92587081819d2584d3e6"
+        },
+        "video_path": "bili_downloads\\collection\\20_【价格行为学·形态】牛旗和熊旗（下）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E20.jsonl",
+        "sampled_output_frames": 946,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 21,
+      "title": "【价格行为学·形态】通道（上）：什么是通道",
+      "bvid": "BV1hey5zHEu5",
+      "cid": 43830870050,
+      "duration_seconds": 974,
+      "video": "bili_downloads\\collection\\21_【价格行为学·形态】通道（上）：什么是通道.mp4",
+      "docx": "E21_形态通道（上）_什么是通道_图文笔记.docx",
+      "captions": "notes/E21/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E21",
+        "metadata_duration_seconds": 974,
+        "samples": 973,
+        "first_sample": 0,
+        "last_sample": 972,
+        "nonempty": 962,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 459,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "63de72ff3954d10111398faa5b475480fdf6c31e2b9755f8183120237a9266b5",
+          "transcript": "8f6fa120d190baf077c161fa82880e0e4e7937fe7eeffaa5eea62b08b00073a2"
+        },
+        "video_path": "bili_downloads\\collection\\21_【价格行为学·形态】通道（上）：什么是通道.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E21.jsonl",
+        "sampled_output_frames": 973,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 22,
+      "title": "【价格行为学·形态】窄通道（上）：什么是窄通道",
+      "bvid": "BV1RX12zpEU4",
+      "cid": 44030167608,
+      "duration_seconds": 940,
+      "video": "bili_downloads\\collection\\22_【价格行为学·形态】窄通道（上）：什么是窄通道.mp4",
+      "docx": "E22_形态窄通道（上）_什么是窄通道_图文笔记.docx",
+      "captions": "notes/E22/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E22",
+        "metadata_duration_seconds": 940,
+        "samples": 940,
+        "first_sample": 0,
+        "last_sample": 939,
+        "nonempty": 929,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 438,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "a7b4a846caeb14bf5203c3665328f77a43c94d5ab777d73ec027818d34d6617d",
+          "transcript": "e8e52c3beba3a09dea9b0ab0a32e02a013d72a40095b9ed463bdc858a99e5679"
+        },
+        "video_path": "bili_downloads\\collection\\22_【价格行为学·形态】窄通道（上）：什么是窄通道.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E22.jsonl",
+        "sampled_output_frames": 940,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 23,
+      "title": "【价格行为学·形态】窄通道（中）：小回调趋势",
+      "bvid": "BV1eX12zpE2E",
+      "cid": 44030298437,
+      "duration_seconds": 1045,
+      "video": "bili_downloads\\collection\\23_【价格行为学·形态】窄通道（中）：小回调趋势.mp4",
+      "docx": "E23_形态窄通道（中）_小回调趋势_图文笔记.docx",
+      "captions": "notes/E23/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E23",
+        "metadata_duration_seconds": 1045,
+        "samples": 1045,
+        "first_sample": 0,
+        "last_sample": 1044,
+        "nonempty": 1033,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 476,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "d2838da29c3fb4d84fe89cead333eac38f516543c7442888f648efc652cc63c0",
+          "transcript": "302e5402abf979b4f932662cde4892f7c1b78e70b607767d2cf5eff84ce07c82"
+        },
+        "video_path": "bili_downloads\\collection\\23_【价格行为学·形态】窄通道（中）：小回调趋势.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E23.jsonl",
+        "sampled_output_frames": 1045,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 24,
+      "title": "【价格行为学·形态】窄通道（下）：窄通道怎么做",
+      "bvid": "BV15X12zpE2s",
+      "cid": 44030362233,
+      "duration_seconds": 833,
+      "video": "bili_downloads\\collection\\24_【价格行为学·形态】窄通道（下）：窄通道怎么做.mp4",
+      "docx": "E24_形态窄通道（下）_窄通道怎么做_图文笔记.docx",
+      "captions": "notes/E24/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E24",
+        "metadata_duration_seconds": 833,
+        "samples": 832,
+        "first_sample": 0,
+        "last_sample": 831,
+        "nonempty": 824,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 407,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "d76fb4b20641aa7d8ae1d00a61bbcdef338ce8618c6ce1348a140da715253827",
+          "transcript": "7c17d04905de109dd9e7ad5f37c0a32b5d232b24886f4383abe0814ed0d57a02"
+        },
+        "video_path": "bili_downloads\\collection\\24_【价格行为学·形态】窄通道（下）：窄通道怎么做.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E24.jsonl",
+        "sampled_output_frames": 832,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 25,
+      "title": "【价格行为学·形态】通道（中）：通道的结局",
+      "bvid": "BV1JC12zbEuM",
+      "cid": 44030430007,
+      "duration_seconds": 1077,
+      "video": "bili_downloads\\collection\\25_【价格行为学·形态】通道（中）：通道的结局.mp4",
+      "docx": "E25_形态通道（中）_通道的结局_图文笔记.docx",
+      "captions": "notes/E25/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E25",
+        "metadata_duration_seconds": 1077,
+        "samples": 1077,
+        "first_sample": 0,
+        "last_sample": 1076,
+        "nonempty": 1060,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 516,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "5f246aefa32913f569d9f4b5773df369eb4318b8e577bde79ea8d3582f03fb06",
+          "transcript": "a71ef205f18c6d59625256a8fa3fe52a3a512f54d9ef4bccfb8d9f6f20ce2549"
+        },
+        "video_path": "bili_downloads\\collection\\25_【价格行为学·形态】通道（中）：通道的结局.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E25.jsonl",
+        "sampled_output_frames": 1077,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 26,
+      "title": "【价格行为学·形态】通道（下）：宽通道怎么做",
+      "bvid": "BV1ZpCgzJE3D",
+      "cid": 44228740445,
+      "duration_seconds": 1078,
+      "video": "bili_downloads\\collection\\26_【价格行为学·形态】通道（下）：宽通道怎么做.mp4",
+      "docx": "E26_形态通道（下）_宽通道怎么做_图文笔记.docx",
+      "captions": "notes/E26/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E26",
+        "metadata_duration_seconds": 1078,
+        "samples": 1078,
+        "first_sample": 0,
+        "last_sample": 1077,
+        "nonempty": 1061,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 523,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "3983e6e4d44fc1ce6317ea2ad06450de07d70a95b7b5c244d64af0737d41bd12",
+          "transcript": "149618563e4784bae46e0d46160f1aaa04afddab1f0a927d952fa56764b5d014"
+        },
+        "video_path": "bili_downloads\\collection\\26_【价格行为学·形态】通道（下）：宽通道怎么做.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E26.jsonl",
+        "sampled_output_frames": 1078,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 27,
+      "title": "【价格行为学·形态】什么是反转",
+      "bvid": "BV1qpCgzJEiH",
+      "cid": 44228805203,
+      "duration_seconds": 1379,
+      "video": "bili_downloads\\collection\\27_【价格行为学·形态】什么是反转.mp4",
+      "docx": "E27_形态什么是反转_图文笔记.docx",
+      "captions": "notes/E27/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E27",
+        "metadata_duration_seconds": 1379,
+        "samples": 1378,
+        "first_sample": 0,
+        "last_sample": 1377,
+        "nonempty": 1364,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 684,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "71fb3d7a5cbd7e69cc2749143936df5c55ecd4190b5b2a61c2939f9ec8887fe4",
+          "transcript": "71334efe2d60ec97ec7ea098c86da1f1ec1a94ddf671e70713ce5c2eff509047"
+        },
+        "video_path": "bili_downloads\\collection\\27_【价格行为学·形态】什么是反转.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E27.jsonl",
+        "sampled_output_frames": 1378,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 28,
+      "title": "【价格行为学·形态】楔形（上）",
+      "bvid": "BV1j4CgzmENA",
+      "cid": 44228807539,
+      "duration_seconds": 999,
+      "video": "bili_downloads\\collection\\28_【价格行为学·形态】楔形（上）.mp4",
+      "docx": "E28_形态楔形（上）_图文笔记.docx",
+      "captions": "notes/E28/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E28",
+        "metadata_duration_seconds": 999,
+        "samples": 999,
+        "first_sample": 0,
+        "last_sample": 998,
+        "nonempty": 984,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 507,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "d31d26bcfe5b2fb3da641370e9d4f91c05746e3053b08f0f16d82f415a736dfe",
+          "transcript": "9ec70f32765c61ed39fa102e0727156040d9bad6ac8ad37b8c6b55b533dc868d"
+        },
+        "video_path": "bili_downloads\\collection\\28_【价格行为学·形态】楔形（上）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E28.jsonl",
+        "sampled_output_frames": 999,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 29,
+      "title": "【价格行为学·形态】楔形（下）",
+      "bvid": "BV1ixCgz7En6",
+      "cid": 44228935701,
+      "duration_seconds": 1012,
+      "video": "bili_downloads\\collection\\29_【价格行为学·形态】楔形（下）.mp4",
+      "docx": "E29_形态楔形（下）_图文笔记.docx",
+      "captions": "notes/E29/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E29",
+        "metadata_duration_seconds": 1012,
+        "samples": 1012,
+        "first_sample": 0,
+        "last_sample": 1011,
+        "nonempty": 1001,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 499,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "b43e8715a808604f7c789a9b6500d3b64b2fdb3a33c3b283fb9d930900543167",
+          "transcript": "0a8d6072585038ae84796fa89bf88d0eec2f039addf270574b76440b5da53d49"
+        },
+        "video_path": "bili_downloads\\collection\\29_【价格行为学·形态】楔形（下）.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E29.jsonl",
+        "sampled_output_frames": 1012,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 30,
+      "title": "【价格行为学·形态】最终旗形",
+      "bvid": "BV12QC2zKEqv",
+      "cid": 44422597190,
+      "duration_seconds": 1357,
+      "video": "bili_downloads\\collection\\30_【价格行为学·形态】最终旗形.mp4",
+      "docx": "E30_形态最终旗形_图文笔记.docx",
+      "captions": "notes/E30/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E30",
+        "metadata_duration_seconds": 1357,
+        "samples": 1357,
+        "first_sample": 0,
+        "last_sample": 1356,
+        "nonempty": 1340,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 666,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "a257af952a9e60d62fb9c7095f318bce8ce3d2ab69a1ee794524c7f5fc740c1c",
+          "transcript": "46a62b2d5467096fe1477f2e8026521fba3743d5be386a0d0371b1a8d1c264b2"
+        },
+        "video_path": "bili_downloads\\collection\\30_【价格行为学·形态】最终旗形.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E30.jsonl",
+        "sampled_output_frames": 1357,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 31,
+      "title": "【价格行为学·形态】主要趋势反转",
+      "bvid": "BV1AEC2zfE77",
+      "cid": 44423515402,
+      "duration_seconds": 1486,
+      "video": "bili_downloads\\collection\\31_【价格行为学·形态】主要趋势反转.mp4",
+      "docx": "E31_形态主要趋势反转_图文笔记.docx",
+      "captions": "notes/E31/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E31",
+        "metadata_duration_seconds": 1486,
+        "samples": 1485,
+        "first_sample": 0,
+        "last_sample": 1484,
+        "nonempty": 1466,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 709,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "3b55f0878c123b0e8bc24f6c67d15a444c54fec86b3a0548429e1a856436633d",
+          "transcript": "fcc7b51f8a02e9ddb7143c3862425cce75abfd6991898e3a8c933af347f5b932"
+        },
+        "video_path": "bili_downloads\\collection\\31_【价格行为学·形态】主要趋势反转.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E31.jsonl",
+        "sampled_output_frames": 1485,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 32,
+      "title": "【价格行为学·形态】双顶和双底",
+      "bvid": "BV1mMC2zvEcY",
+      "cid": 44423907390,
+      "duration_seconds": 835,
+      "video": "bili_downloads\\collection\\32_【价格行为学·形态】双顶和双底.mp4",
+      "docx": "E32_形态双顶和双底_图文笔记.docx",
+      "captions": "notes/E32/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E32",
+        "metadata_duration_seconds": 835,
+        "samples": 835,
+        "first_sample": 0,
+        "last_sample": 834,
+        "nonempty": 824,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 0,
+        "deduplicated_spans": 384,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "4a3e06120e50235aed607f42c85bd7c74071da1cd4b209eae14447bd335bc98f",
+          "transcript": "91e3dd61349ee2a887e5f40e5f1aaba5fac5429378b28eaaf2ea44ea1b801bc9"
+        },
+        "video_path": "bili_downloads\\collection\\32_【价格行为学·形态】双顶和双底.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E32.jsonl",
+        "sampled_output_frames": 835,
+        "interval_seconds": 1
+      }
+    },
+    {
+      "no": 33,
+      "title": "【价格行为学·番外】交易员的性格",
+      "bvid": "BV1zCWM6EEcM",
+      "cid": 43478156582,
+      "duration_seconds": 1463,
+      "video": "bili_downloads\\collection\\33_【价格行为学·番外】交易员的性格.mp4",
+      "docx": "E33_番外交易员的性格_图文笔记.docx",
+      "captions": "notes/E33/captions.json",
+      "caption_count": 14,
+      "streams": {
+        "video": 1,
+        "audio": 1,
+        "subtitle": 0
+      },
+      "public_api": {
+        "code": 0,
+        "need_login_subtitle": true,
+        "subtitle_count": 0
+      },
+      "full_semantic_review": "未完成",
+      "original_video_ocr": {
+        "episode": "E33",
+        "metadata_duration_seconds": 1463,
+        "samples": 1462,
+        "first_sample": 0,
+        "last_sample": 1461,
+        "nonempty": 1433,
+        "ocr_errors": 0,
+        "ffmpeg_exit": 0,
+        "metadata_duration_minus_samples": 1,
+        "deduplicated_spans": 750,
+        "source_frame_pts": "not captured",
+        "audio_verified": false,
+        "hash": {
+          "algorithm": "SHA-256",
+          "video": "8075858c3d6746b496b8411db048ea3b54a4062d58ab14a86cf424f714a65dac",
+          "transcript": "093f684d82c0f0dd004894c2d25e1a98ac72ea3bd79d1caddb3f932bedf75dd0"
+        },
+        "video_path": "bili_downloads\\collection\\33_【价格行为学·番外】交易员的性格.mp4",
+        "raw_transcript_path": "PA_Agent/research/pa_rebuild_v2/video_transcripts/E33.jsonl",
+        "sampled_output_frames": 1462,
+        "interval_seconds": 1
+      }
+    }
+  ],
+  "limitations": [
+    "未逐集收听和核实完整内容",
+    "截图解读不是逐字转录",
+    "公开接口未登录结果不代表登录后无字幕",
+    "Windows中文OCR语言可用，识别质量与覆盖率未测",
+    "故事板与高清帧已发现错位，原因待验证"
+  ],
+  "evidence": [
+    "prepare_notes.py:19-45",
+    "assemble_notes_hd.py:44-64",
+    "extract_hd_frames.py:31-33",
+    "notes/E01/captions.json:8-10",
+    "notes/E01/info.json:14-16"
+  ],
+  "local_asr": "所检随附Python未发现whisper、faster_whisper、vosk、torch、speech_recognition、funasr，其他环境未排除",
+  "storyboard_api": {
+    "url": "https://api.bilibili.com/x/player/videoshot?bvid=BV1H4xq66Es2&cid=43181016040&index=1",
+    "finding": "index非固定5秒，数组第11项为58秒。精确对应索引约定尚需进一步核实"
+  },
+  "latest_evidence": "original-video fps=1 memory-pipe OCR complete for 33 episodes; semantic/audio validation separate"
+}

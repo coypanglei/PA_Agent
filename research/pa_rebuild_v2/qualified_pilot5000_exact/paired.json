@@ -1,0 +1,723 @@
+{
+  "method": "calendar paired exit-time R; zero weeks retained; complete-week inference",
+  "block_length_weeks": 8,
+  "repetitions": 5000,
+  "seed": 42,
+  "retrospective": true,
+  "multiple_comparisons_adjusted": false,
+  "source_sha256": {
+    "research\\pa_rebuild_v2\\qualified_pilot5000_exact\\baseline_trades.csv": "c58b22aacecce08e19601fc78afd753711231fb59ea396232bed0450710a04bf",
+    "research\\pa_rebuild_v2\\qualified_pilot5000_exact\\qualified_trades.csv": "99819d8caa5b73d7b67a6dc45695cdc8f083fd3996c87541b6eb070aba7f0021",
+    "research\\pa_rebuild_v2\\qualified_pilot5000_exact\\qualified2x_trades.csv": "3a0c98ace61569f09ed2633c0a7d303dc5e2546b5e09d8f7c5356e754f582c6a"
+  },
+  "pairs": [
+    {
+      "split": "full",
+      "left": "qualified",
+      "right": "baseline",
+      "coverage_start": "2024-01-01 23:00:00+00:00",
+      "coverage_end_exclusive": "2024-03-18 11:00:00+00:00",
+      "calendar_weeks": 12,
+      "complete_weeks": 10,
+      "partial_weeks": 2,
+      "all_coverage_difference_r": 4.351281471751946,
+      "complete_weeks_difference_r": 3.6849043673084823,
+      "partial_weeks_difference_r": 0.6663771044434623,
+      "method": "circular_moving_block",
+      "block_length_weeks": 8,
+      "block_count_per_repeat": 2,
+      "n_over_block_length": 1.25,
+      "circular_candidate_starts": 10,
+      "last_block_retained_weeks": 2,
+      "repetitions": 5000,
+      "seed": 42,
+      "ci_level": 0.95,
+      "ci_method": "percentile_linear_quantile",
+      "mean_ci95": [
+        -0.07194833243850793,
+        0.8089292059002047
+      ],
+      "sum_ci95": [
+        -0.7194833243850793,
+        8.089292059002046
+      ],
+      "status": "ok",
+      "weekly_sequence": [
+        {
+          "week": "2024-01-01 00:00:00+00:00",
+          "left_r": 0.2814131277841783,
+          "right_r": -0.0923038402858144,
+          "difference_r": 0.3737169680699927,
+          "complete": false
+        },
+        {
+          "week": "2024-01-08 00:00:00+00:00",
+          "left_r": -0.8398009556795801,
+          "right_r": -2.447085245582458,
+          "difference_r": 1.6072842899028776,
+          "complete": true
+        },
+        {
+          "week": "2024-01-15 00:00:00+00:00",
+          "left_r": 1.3070422721114787,
+          "right_r": 0.6995113098702452,
+          "difference_r": 0.6075309622412335,
+          "complete": true
+        },
+        {
+          "week": "2024-01-22 00:00:00+00:00",
+          "left_r": 0.5546692009647541,
+          "right_r": -1.3141013145304878,
+          "difference_r": 1.868770515495242,
+          "complete": true
+        },
+        {
+          "week": "2024-01-29 00:00:00+00:00",
+          "left_r": -0.0042183549662291875,
+          "right_r": -1.5434501556191886,
+          "difference_r": 1.5392318006529595,
+          "complete": true
+        },
+        {
+          "week": "2024-02-05 00:00:00+00:00",
+          "left_r": -2.25481009930165,
+          "right_r": -2.9937900271044167,
+          "difference_r": 0.7389799278027667,
+          "complete": true
+        },
+        {
+          "week": "2024-02-12 00:00:00+00:00",
+          "left_r": -0.8566633278966114,
+          "right_r": -0.8033878948831288,
+          "difference_r": -0.05327543301348259,
+          "complete": true
+        },
+        {
+          "week": "2024-02-19 00:00:00+00:00",
+          "left_r": -1.270079215406733,
+          "right_r": 0.6047315655368712,
+          "difference_r": -1.8748107809436043,
+          "complete": true
+        },
+        {
+          "week": "2024-02-26 00:00:00+00:00",
+          "left_r": 0.4195943000275942,
+          "right_r": -0.4774477148479484,
+          "difference_r": 0.8970420148755426,
+          "complete": true
+        },
+        {
+          "week": "2024-03-04 00:00:00+00:00",
+          "left_r": 0.9834473548505605,
+          "right_r": 2.3787135882895716,
+          "difference_r": -1.3952662334390111,
+          "complete": true
+        },
+        {
+          "week": "2024-03-11 00:00:00+00:00",
+          "left_r": -0.9760390403251661,
+          "right_r": -0.7254563440591251,
+          "difference_r": -0.250582696266041,
+          "complete": true
+        },
+        {
+          "week": "2024-03-18 00:00:00+00:00",
+          "left_r": -0.3269703847144531,
+          "right_r": -0.6196305210879227,
+          "difference_r": 0.2926601363734696,
+          "complete": false
+        }
+      ]
+    },
+    {
+      "split": "full",
+      "left": "qualified2x",
+      "right": "baseline",
+      "coverage_start": "2024-01-01 23:00:00+00:00",
+      "coverage_end_exclusive": "2024-03-18 11:00:00+00:00",
+      "calendar_weeks": 12,
+      "complete_weeks": 10,
+      "partial_weeks": 2,
+      "all_coverage_difference_r": 4.5023583864474706,
+      "complete_weeks_difference_r": 3.8643320983474387,
+      "partial_weeks_difference_r": 0.6380262881000325,
+      "method": "circular_moving_block",
+      "block_length_weeks": 8,
+      "block_count_per_repeat": 2,
+      "n_over_block_length": 1.25,
+      "circular_candidate_starts": 10,
+      "last_block_retained_weeks": 2,
+      "repetitions": 5000,
+      "seed": 42,
+      "ci_level": 0.95,
+      "ci_method": "percentile_linear_quantile",
+      "mean_ci95": [
+        -0.09264628718796411,
+        0.8655127068574519
+      ],
+      "sum_ci95": [
+        -0.926462871879641,
+        8.655127068574519
+      ],
+      "status": "ok",
+      "weekly_sequence": [
+        {
+          "week": "2024-01-01 00:00:00+00:00",
+          "left_r": 0.2662580710769418,
+          "right_r": -0.0923038402858144,
+          "difference_r": 0.3585619113627562,
+          "complete": false
+        },
+        {
+          "week": "2024-01-08 00:00:00+00:00",
+          "left_r": -0.32735643886091337,
+          "right_r": -2.447085245582458,
+          "difference_r": 2.1197288067215445,
+          "complete": true
+        },
+        {
+          "week": "2024-01-15 00:00:00+00:00",
+          "left_r": 1.200454755469519,
+          "right_r": 0.6995113098702452,
+          "difference_r": 0.5009434455992738,
+          "complete": true
+        },
+        {
+          "week": "2024-01-22 00:00:00+00:00",
+          "left_r": 0.4927991825227639,
+          "right_r": -1.3141013145304878,
+          "difference_r": 1.8069004970532516,
+          "complete": true
+        },
+        {
+          "week": "2024-01-29 00:00:00+00:00",
+          "left_r": 0.2839635042450477,
+          "right_r": -1.5434501556191886,
+          "difference_r": 1.8274136598642363,
+          "complete": true
+        },
+        {
+          "week": "2024-02-05 00:00:00+00:00",
+          "left_r": -2.3219339846529135,
+          "right_r": -2.9937900271044167,
+          "difference_r": 0.6718560424515032,
+          "complete": true
+        },
+        {
+          "week": "2024-02-12 00:00:00+00:00",
+          "left_r": -1.0537727777981487,
+          "right_r": -0.8033878948831288,
+          "difference_r": -0.2503848829150199,
+          "complete": true
+        },
+        {
+          "week": "2024-02-19 00:00:00+00:00",
+          "left_r": -1.3150062694543703,
+          "right_r": 0.6047315655368712,
+          "difference_r": -1.9197378349912415,
+          "complete": true
+        },
+        {
+          "week": "2024-02-26 00:00:00+00:00",
+          "left_r": 0.3782904795397942,
+          "right_r": -0.4774477148479484,
+          "difference_r": 0.8557381943877427,
+          "complete": true
+        },
+        {
+          "week": "2024-03-04 00:00:00+00:00",
+          "left_r": 0.9154616384840432,
+          "right_r": 2.3787135882895716,
+          "difference_r": -1.4632519498055285,
+          "complete": true
+        },
+        {
+          "week": "2024-03-11 00:00:00+00:00",
+          "left_r": -1.0103302240774483,
+          "right_r": -0.7254563440591251,
+          "difference_r": -0.28487388001832326,
+          "complete": true
+        },
+        {
+          "week": "2024-03-18 00:00:00+00:00",
+          "left_r": -0.3401661443506464,
+          "right_r": -0.6196305210879227,
+          "difference_r": 0.2794643767372763,
+          "complete": false
+        }
+      ]
+    },
+    {
+      "split": "full",
+      "left": "qualified2x",
+      "right": "qualified",
+      "coverage_start": "2024-01-01 23:00:00+00:00",
+      "coverage_end_exclusive": "2024-03-18 11:00:00+00:00",
+      "calendar_weeks": 12,
+      "complete_weeks": 10,
+      "partial_weeks": 2,
+      "all_coverage_difference_r": 0.15107691469552648,
+      "complete_weeks_difference_r": 0.17942773103895632,
+      "partial_weeks_difference_r": -0.028350816343429786,
+      "method": "circular_moving_block",
+      "block_length_weeks": 8,
+      "block_count_per_repeat": 2,
+      "n_over_block_length": 1.25,
+      "circular_candidate_starts": 10,
+      "last_block_retained_weeks": 2,
+      "repetitions": 5000,
+      "seed": 42,
+      "ci_level": 0.95,
+      "ci_method": "percentile_linear_quantile",
+      "mean_ci95": [
+        -0.04906626043905517,
+        0.08495180664684643
+      ],
+      "sum_ci95": [
+        -0.49066260439055165,
+        0.8495180664684643
+      ],
+      "status": "ok",
+      "weekly_sequence": [
+        {
+          "week": "2024-01-01 00:00:00+00:00",
+          "left_r": 0.2662580710769418,
+          "right_r": 0.2814131277841783,
+          "difference_r": -0.015155056707236492,
+          "complete": false
+        },
+        {
+          "week": "2024-01-08 00:00:00+00:00",
+          "left_r": -0.32735643886091337,
+          "right_r": -0.8398009556795801,
+          "difference_r": 0.5124445168186668,
+          "complete": true
+        },
+        {
+          "week": "2024-01-15 00:00:00+00:00",
+          "left_r": 1.200454755469519,
+          "right_r": 1.3070422721114787,
+          "difference_r": -0.10658751664195965,
+          "complete": true
+        },
+        {
+          "week": "2024-01-22 00:00:00+00:00",
+          "left_r": 0.4927991825227639,
+          "right_r": 0.5546692009647541,
+          "difference_r": -0.06187001844199025,
+          "complete": true
+        },
+        {
+          "week": "2024-01-29 00:00:00+00:00",
+          "left_r": 0.2839635042450477,
+          "right_r": -0.0042183549662291875,
+          "difference_r": 0.28818185921127687,
+          "complete": true
+        },
+        {
+          "week": "2024-02-05 00:00:00+00:00",
+          "left_r": -2.3219339846529135,
+          "right_r": -2.25481009930165,
+          "difference_r": -0.06712388535126346,
+          "complete": true
+        },
+        {
+          "week": "2024-02-12 00:00:00+00:00",
+          "left_r": -1.0537727777981487,
+          "right_r": -0.8566633278966114,
+          "difference_r": -0.19710944990153734,
+          "complete": true
+        },
+        {
+          "week": "2024-02-19 00:00:00+00:00",
+          "left_r": -1.3150062694543703,
+          "right_r": -1.270079215406733,
+          "difference_r": -0.044927054047637194,
+          "complete": true
+        },
+        {
+          "week": "2024-02-26 00:00:00+00:00",
+          "left_r": 0.3782904795397942,
+          "right_r": 0.4195943000275942,
+          "difference_r": -0.04130382048779996,
+          "complete": true
+        },
+        {
+          "week": "2024-03-04 00:00:00+00:00",
+          "left_r": 0.9154616384840432,
+          "right_r": 0.9834473548505605,
+          "difference_r": -0.06798571636651729,
+          "complete": true
+        },
+        {
+          "week": "2024-03-11 00:00:00+00:00",
+          "left_r": -1.0103302240774483,
+          "right_r": -0.9760390403251661,
+          "difference_r": -0.03429118375228224,
+          "complete": true
+        },
+        {
+          "week": "2024-03-18 00:00:00+00:00",
+          "left_r": -0.3401661443506464,
+          "right_r": -0.3269703847144531,
+          "difference_r": -0.013195759636193294,
+          "complete": false
+        }
+      ]
+    },
+    {
+      "split": "test",
+      "left": "qualified",
+      "right": "baseline",
+      "coverage_start": "2024-01-01 23:00:00+00:00",
+      "coverage_end_exclusive": "2024-03-18 11:00:00+00:00",
+      "calendar_weeks": 12,
+      "complete_weeks": 10,
+      "partial_weeks": 2,
+      "all_coverage_difference_r": 4.351281471751946,
+      "complete_weeks_difference_r": 3.6849043673084823,
+      "partial_weeks_difference_r": 0.6663771044434623,
+      "method": "circular_moving_block",
+      "block_length_weeks": 8,
+      "block_count_per_repeat": 2,
+      "n_over_block_length": 1.25,
+      "circular_candidate_starts": 10,
+      "last_block_retained_weeks": 2,
+      "repetitions": 5000,
+      "seed": 42,
+      "ci_level": 0.95,
+      "ci_method": "percentile_linear_quantile",
+      "mean_ci95": [
+        -0.07194833243850793,
+        0.8089292059002047
+      ],
+      "sum_ci95": [
+        -0.7194833243850793,
+        8.089292059002046
+      ],
+      "status": "ok",
+      "weekly_sequence": [
+        {
+          "week": "2024-01-01 00:00:00+00:00",
+          "left_r": 0.2814131277841783,
+          "right_r": -0.0923038402858144,
+          "difference_r": 0.3737169680699927,
+          "complete": false
+        },
+        {
+          "week": "2024-01-08 00:00:00+00:00",
+          "left_r": -0.8398009556795801,
+          "right_r": -2.447085245582458,
+          "difference_r": 1.6072842899028776,
+          "complete": true
+        },
+        {
+          "week": "2024-01-15 00:00:00+00:00",
+          "left_r": 1.3070422721114787,
+          "right_r": 0.6995113098702452,
+          "difference_r": 0.6075309622412335,
+          "complete": true
+        },
+        {
+          "week": "2024-01-22 00:00:00+00:00",
+          "left_r": 0.5546692009647541,
+          "right_r": -1.3141013145304878,
+          "difference_r": 1.868770515495242,
+          "complete": true
+        },
+        {
+          "week": "2024-01-29 00:00:00+00:00",
+          "left_r": -0.0042183549662291875,
+          "right_r": -1.5434501556191886,
+          "difference_r": 1.5392318006529595,
+          "complete": true
+        },
+        {
+          "week": "2024-02-05 00:00:00+00:00",
+          "left_r": -2.25481009930165,
+          "right_r": -2.9937900271044167,
+          "difference_r": 0.7389799278027667,
+          "complete": true
+        },
+        {
+          "week": "2024-02-12 00:00:00+00:00",
+          "left_r": -0.8566633278966114,
+          "right_r": -0.8033878948831288,
+          "difference_r": -0.05327543301348259,
+          "complete": true
+        },
+        {
+          "week": "2024-02-19 00:00:00+00:00",
+          "left_r": -1.270079215406733,
+          "right_r": 0.6047315655368712,
+          "difference_r": -1.8748107809436043,
+          "complete": true
+        },
+        {
+          "week": "2024-02-26 00:00:00+00:00",
+          "left_r": 0.4195943000275942,
+          "right_r": -0.4774477148479484,
+          "difference_r": 0.8970420148755426,
+          "complete": true
+        },
+        {
+          "week": "2024-03-04 00:00:00+00:00",
+          "left_r": 0.9834473548505605,
+          "right_r": 2.3787135882895716,
+          "difference_r": -1.3952662334390111,
+          "complete": true
+        },
+        {
+          "week": "2024-03-11 00:00:00+00:00",
+          "left_r": -0.9760390403251661,
+          "right_r": -0.7254563440591251,
+          "difference_r": -0.250582696266041,
+          "complete": true
+        },
+        {
+          "week": "2024-03-18 00:00:00+00:00",
+          "left_r": -0.3269703847144531,
+          "right_r": -0.6196305210879227,
+          "difference_r": 0.2926601363734696,
+          "complete": false
+        }
+      ]
+    },
+    {
+      "split": "test",
+      "left": "qualified2x",
+      "right": "baseline",
+      "coverage_start": "2024-01-01 23:00:00+00:00",
+      "coverage_end_exclusive": "2024-03-18 11:00:00+00:00",
+      "calendar_weeks": 12,
+      "complete_weeks": 10,
+      "partial_weeks": 2,
+      "all_coverage_difference_r": 4.5023583864474706,
+      "complete_weeks_difference_r": 3.8643320983474387,
+      "partial_weeks_difference_r": 0.6380262881000325,
+      "method": "circular_moving_block",
+      "block_length_weeks": 8,
+      "block_count_per_repeat": 2,
+      "n_over_block_length": 1.25,
+      "circular_candidate_starts": 10,
+      "last_block_retained_weeks": 2,
+      "repetitions": 5000,
+      "seed": 42,
+      "ci_level": 0.95,
+      "ci_method": "percentile_linear_quantile",
+      "mean_ci95": [
+        -0.09264628718796411,
+        0.8655127068574519
+      ],
+      "sum_ci95": [
+        -0.926462871879641,
+        8.655127068574519
+      ],
+      "status": "ok",
+      "weekly_sequence": [
+        {
+          "week": "2024-01-01 00:00:00+00:00",
+          "left_r": 0.2662580710769418,
+          "right_r": -0.0923038402858144,
+          "difference_r": 0.3585619113627562,
+          "complete": false
+        },
+        {
+          "week": "2024-01-08 00:00:00+00:00",
+          "left_r": -0.32735643886091337,
+          "right_r": -2.447085245582458,
+          "difference_r": 2.1197288067215445,
+          "complete": true
+        },
+        {
+          "week": "2024-01-15 00:00:00+00:00",
+          "left_r": 1.200454755469519,
+          "right_r": 0.6995113098702452,
+          "difference_r": 0.5009434455992738,
+          "complete": true
+        },
+        {
+          "week": "2024-01-22 00:00:00+00:00",
+          "left_r": 0.4927991825227639,
+          "right_r": -1.3141013145304878,
+          "difference_r": 1.8069004970532516,
+          "complete": true
+        },
+        {
+          "week": "2024-01-29 00:00:00+00:00",
+          "left_r": 0.2839635042450477,
+          "right_r": -1.5434501556191886,
+          "difference_r": 1.8274136598642363,
+          "complete": true
+        },
+        {
+          "week": "2024-02-05 00:00:00+00:00",
+          "left_r": -2.3219339846529135,
+          "right_r": -2.9937900271044167,
+          "difference_r": 0.6718560424515032,
+          "complete": true
+        },
+        {
+          "week": "2024-02-12 00:00:00+00:00",
+          "left_r": -1.0537727777981487,
+          "right_r": -0.8033878948831288,
+          "difference_r": -0.2503848829150199,
+          "complete": true
+        },
+        {
+          "week": "2024-02-19 00:00:00+00:00",
+          "left_r": -1.3150062694543703,
+          "right_r": 0.6047315655368712,
+          "difference_r": -1.9197378349912415,
+          "complete": true
+        },
+        {
+          "week": "2024-02-26 00:00:00+00:00",
+          "left_r": 0.3782904795397942,
+          "right_r": -0.4774477148479484,
+          "difference_r": 0.8557381943877427,
+          "complete": true
+        },
+        {
+          "week": "2024-03-04 00:00:00+00:00",
+          "left_r": 0.9154616384840432,
+          "right_r": 2.3787135882895716,
+          "difference_r": -1.4632519498055285,
+          "complete": true
+        },
+        {
+          "week": "2024-03-11 00:00:00+00:00",
+          "left_r": -1.0103302240774483,
+          "right_r": -0.7254563440591251,
+          "difference_r": -0.28487388001832326,
+          "complete": true
+        },
+        {
+          "week": "2024-03-18 00:00:00+00:00",
+          "left_r": -0.3401661443506464,
+          "right_r": -0.6196305210879227,
+          "difference_r": 0.2794643767372763,
+          "complete": false
+        }
+      ]
+    },
+    {
+      "split": "test",
+      "left": "qualified2x",
+      "right": "qualified",
+      "coverage_start": "2024-01-01 23:00:00+00:00",
+      "coverage_end_exclusive": "2024-03-18 11:00:00+00:00",
+      "calendar_weeks": 12,
+      "complete_weeks": 10,
+      "partial_weeks": 2,
+      "all_coverage_difference_r": 0.15107691469552648,
+      "complete_weeks_difference_r": 0.17942773103895632,
+      "partial_weeks_difference_r": -0.028350816343429786,
+      "method": "circular_moving_block",
+      "block_length_weeks": 8,
+      "block_count_per_repeat": 2,
+      "n_over_block_length": 1.25,
+      "circular_candidate_starts": 10,
+      "last_block_retained_weeks": 2,
+      "repetitions": 5000,
+      "seed": 42,
+      "ci_level": 0.95,
+      "ci_method": "percentile_linear_quantile",
+      "mean_ci95": [
+        -0.04906626043905517,
+        0.08495180664684643
+      ],
+      "sum_ci95": [
+        -0.49066260439055165,
+        0.8495180664684643
+      ],
+      "status": "ok",
+      "weekly_sequence": [
+        {
+          "week": "2024-01-01 00:00:00+00:00",
+          "left_r": 0.2662580710769418,
+          "right_r": 0.2814131277841783,
+          "difference_r": -0.015155056707236492,
+          "complete": false
+        },
+        {
+          "week": "2024-01-08 00:00:00+00:00",
+          "left_r": -0.32735643886091337,
+          "right_r": -0.8398009556795801,
+          "difference_r": 0.5124445168186668,
+          "complete": true
+        },
+        {
+          "week": "2024-01-15 00:00:00+00:00",
+          "left_r": 1.200454755469519,
+          "right_r": 1.3070422721114787,
+          "difference_r": -0.10658751664195965,
+          "complete": true
+        },
+        {
+          "week": "2024-01-22 00:00:00+00:00",
+          "left_r": 0.4927991825227639,
+          "right_r": 0.5546692009647541,
+          "difference_r": -0.06187001844199025,
+          "complete": true
+        },
+        {
+          "week": "2024-01-29 00:00:00+00:00",
+          "left_r": 0.2839635042450477,
+          "right_r": -0.0042183549662291875,
+          "difference_r": 0.28818185921127687,
+          "complete": true
+        },
+        {
+          "week": "2024-02-05 00:00:00+00:00",
+          "left_r": -2.3219339846529135,
+          "right_r": -2.25481009930165,
+          "difference_r": -0.06712388535126346,
+          "complete": true
+        },
+        {
+          "week": "2024-02-12 00:00:00+00:00",
+          "left_r": -1.0537727777981487,
+          "right_r": -0.8566633278966114,
+          "difference_r": -0.19710944990153734,
+          "complete": true
+        },
+        {
+          "week": "2024-02-19 00:00:00+00:00",
+          "left_r": -1.3150062694543703,
+          "right_r": -1.270079215406733,
+          "difference_r": -0.044927054047637194,
+          "complete": true
+        },
+        {
+          "week": "2024-02-26 00:00:00+00:00",
+          "left_r": 0.3782904795397942,
+          "right_r": 0.4195943000275942,
+          "difference_r": -0.04130382048779996,
+          "complete": true
+        },
+        {
+          "week": "2024-03-04 00:00:00+00:00",
+          "left_r": 0.9154616384840432,
+          "right_r": 0.9834473548505605,
+          "difference_r": -0.06798571636651729,
+          "complete": true
+        },
+        {
+          "week": "2024-03-11 00:00:00+00:00",
+          "left_r": -1.0103302240774483,
+          "right_r": -0.9760390403251661,
+          "difference_r": -0.03429118375228224,
+          "complete": true
+        },
+        {
+          "week": "2024-03-18 00:00:00+00:00",
+          "left_r": -0.3401661443506464,
+          "right_r": -0.3269703847144531,
+          "difference_r": -0.013195759636193294,
+          "complete": false
+        }
+      ]
+    }
+  ]
+}

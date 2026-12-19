@@ -1,0 +1,16 @@
+{
+  "hashes": {
+    "__init__.py": "0a553ce7c24b84162e3018816eb2f7a65a3a810950840869675b1eab5beab860",
+    "config.py": "1cd850bd1c2f0c2aa57424d0ac6751527536b0af4c664a80862f328b6f606002",
+    "execution.py": "5264353f3729ca598be2c811620ec2d0fa4f5df8a3f1c1adbbc5b32b718f3aad",
+    "features.py": "4bbd8bc573f97155875544e521abe65fcb7cddba95e623f1c1eb8eb32360b26c",
+    "selftest.py": "5a6a0f9fa0c7e2e751f7051e44ca3fcec550048049e26af9a47ab9db460fe4dd",
+    "selftest_structural.py": "09a435226d452c5a55c4bdf52bf244ed606e13e677eefecd54faf68304d6ad9b",
+    "selftest_video_entries.py": "17e9af0bb16912cf3d728367aab30fd4eba3e9032b2baed30439716324f473bd",
+    "strategy.py": "613f05ec965f771ae10af240086868c8e7d0a2fd28e24360b8efdcff1c90bb41",
+    "structural.py": "1f0fec6fadc1b1cecee594b7f0d716b90ce93bcc550e97cdb42594418d0a283f",
+    "types.py": "ccd2406523d7be5d085abb035380699f33d4dd7a0043280213234d0e1ac6768a",
+    "video_entries.py": "9ab75d468d8db89906f7fd41c064d4c8cd6a92082eee1ee423c4bbd813d8e0d7"
+  },
+  "matches_start": false
+}

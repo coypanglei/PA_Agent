@@ -1,0 +1,120 @@
+{
+  "mask": 3,
+  "mode": "followed_reclaim_only",
+  "setups": [
+    "range_fade",
+    "failed_breakout"
+  ],
+  "n": 274,
+  "sum_r": 56.64590898764193,
+  "mean_r": 0.2067368941154815,
+  "profit_factor": 1.685260213358716,
+  "closed_trade_dd_r": -8.37077098078404,
+  "cash": {
+    "start_equity": 4000.0,
+    "end_equity": 6244.07,
+    "net_profit": 2244.07,
+    "return_pct": 56.1,
+    "max_dd_money": 231.94,
+    "max_dd_pct": 3.95,
+    "trades": 274,
+    "skipped": 0,
+    "skipped_margin": 0,
+    "win_rate": 0.5693,
+    "avg_win": 31.51,
+    "avg_loss": -22.64,
+    "payoff_ratio": 1.392,
+    "profit_factor": 1.84,
+    "largest_win": 230.43,
+    "largest_loss": -78.69,
+    "max_consecutive_losses": 7,
+    "avg_lots": 0.066,
+    "avg_risk_money": 33.33,
+    "avg_risk_pct": 0.652,
+    "split_share": 1.0,
+    "risk_pct_p99": 1.49,
+    "risk_pct_max": 1.524,
+    "risk_over_1_5x": 2,
+    "max_open_risk_pct": 3.44,
+    "profit_per_week": 4.89,
+    "leverage": 100.0,
+    "avg_notional": 9131.97,
+    "avg_margin": 91.32,
+    "max_margin_used": 655.61,
+    "max_margin_pct": 10.82,
+    "min_margin_level": 924.0,
+    "avg_eff_leverage": 2.31,
+    "max_eff_leverage": 10.82
+  },
+  "years": {
+    "2009": {
+      "n": 20,
+      "r": 5.251851279717975
+    },
+    "2010": {
+      "n": 46,
+      "r": -2.4691460170834354
+    },
+    "2011": {
+      "n": 72,
+      "r": 27.57894871271492
+    },
+    "2012": {
+      "n": 29,
+      "r": 5.370604143963906
+    },
+    "2013": {
+      "n": 12,
+      "r": -4.021559842169787
+    },
+    "2014": {
+      "n": 12,
+      "r": 2.4415778713994083
+    },
+    "2015": {
+      "n": 23,
+      "r": 3.70861257218343
+    },
+    "2016": {
+      "n": 41,
+      "r": 13.821141994037882
+    },
+    "2017": {
+      "n": 19,
+      "r": 4.963878272877636
+    }
+  },
+  "placed": 338,
+  "cancelled": {
+    "replaced": 11,
+    "expired": 53
+  },
+  "blocked": {
+    "total_risk_limit": 6
+  },
+  "vetoed": {
+    "dw_no_slope": 67,
+    "h1_counter_trend": 623,
+    "vr_too_low": 2649,
+    "dw_long_only": 2629,
+    "below_floor_side_skew": 510,
+    "pa_bars_overlap": 580,
+    "atr_below_floor": 767,
+    "pa_event_subtype_excluded": 170,
+    "stop_too_wide": 161
+  },
+  "seconds": 15.43300449999515,
+  "m1_coverage": 0.024041461637029662,
+  "bars": 209929,
+  "params_sha": "73b3332968a4a67a",
+  "setup_contribution": {
+    "failed_breakout": {
+      "count": 58,
+      "sum": 10.386382583674061
+    },
+    "range_fade": {
+      "count": 216,
+      "sum": 46.259526403967875
+    }
+  }
+}

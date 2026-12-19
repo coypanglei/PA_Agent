@@ -1,0 +1,37 @@
+{
+  "config_summary": {
+    "initial_equity": 1000000000.0,
+    "risk_cash": 100.0,
+    "risk_fraction": 0.01,
+    "slippage": 0.029318859692205983,
+    "close_at_end": true
+  },
+  "cases": [
+    "context_managed_current",
+    "qualified_current"
+  ],
+  "opportunity": {
+    "min_net_reward_risk": 0.5,
+    "min_average_bar_space": 1.0,
+    "average_bar_period": 20
+  },
+  "data_audit": {
+    "rows": 421701,
+    "start": "2009-03-15 21:00:00+00:00",
+    "end": "2026-12-10 08:15:00+00:00",
+    "data_sha256": "98da363519c07ba80bcaa5a1986cea86fb27bacf065a07a4d24adef26b1a7101",
+    "spec_sha256": "059493ae310be35d30b58338bd6967272c5148329ee7c7006f68edfc79fe7e56",
+    "missing_spread": 281155,
+    "zero_spread": 139443,
+    "point": 0.01,
+    "tick_size": 0.01,
+    "spread_floor": 0.2,
+    "slippage_train_atr_median_2pct": 0.029318859692205983,
+    "timestamp_units": "UTC milliseconds",
+    "spread_units": "raw points * point, missing=>0, then floor",
+    "evaluated_rows": 5000,
+    "evaluated_start": "2024-01-01 23:00:00+00:00",
+    "evaluated_end": "2024-03-18 10:45:00+00:00"
+  },
+  "warning": "same code now includes entry-kind metadata, expected-fill space and pending premise/space rechecks"
+}

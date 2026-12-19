@@ -1,0 +1,38 @@
+{
+  "evaluationBars": 5000,
+  "splitBarOpen": "2024-03-21T19:00:00Z",
+  "firstHalf": {
+    "bars": 2500,
+    "legacy": {
+      "trades": 4,
+      "sumR": 1.3008393896941677
+    },
+    "pa": {
+      "trades": 4,
+      "sumR": 1.3008393896941677
+    },
+    "commonSignalIds": 4,
+    "vetoes": 0
+  },
+  "secondHalf": {
+    "bars": 2500,
+    "legacy": {
+      "trades": 17,
+      "sumR": -1.2829370717237825
+    },
+    "pa": {
+      "trades": 16,
+      "sumR": -2.0541130329931514
+    },
+    "commonSignalIds": 16,
+    "legacyOnlySignal": {
+      "signalId": "bf78044933dd",
+      "setup": "failed_breakout",
+      "side": 1,
+      "r": 0.7711759612693689
+    },
+    "vetoes": 3
+  },
+  "resetAccountAtEachSegment": true,
+  "blindHoldout": false
+}

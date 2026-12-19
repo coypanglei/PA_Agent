@@ -1,0 +1,921 @@
+{
+  "rows": 5000,
+  "public_reference": "original structural.py, no dependency patch",
+  "cached": "execute_qualified, explicit prepared observations",
+  "exact_fields": [
+    "trades",
+    "signals",
+    "states",
+    "features",
+    "journal",
+    "summary"
+  ],
+  "prepared_independent_slow_fast_exact": true,
+  "first_raw_dict_inequality": {
+    "signal_id": 98,
+    "bar": 330,
+    "field": "signals.evidence"
+  },
+  "matching_nan_paths": [
+    {
+      "path": "signals[signal_id=98].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=99].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=187].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=192].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=193].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=194].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=195].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=196].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=218].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=246].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=247].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=301].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=323].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=331].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=332].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=333].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=342].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=365].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=392].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=410].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=416].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=417].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=422].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=423].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=424].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=425].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=436].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=473].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=497].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=498].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=499].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=500].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=501].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=507].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=508].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=520].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=521].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=532].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=533].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=534].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=552].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=553].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=554].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=555].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=556].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=678].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=743].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=744].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=751].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=781].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=782].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=783].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=790].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=791].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=792].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=796].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=852].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=872].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=875].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=876].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=877].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=922].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=923].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=927].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=928].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=929].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=934].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=941].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=942].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=964].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=984].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1061].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1073].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1079].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1080].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1115].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1125].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1183].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1223].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1224].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1227].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1269].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1373].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1374].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1375].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1376].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1381].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1382].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1413].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1424].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1425].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1426].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1427].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1428].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1429].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1430].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1434].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1435].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1436].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1437].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1438].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1441].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1442].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1443].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1452].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1458].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1468].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1477].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1481].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1482].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1488].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1494].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1495].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1496].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1497].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1498].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1564].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1565].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1583].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1592].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1593].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1722].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1723].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1750].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1757].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1761].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1762].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    },
+    {
+      "path": "signals[signal_id=1763].evidence.opportunity_audit.known_obstacle",
+      "left_type": "float",
+      "right_type": "float",
+      "left_value": "NaN",
+      "right_value": "NaN"
+    }
+  ],
+  "comparison": "same Python types and exact values recursively; only paired same-type NaN treated as missing-equal",
+  "trades": 32,
+  "candidates": 1781,
+  "passed": true
+}

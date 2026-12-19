@@ -1,0 +1,11 @@
+{
+  "video_v2_single": {
+    "closed_trade_max_drawdown_pct": -76.17067417037187,
+    "last_equity": 8527.080589137675
+  },
+  "video_v2_double": {
+    "closed_trade_max_drawdown_pct": -98.74848804706265,
+    "last_equity": 315.3204679486102
+  },
+  "v1_v2_fixed_csv_equal": true
+}

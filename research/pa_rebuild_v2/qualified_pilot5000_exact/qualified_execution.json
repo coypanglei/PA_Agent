@@ -1,0 +1,55 @@
+{
+  "summary": {
+    "final_equity": 999999701.7584877,
+    "realized_pnl": -298.241512298584,
+    "closed_trades": 32,
+    "open_position": null,
+    "pending_order": null,
+    "close_at_end": true,
+    "reconstruction_version": "reconstructed_v1",
+    "background_mode": "context",
+    "management_mode": "managed",
+    "remote_target_r": 10.0,
+    "all_candidate_count": 1781,
+    "submitted_candidate_count": 98,
+    "observation_only_setups": [
+      "MTR"
+    ],
+    "complete_pa_system": false,
+    "no_trade_reason": null,
+    "qualification_version": "qualified_v1",
+    "qualified_candidates": 98,
+    "opportunity_rejections": 304,
+    "unknown_space_policy": "reject_before_submission",
+    "profitability_verified": false
+  },
+  "seconds": 1.9369285000138916,
+  "status_counts": {
+    "rejected": 1683,
+    "ignored": 34,
+    "filled": 32,
+    "expired": 30,
+    "cancelled": 2
+  },
+  "status_reason_counts": {
+    "RECONSTRUCTED.NOT_SECOND_ATTEMPT": 1379,
+    "OPPORTUNITY.INSUFFICIENT_NET_REWARD_RISK": 161,
+    "OPPORTUNITY.KNOWN_OBSTACLE_UNAVAILABLE": 128,
+    "EX.ONE_POSITION_OR_ORDER": 34,
+    "EX.NEXT_BAR_STOP": 32,
+    "EX.ORDER_EXPIRED": 30,
+    "OPPORTUNITY.OBSTACLE_AT_OR_BEFORE_ENTRY": 15,
+    "EX.STRUCTURE_INVALIDATED": 2
+  },
+  "opportunity_count": 402,
+  "eligible_count": 98,
+  "unknown_obstacle_count": 128,
+  "unknown_obstacle_fraction": 0.31840796019900497,
+  "reason_counts": {
+    "insufficient_net_reward_risk": 161,
+    "known_obstacle_unavailable": 128,
+    "eligible": 98,
+    "obstacle_at_or_before_entry": 15
+  },
+  "reason_semantics": "first failing rule, not exclusive data-availability labels"
+}

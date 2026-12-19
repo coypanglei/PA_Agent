@@ -1,0 +1,46 @@
+{
+  "full": {
+    "weeks": 927,
+    "zero_trade_or_net_zero_weeks": 504,
+    "mean_r_per_week": 0.2671316381508916,
+    "ci95": [
+      0.1642866540676411,
+      0.3714800735886743
+    ],
+    "seed": 42,
+    "repetitions": 5000
+  },
+  "train": {
+    "weeks": 617,
+    "zero_trade_or_net_zero_weeks": 357,
+    "mean_r_per_week": 0.16142571682293508,
+    "ci95": [
+      0.07399278607500996,
+      0.25741083481940413
+    ],
+    "seed": 42,
+    "repetitions": 5000
+  },
+  "validation": {
+    "weeks": 157,
+    "zero_trade_or_net_zero_weeks": 101,
+    "mean_r_per_week": 0.024307219553124166,
+    "ci95": [
+      -0.08047665952522248,
+      0.12480499996717366
+    ],
+    "seed": 42,
+    "repetitions": 5000
+  },
+  "test": {
+    "weeks": 154,
+    "zero_trade_or_net_zero_weeks": 47,
+    "mean_r_per_week": 0.9364618689369159,
+    "ci95": [
+      0.5132312063483487,
+      1.4114084151213153
+    ],
+    "seed": 42,
+    "repetitions": 5000
+  }
+}

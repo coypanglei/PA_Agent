@@ -1,0 +1,10 @@
+# Large/local PA validation outputs are kept locally; summaries and reports remain tracked.
+**/*.csv
+**/*.jsonl
+**/video_transcripts/**
+**/*.html
+**/*.png
+**/*.mp4
+**/qualified_full/**
+**/reconstructed_full/**
+**/pa_semantic_full_current/**

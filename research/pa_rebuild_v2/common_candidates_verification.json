@@ -1,0 +1,31 @@
+{
+  "unittest": {
+    "command": "C:/Users/Administrator/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/python.exe -I research/pa_rebuild_v2/test_common_candidates.py",
+    "exit_code": 0,
+    "tests": 6,
+    "seconds": 0.09
+  },
+  "pilot": {
+    "job": "bash-acee19fa371d4730",
+    "exit_code": 0,
+    "collected": true,
+    "price_floor": 0.2,
+    "raw": 825,
+    "filtered": 17,
+    "prefix_cuts": [
+      354502,
+      357010
+    ],
+    "prefix_equal": [
+      true,
+      true
+    ],
+    "execution_run": false
+  },
+  "earlier_jobs_collected": [
+    "bash-3c479600ee7348d7",
+    "bash-aebca781d63e4b59"
+  ],
+  "limitation": "Earlier .10 policy candidate ledger/signals were overwritten. Complete earlier summary and first failed attempt receipt survive in common_candidates_prior_receipts.json. No claim of exact earlier ledger equivalence.",
+  "final_verification_exit_code": 0
+}

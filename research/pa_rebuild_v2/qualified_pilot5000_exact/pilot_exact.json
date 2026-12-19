@@ -1,0 +1,16 @@
+{
+  "rows": 5000,
+  "public_reference": "original structural.py, no dependency patch",
+  "cached": "execute_qualified, explicit prepared observations",
+  "exact_fields": [
+    "trades",
+    "signals",
+    "states",
+    "features",
+    "journal",
+    "summary"
+  ],
+  "trades": 32,
+  "candidates": 1781,
+  "passed": true
+}
