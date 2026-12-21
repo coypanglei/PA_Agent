@@ -1,0 +1,144 @@
+{
+  "version": "v065",
+  "parent": "v064",
+  "note": "v065 = v064 + setups.failed_breakout.followed_max_bars=8. Also fades a reclaim after 2..8 consecutive closes outside the zone snapshot before the break (with at least one with-break body). Backtest 2009-03-15..2026-12-11 @4000, 1% risk: 758 trades, 202.2R, exp 0.267R, +682.95%, maxDD 14.60R. Baseline v064: 646 trades, 177.2R, exp 0.274R, +490.38%, maxDD 11.57R. Caveat: v064 feature selection and this candidate were both selected on the same in-sample history; no independent out-of-sample validation.",
+  "symbol": "XAUUSD",
+  "timeframe": "M15",
+  "setups": {
+    "min_stop_atr": 2,
+    "max_stop_atr": 3,
+    "trend_pullback": {
+      "enabled": false,
+      "always_in": "not_against"
+    },
+    "range_fade": {
+      "always_in": "not_against"
+    },
+    "failed_breakout": {
+      "always_in": "not_against",
+      "followed_max_bars": 8
+    },
+    "breakout_retest": {
+      "enabled": false,
+      "always_in": "not_against"
+    }
+  },
+  "exits": {
+    "tp1_frac": 0.2,
+    "post_trail_gap": 0.95,
+    "pre_be": "price",
+    "pre_be_trigger": 4.5,
+    "pre_be_lock_r": -0.325,
+    "post_trail_gap_tp2": 0.7,
+    "post_trail_gap_tp3": 0.5,
+    "trail_tier2_r": 2,
+    "trail_tier3_r": 3,
+    "max_bars_in_trade": 40,
+    "struct_arm_r": 0.5,
+    "struct_buffer_atr": 0.2,
+    "trail_gap_atr_scale": 100,
+    "trail_gap_scale_lo": 0.7,
+    "trail_gap_scale_hi": 1.5,
+    "trail": "none",
+    "pre_be_skip_stop_atr": 3
+  },
+  "session": {
+    "entry_start": "09:00",
+    "entry_end": "16:00"
+  },
+  "big_cycle": {
+    "enabled": false,
+    "htf_enabled": true,
+    "htf_slope_min": 0.0095,
+    "htf_setups": [
+      "range_fade",
+      "failed_breakout"
+    ],
+    "htf_slope_min_long": 0.02,
+    "htf_slope_min_short": 0.0095,
+    "downtrend_wide_long": true,
+    "dw_stop_atr": 6
+  },
+  "vol_state": {
+    "enabled": false,
+    "min_vol_rank": 0.25,
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ]
+  },
+  "vr_state": {
+    "enabled": true,
+    "k": 8,
+    "window": 200,
+    "min_vr": 0.86
+  },
+  "h1_align": {
+    "enabled": true,
+    "ma_span": 20,
+    "ma_type": "ema",
+    "mode": "with_trend",
+    "setups": [
+      "range_fade",
+      "failed_breakout"
+    ],
+    "rsi_span": 14,
+    "max_abs_z": 0,
+    "exempt_regimes": []
+  },
+  "reentry": {
+    "enabled": true,
+    "offset_r": 0.1,
+    "max_count": 1,
+    "valid_bars": 4,
+    "risk_mult": 1.5
+  },
+  "risk": {
+    "risk_pct": 1,
+    "max_total_risk_pct": 3,
+    "max_daily_loss_pct": 4,
+    "max_consecutive_losses": 4,
+    "max_risk_overshoot_ratio": 2,
+    "max_concurrent": 4,
+    "risk_basis": "money",
+    "always_in_sizing": {
+      "enabled": true,
+      "neutral_mult": 1.5,
+      "with_mult": 0.7,
+      "against_mult": 0.5
+    }
+  },
+  "pa_range_gate": {
+    "enabled": true,
+    "max_overlap": 0.69,
+    "exempt_vol_rank": 0.7,
+    "min_range_atr": 0
+  },
+  "atr_floor": {
+    "enabled": true,
+    "min_atr": 3,
+    "spread_mult": 0,
+    "or_vol_rank": 0.15,
+    "below_risk_lo": 0.5,
+    "below_above_ema_min": 0.2,
+    "below_above_ema_max": 0.8
+  },
+  "costs": {
+    "default_spread": 0.1,
+    "slippage_atr": 0.02,
+    "spread_add": 0
+  },
+  "regime_switch": {
+    "enabled": true,
+    "bull_slope_min": 0.04,
+    "bull_slope_span": 20,
+    "relax_atr_floor": true,
+    "relax_h1_align": false,
+    "relax_vr": false,
+    "bull_atr_floor": 0,
+    "bull_h1_mode": "either"
+  },
+  "features": {
+    "signal_close_pos": 0.72
+  }
+}
