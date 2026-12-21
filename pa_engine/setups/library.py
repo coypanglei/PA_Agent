@@ -8,6 +8,7 @@ from typing import Callable
 
 from pa_engine.core.types import Signal
 from pa_engine.setups.base import Ctx, make_signal
+from pa_engine.zones.build import zones_at
 
 
 def trend_pullback(ctx: Ctx, i: int) -> list[Signal]:
@@ -105,7 +106,68 @@ def failed_breakout(ctx: Ctx, i: int) -> list[Signal]:
                 )
                 if s:
                     out.append(s)
-    return out[:2]
+    out = out[:2]
+    if sp.followed_max_bars > 0:
+        out += _followed_reclaims(ctx, i, {(s.zone_id, s.side) for s in out})
+    return out
+
+
+def _followed_reclaims(ctx: Ctx, i: int, taken: set[tuple[str | None, int]]) -> list[Signal]:
+    """Reclaim after 2..followed_max_bars consecutive outside closes, against the zone as
+    it stood at the last close before the break (later merges cannot redraw it)."""
+    sp = ctx.p.setups.failed_breakout
+    b = ctx.bars
+    atr = float(ctx.f.atr[i])
+    close, open_ = b.close, b.open
+    c = float(close[i])
+    out: list[Signal] = []
+    for start in range(max(1, i - sp.followed_max_bars), i - 1):
+        before = start - 1
+        hi, lo, cb = float(close[start:i].max()), float(close[start:i].min()), float(close[before])
+        # Closes alone bound the level: it must sit between the outside closes and both inside ones.
+        sides = [
+            side for side in sp.sides
+            if (hi < min(cb, c) if side == 1 else lo > max(cb, c))
+            and any(side * (float(close[j]) - float(open_[j])) < 0 for j in range(start + 1, i))
+        ]
+        if not sides:
+            continue
+        for z in zones_at(b, ctx.f, before, ctx.p.zones):
+            if z.born_idx > before:
+                continue
+            for side in sides:
+                if (z.id, side) in taken:
+                    continue
+                level = float(z.low if side == 1 else z.high)
+                if side * (cb - level) <= 0 or side * (c - level) <= 0:
+                    continue
+                if not all(side * (float(close[j]) - level) < 0 for j in range(start, i)):
+                    continue
+                follow = next(j for j in range(start + 1, i) if side * (float(close[j]) - float(open_[j])) < 0)
+                ev = {"start_ts": int(b.ts[start]), "follow_ts": int(b.ts[follow]), "reclaim_ts": int(b.ts[i]),
+                      "outside_closes": i - start, "level": level, "zone_low": float(z.low),
+                      "zone_high": float(z.high), "zone_sources": list(z.sources), "zone_known_ts": int(b.ts[before])}
+                ext = float(b.low[start : i + 1].min()) if side == 1 else float(b.high[start : i + 1].max())
+                reason = "reclaim_body_wrong_direction" if side * (c - float(open_[i])) <= 0 else None
+                if side * (level - ext) < sp.min_pierce_atr * atr:
+                    reason = "insufficient_pierce"
+                s = None
+                if reason is None:
+                    s = make_signal(
+                        ctx, setup="failed_breakout", side=side, i=i,
+                        entry=float(b.high[i]) + b.tick if side == 1 else float(b.low[i]) - b.tick,
+                        stop=ext - side * sp.sl_buffer_atr * atr, valid_bars=sp.entry_valid_bars,
+                        zone_id=z.id, extra={"zone_kind": z.kind, "fb_followed": ev},
+                    )
+                    if s is None:
+                        reason = "geometry_rejected"
+                if s is not None:
+                    out.append(s)
+                    taken.add((z.id, side))
+                if ctx.ledger is not None:
+                    ctx.ledger.append({"ts": int(b.ts[i]), "side": side, "zone_id": z.id,
+                                       "reason": reason or "candidate", "signal_id": s.id if s else None, **ev})
+    return out
 
 
 def breakout_retest(ctx: Ctx, i: int) -> list[Signal]:

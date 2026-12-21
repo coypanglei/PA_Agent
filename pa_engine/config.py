@@ -83,6 +83,10 @@ class FailedBreakoutParams(SetupCommon):
     min_pierce_atr: float = 0.2
     max_bars: int = 2
     sl_buffer_atr: float = 0.1
+    # >0 also fades a reclaim after 2..N consecutive closes outside a zone taken from
+    # the snapshot at the last close before the break, with at least one with-break
+    # body among them. Those signals keep setup="failed_breakout". 0 = off.
+    followed_max_bars: int = 0
 
 
 class BreakoutRetestParams(SetupCommon):

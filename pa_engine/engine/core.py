@@ -310,7 +310,7 @@ class Engine:
                 return []
 
         placed = self._place_reentries(bars, f, i, close_ts) if self._reentries else []
-        ctx = Ctx(bars=bars, f=f, p=self.p)
+        ctx = Ctx(bars=bars, f=f, p=self.p, ledger=[])
         seen: set[tuple] = set()
         for sig in scan(ctx, i):
             # Two zones can emit the same side/setup/entry in one bar; place it once.
@@ -349,4 +349,6 @@ class Engine:
             if self.broker.place(sig):
                 placed.append(sig)
                 self.log.add("placed", id=sig.id, setup=sig.setup, side=sig.side, entry=sig.entry, stop=sig.stop)
+        for row in ctx.ledger:
+            self.log.add("fb_followed", **row)
         return placed

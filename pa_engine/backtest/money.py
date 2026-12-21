@@ -142,6 +142,7 @@ def money_metrics(m: pd.DataFrame, cfg: MoneyConfig, weeks: float) -> dict:
     peak = np.maximum.accumulate(eq)
     dd = peak - eq
     i = int(dd.argmax()) if len(dd) else 0
+    dd_pct = np.divide(dd, peak, out=np.zeros_like(dd), where=peak > 0) * 100
     wins, losses = pnl[pnl > 0], pnl[pnl < 0]
     streak = best = 0
     for x in pnl:
@@ -155,7 +156,8 @@ def money_metrics(m: pd.DataFrame, cfg: MoneyConfig, weeks: float) -> dict:
         "net_profit": round(float(pnl.sum()), 2),
         "return_pct": round(float(pnl.sum()) / cfg.start_equity * 100, 2),
         "max_dd_money": round(float(dd.max()), 2) if len(dd) else 0.0,
-        "max_dd_pct": round(float(dd[i] / peak[i] * 100), 2) if len(dd) and peak[i] > 0 else 0.0,
+        "max_dd_pct": round(float(dd_pct.max()), 2) if len(dd_pct) else 0.0,
+        "dd_pct_at_max_money": round(float(dd_pct[i]), 2) if len(dd_pct) else 0.0,
         "trades": int(len(taken)),
         "skipped": int((m["skipped"].astype(str) != "").sum()),
         "skipped_margin": int(m["skipped"].astype(str).str.startswith("no_free_margin").sum()),

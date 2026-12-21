@@ -41,6 +41,18 @@ def test_money_values_each_part_at_its_own_exit():
     assert list(monthly(m, 8.0)["trades"]) == [2]
 
 
+def test_max_dd_pct_is_the_deepest_percentage_not_the_largest_money_drawdown():
+    # 1000 -> 800 is -20%; 3000 -> 2500 is the bigger money drawdown but only -16.7%.
+    pnls = [-200.0, 2200.0, -500.0]
+    m = pd.DataFrame({"exit_ts": [1, 2, 3], "pnl": pnls, "skipped": "", "risk_pct_actual": 1.0, "entry_ts": [0, 1, 2],
+                      "lots": 0.01, "risk_money": 10.0, "partial_lots": 0.0, "notional": 0.0, "margin": 0.0,
+                      "margin_used": 0.0, "equity_before": 1000.0, "margin_level": None, "eff_leverage": None})
+    mt = money_metrics(m, MoneyConfig(start_equity=1000.0), weeks=1.0)
+    assert mt["max_dd_money"] == 500.0
+    assert mt["max_dd_pct"] == 20.0
+    assert mt["dd_pct_at_max_money"] == round(500 / 3000 * 100, 2)
+
+
 def _params():
     return with_overrides(Params(version="t"), {"session.flat_at": None, "session.entry_start": "00:00",
                                                  "session.entry_end": "23:59"})

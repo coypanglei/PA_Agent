@@ -16,6 +16,7 @@ class Ctx:
     f: Features
     p: Params
     _zones: dict[int, list[Zone]] = field(default_factory=dict)
+    ledger: list[dict] | None = None
 
     def zones(self, i: int) -> list[Zone]:
         z = self._zones.get(i)
